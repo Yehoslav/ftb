@@ -4,12 +4,10 @@ import type { PostsQueryResult } from '$lib/types/wp';
 
 const POSTS_PER_PAGE = 10;
 
-export const load: PageServerLoad = async ({ url }) => {
-	const cursor = url.searchParams.get('after') || null;
-
+export const load: PageServerLoad = async () => {
 	const data = await queryWP<PostsQueryResult>(
-		`query Posts($first: Int!, $after: String) {
-			posts(first: $first, after: $after, where: { categoryName: "actualitati" }) {
+		`query Posts($first: Int!) {
+			posts(first: $first, where: { categoryName: "actualitati" }) {
 				nodes {
 					title
 					slug
@@ -27,7 +25,7 @@ export const load: PageServerLoad = async ({ url }) => {
 				}
 			}
 		}`,
-		{ first: POSTS_PER_PAGE, after: cursor }
+		{ first: POSTS_PER_PAGE }
 	);
 
 	return {
