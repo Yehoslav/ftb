@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import type { PageProps } from './$types';
 	import type { Membru } from '$lib/data/membre';
@@ -31,27 +32,75 @@
 			.sort((a, b) => b.nr - a.nr || a.oras.localeCompare(b.oras, 'ro'))
 	);
 
-	const orasSelectat = $derived(
-		(() => {
-			const param = page.url.searchParams.get('oras');
-			return param && orase.some((o) => o.oras === param) ? param : null;
-		})()
+	const orasSelectat = $derived.by(() => {
+		const param = page.url.searchParams.get('oras');
+		return param && orase.some((o) => o.oras === param) ? param : '';
+	});
+
+	const statutSelectat = $derived.by(() => {
+		const param = page.url.searchParams.get('statut') as Statut | null;
+		return param && param in STATUS_LABELS ? param : '';
+	});
+
+	const sortare = $derived(
+		page.url.searchParams.get('sort') === 'az' ? 'az' : ('orase' as 'orase' | 'az')
 	);
 
-	const statutSelectat = $derived(
-		(() => {
-			const param = page.url.searchParams.get('statut') as Statut | null;
-			return param && param in STATUS_LABELS ? param : null;
-		})()
-	);
+	const cautare = $derived(page.url.searchParams.get('q') ?? '');
+
+	const normalizeaza = (s: string) =>
+		s
+			.toLowerCase()
+			.normalize('NFD')
+			.replace(/\p{Diacritic}/gu, '');
+
+	const q = $derived(normalizeaza(cautare.trim()));
 
 	const vizibile = $derived(
 		data.membri.filter(
 			(m) =>
 				(!orasSelectat || m.oras === orasSelectat) &&
-				(!statutSelectat || m.categorii.includes(statutSelectat))
+				(!statutSelectat || m.categorii.includes(statutSelectat)) &&
+				(!q ||
+					normalizeaza(m.abreviere).includes(q) ||
+					normalizeaza(m.nume).includes(q) ||
+					normalizeaza(m.oras).includes(q))
 		)
 	);
+
+	const sortateAz = $derived(
+		[...vizibile].sort((a, b) => a.abreviere.localeCompare(b.abreviere, 'ro'))
+	);
+
+	const areFiltreActive = $derived(
+		!!orasSelectat || !!statutSelectat || sortare !== 'orase' || q !== ''
+	);
+
+	function aplicaFiltre(next: Record<string, string>) {
+		const params = new URLSearchParams();
+		if (next.oras ?? orasSelectat) params.set('oras', next.oras ?? orasSelectat);
+		if (next.statut ?? statutSelectat) params.set('statut', next.statut ?? statutSelectat);
+		const sortUrmatoare = 'sort' in next ? next.sort : sortare;
+		if (sortUrmatoare === 'az') params.set('sort', 'az');
+		if (next.q ?? q) params.set('q', next.q ?? q);
+		const qs = params.toString();
+		goto(qs ? `/organizatii-studentesti?${qs}` : '/organizatii-studentesti', {
+			keepFocus: true,
+			noScroll: true
+		});
+	}
+
+	function onSubmit(event: SubmitEvent) {
+		event.preventDefault();
+		const form = event.currentTarget as HTMLFormElement;
+		const valoare = (form.elements.namedItem('q') as HTMLInputElement).value;
+		aplicaFiltre({ q: normalizeaza(valoare.trim()) });
+	}
+
+	function reseteaza(event: MouseEvent) {
+		event.preventDefault();
+		goto('/organizatii-studentesti', { noScroll: true });
+	}
 </script>
 
 <svelte:head>
@@ -84,51 +133,86 @@
 		<div class="w-10 h-0.5 bg-blue mt-3 mb-10 rounded-sm" aria-hidden="true"></div>
 	</div>
 
-	<!-- City selector -->
-	<section class="anim-lists mb-6">
-		<h2 class="text-sm font-semibold uppercase tracking-widest text-text-muted mb-3">Alege orașul</h2>
-		<div class="flex flex-wrap gap-2">
-			<a
-				href={statutSelectat ? `/organizatii-studentesti?statut=${encodeURIComponent(statutSelectat)}` : '/organizatii-studentesti'}
-				class="rounded-full border {!orasSelectat ? 'bg-oxford border-oxford text-white' : 'border-bg-alt bg-white text-text hover:bg-bg-alt'} px-4 py-2 text-sm font-medium no-underline transition-colors"
-			>
-				Toate orașele
-			</a>
-			{#each orase as { oras, nr }}
-				<a
-					href={statutSelectat
-						? `/organizatii-studentesti?oras=${encodeURIComponent(oras)}&statut=${encodeURIComponent(statutSelectat)}`
-						: `/organizatii-studentesti?oras=${encodeURIComponent(oras)}`}
-					class="rounded-full border {orasSelectat === oras ? 'bg-oxford border-oxford text-white' : 'border-bg-alt bg-white text-text hover:bg-bg-alt'} px-4 py-2 text-sm font-medium no-underline transition-colors"
-				>
-					{oras} <span class="text-xs opacity-70">({nr})</span>
-				</a>
-			{/each}
+	<!-- Compact filter toolbar -->
+	<form
+		method="GET"
+		action="/organizatii-studentesti"
+		aria-label="Filtrează organizațiile"
+		onsubmit={onSubmit}
+		class="anim-lists mb-10 rounded-xl border border-bg-alt bg-white p-4 flex flex-wrap items-center gap-3"
+	>
+		<div class="w-full sm:flex-1 sm:min-w-48">
+			<label for="filtru-cautare" class="sr-only">Caută după nume sau oraș</label>
+			<input
+				id="filtru-cautare"
+				type="search"
+				name="q"
+				value={cautare}
+				placeholder="Caută după nume sau oraș…"
+				class="w-full rounded-lg border border-bg-alt px-3.5 py-2.5 text-sm focus:border-oxford focus:outline-2 focus:outline-oxford"
+			/>
 		</div>
-	</section>
 
-	<!-- Status selector (composes with city) -->
-	<section class="anim-lists mb-10">
-		<h2 class="text-sm font-semibold uppercase tracking-widest text-text-muted mb-3">Statut de apartenență</h2>
-		<div class="flex flex-wrap gap-2">
-			<a
-				href={orasSelectat ? `/organizatii-studentesti?oras=${encodeURIComponent(orasSelectat)}` : '/organizatii-studentesti'}
-				class="rounded-full border {!statutSelectat ? 'bg-oxford border-oxford text-white' : 'border-bg-alt bg-white text-text hover:bg-bg-alt'} px-4 py-2 text-sm font-medium no-underline transition-colors"
+		<div class="w-full sm:w-auto">
+			<label for="filtru-oras" class="sr-only">Oraș</label>
+			<select
+				id="filtru-oras"
+				value={orasSelectat}
+				onchange={(e) => aplicaFiltre({ oras: (e.currentTarget as HTMLSelectElement).value })}
+				class="w-full sm:w-44 rounded-lg border border-bg-alt bg-white px-3 py-2.5 text-sm focus:border-oxford focus:outline-2 focus:outline-oxford"
 			>
-				Toate
-			</a>
-			{#each statusuri as { cheie, eticheta }}
-				<a
-					href={orasSelectat
-						? `/organizatii-studentesti?oras=${encodeURIComponent(orasSelectat)}&statut=${encodeURIComponent(cheie)}`
-						: `/organizatii-studentesti?statut=${encodeURIComponent(cheie)}`}
-					class="rounded-full border {statutSelectat === cheie ? 'bg-oxford border-oxford text-white' : 'border-bg-alt bg-white text-text hover:bg-bg-alt'} px-4 py-2 text-sm font-medium no-underline transition-colors"
-				>
-					{eticheta}
-				</a>
-			{/each}
+				<option value="">Toate orașele ({data.membri.length})</option>
+				{#each orase as { oras, nr }}
+					<option value={oras}>{oras} ({nr})</option>
+				{/each}
+			</select>
 		</div>
-	</section>
+
+		<div class="w-full sm:w-auto">
+			<label for="filtru-statut" class="sr-only">Statut de apartenență</label>
+			<select
+				id="filtru-statut"
+				value={statutSelectat}
+				onchange={(e) => aplicaFiltre({ statut: (e.currentTarget as HTMLSelectElement).value })}
+				class="w-full sm:w-40 rounded-lg border border-bg-alt bg-white px-3 py-2.5 text-sm focus:border-oxford focus:outline-2 focus:outline-oxford"
+			>
+				<option value="">Toate statele</option>
+				{#each statusuri as { cheie, eticheta }}
+					<option value={cheie}>{eticheta}</option>
+				{/each}
+			</select>
+		</div>
+
+		<div class="w-full sm:w-auto">
+			<label for="filtru-sortare" class="sr-only">Ordonare</label>
+			<select
+				id="filtru-sortare"
+				value={sortare}
+				onchange={(e) => aplicaFiltre({ sort: (e.currentTarget as HTMLSelectElement).value })}
+				class="w-full sm:w-44 rounded-lg border border-bg-alt bg-white px-3 py-2.5 text-sm focus:border-oxford focus:outline-2 focus:outline-oxford"
+			>
+				<option value="orase">Grupat pe orașe</option>
+				<option value="az">Denumire A–Z</option>
+			</select>
+		</div>
+
+		<button
+			type="submit"
+			class="rounded-lg bg-oxford px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-oxford-light focus-visible:ring-2 focus-visible:ring-blue"
+		>
+			Caută
+		</button>
+	</form>
+
+	{#snippet resetLink()}
+		<a
+			href="/organizatii-studentesti"
+			onclick={reseteaza}
+			class="text-sm font-medium text-blue no-underline hover:underline focus-visible:ring-2 focus-visible:ring-blue"
+		>
+			Resetează filtrele
+		</a>
+	{/snippet}
 
 	{#snippet card(membru: Membru)}
 		<article class="card bg-white rounded-xl border border-bg-alt p-6">
@@ -189,13 +273,41 @@
 		</article>
 	{/snippet}
 
-	<!-- Results grouped by city -->
-	<section class="anim-lists space-y-10">
-		{#if orasSelectat}
-			<header class="flex items-center justify-between">
+	<!-- Results -->
+	<section class="anim-lists space-y-10" aria-live="polite">
+		{#if vizibile.length === 0}
+			<div class="rounded-xl border border-bg-alt bg-white p-10 text-center">
+				<p class="text-text-muted">Nicio organizație nu corespunde filtrelor alese.</p>
+				<a
+					href="/organizatii-studentesti"
+					onclick={reseteaza}
+					class="mt-4 inline-block rounded-lg bg-oxford px-4 py-2 text-sm font-semibold text-white no-underline transition-colors hover:bg-oxford-light focus-visible:ring-2 focus-visible:ring-blue"
+				>
+					Resetează filtrele
+				</a>
+			</div>
+		{:else if sortare === 'az'}
+			<header class="flex flex-wrap items-center justify-between gap-2">
+				<h2 class="text-xl lg:text-2xl font-bold text-text tracking-tight">
+					{vizibile.length} organizație{vizibile.length === 1 ? '' : 'i'} · ordonate A–Z
+				</h2>
+				{#if areFiltreActive}
+					{@render resetLink()}
+				{/if}
+			</header>
+			<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+				{#each sortateAz as membru}
+					{@render card(membru)}
+				{/each}
+			</div>
+		{:else if orasSelectat}
+			<header class="flex flex-wrap items-center justify-between gap-2">
 				<h2 class="text-xl lg:text-2xl font-bold text-text tracking-tight">
 					{vizibile.length} organizație{vizibile.length === 1 ? '' : 'i'} în {orasSelectat}
 				</h2>
+				{#if areFiltreActive}
+					{@render resetLink()}
+				{/if}
 			</header>
 			<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
 				{#each vizibile as membru}
@@ -203,6 +315,14 @@
 				{/each}
 			</div>
 		{:else}
+			{#if areFiltreActive}
+				<div class="flex flex-wrap items-center justify-between gap-2">
+					<p class="text-sm text-text-muted">
+						{vizibile.length} organizație{vizibile.length === 1 ? '' : 'i'} corespund filtrelor
+					</p>
+					{@render resetLink()}
+				</div>
+			{/if}
 			{#each orase as { oras, nr }}
 				{@const list = vizibile.filter((m) => m.oras === oras)}
 				{#if list.length > 0}
