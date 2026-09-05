@@ -213,11 +213,6 @@
 			</div>
 
 			<div>
-				<span class="mb-1.5 block text-sm font-medium text-text">Conținut</span>
-				<RichTextEditor bind:html={content} uploadImage={uploadImage} pickImage={pickFromLibrary} />
-			</div>
-
-			<div>
 				<label for="post-excerpt" class="mb-1.5 block text-sm font-medium text-text">
 					Rezumat (opțional)
 				</label>
@@ -228,6 +223,11 @@
 					class="w-full rounded-lg border border-bg-alt px-3.5 py-2.5 text-sm focus:border-oxford focus:outline-2 focus:outline-oxford"
 					placeholder="Scurtă descriere, afișată în liste și social media"
 				></textarea>
+			</div>
+
+			<div>
+				<span class="mb-1.5 block text-sm font-medium text-text">Conținut</span>
+				<RichTextEditor bind:html={content} uploadImage={uploadImage} pickImage={pickFromLibrary} />
 			</div>
 		</div>
 

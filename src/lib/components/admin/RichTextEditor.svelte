@@ -277,7 +277,9 @@
         </div>
     {/if}
 
-    <div bind:this={element}></div>
+    <div class="max-h-[60vh] min-h-[22rem] overflow-y-auto overscroll-contain">
+        <div bind:this={element}></div>
+    </div>
 
     <input
         bind:this={fileInput}
