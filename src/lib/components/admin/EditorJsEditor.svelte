@@ -297,9 +297,9 @@ function liveIsEmpty(live: { blocks?: Array<{ data?: { text?: unknown } }> }): b
                                             throw new Error("Upload indisponibil");
                                         }
                                         const url = await uploadImage(file);
-                                        return { file: { url } };
+                                        return { success: 1, file: { url } };
                                     },
-                                    uploadByUrl: async (url: string) => ({ file: { url } }),
+                                    uploadByUrl: async (url: string) => ({ success: 1, file: { url } }),
                                 },
                             },
                         },
