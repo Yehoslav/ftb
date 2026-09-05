@@ -10,6 +10,7 @@ export default defineConfig({
             ignored: [
                 "**/node_modules/**",
                 /vite\.config\.ts\.timestamp-.+\.mjs$/,
+                /local\.db-.+$/,
                 /(^|[\/\\])\../,
             ]
         }
