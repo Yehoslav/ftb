@@ -85,7 +85,7 @@
 	$effect(() => {
 		if (!proseEl) return;
 		images = Array.from(proseEl.querySelectorAll('img')).map((el) => {
-			if (el.closest('.wp-block-gallery')) {
+			if (el.closest('.wp-block-gallery, .gallery')) {
 				// Gallery images get keyboard-accessible zoom (Enter/Space)
 				el.setAttribute('tabindex', '0');
 				el.setAttribute('role', 'button');
@@ -391,3 +391,28 @@
 		</div>
 	{/if}
 </dialog>
+
+<style>
+	:global(.gallery) {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+		gap: 0.75rem;
+		margin: 1.25rem 0;
+	}
+
+	:global(.gallery figure) {
+		margin: 0;
+	}
+
+	:global(.gallery img) {
+		display: block;
+		width: 100%;
+		aspect-ratio: 4 / 3;
+		object-fit: cover;
+		border-radius: 0.5rem;
+	}
+
+	:global(.gallery figcaption) {
+		display: none;
+	}
+</style>

@@ -3,6 +3,7 @@
     import { htmlToBlocks, parseBlocks, type EditorjsData } from "$lib/editorjsConvert";
     import type { ToolConstructable } from "@editorjs/editorjs";
     import type { TunesMenuConfigItem } from "@editorjs/editorjs/types/tools";
+    import GalleryTool from "./EditorJsGallery";
 
     interface Props {
         html?: string;
@@ -371,6 +372,11 @@ function liveIsEmpty(live: { blocks?: Array<{ data?: { text?: unknown } }> }): b
                         },
                         table: { class: Table as unknown as ToolConstructable, inlineToolbar: true, sanitize },
                         embed: { class: Embed, inlineToolbar: true },
+                        gallery: {
+                            class: GalleryTool as unknown as ToolConstructable,
+                            inlineToolbar: true,
+                            config: { pickImage },
+                        },
                         delimiter: Delimiter,
                         code: CodeTool,
                         marker: Marker,
@@ -555,6 +561,11 @@ function liveIsEmpty(live: { blocks?: Array<{ data?: { text?: unknown } }> }): b
                 run: addYoutube,
             },
             { label: "Img", title: "Imagine", run: openImageMenu },
+            {
+                label: "Gal",
+                title: "Galerie de imagini",
+                run: () => insertBlock("gallery", { images: [] }),
+            },
         ],
         [
             {
@@ -766,6 +777,77 @@ function liveIsEmpty(live: { blocks?: Array<{ data?: { text?: unknown } }> }): b
         max-width: 100%;
         height: auto;
         border-radius: 0.375rem;
+    }
+
+    .rte :global(.ej-gallery) {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 0.75rem;
+        margin: 0.8em 0;
+    }
+
+    .rte :global(.ej-gallery__item) {
+        position: relative;
+        margin: 0;
+        overflow: hidden;
+        border-radius: 0.375rem;
+        background: oklch(0.94 0.01 90);
+    }
+
+    .rte :global(.ej-gallery__item img) {
+        display: block;
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        object-fit: cover;
+        border-radius: 0;
+    }
+
+    .rte :global(.ej-gallery__item figcaption) {
+        padding: 0.35rem 0.5rem;
+        font-size: 0.75rem;
+        color: oklch(0.45 0.02 273.69);
+    }
+
+    .rte :global(.ej-gallery__remove) {
+        position: absolute;
+        top: 0.4rem;
+        right: 0.4rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.75rem;
+        height: 1.75rem;
+        border-radius: 9999px;
+        border: none;
+        background: oklch(0.15 0.02 273.69 / 0.75);
+        color: #fff;
+        cursor: pointer;
+        transition: background 0.15s;
+    }
+
+    .rte :global(.ej-gallery__remove:hover) {
+        background: oklch(0.6048 0.215 28.87);
+    }
+
+    .rte :global(.ej-gallery__add) {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.375rem;
+        min-height: 7rem;
+        border: 1px dashed oklch(0.45 0.02 273.69 / 0.4);
+        border-radius: 0.375rem;
+        background: transparent;
+        color: oklch(0.45 0.02 273.69);
+        font-size: 0.875rem;
+        cursor: pointer;
+        transition: border-color 0.15s, background 0.15s;
+    }
+
+    .rte :global(.ej-gallery__add:hover) {
+        border-color: oklch(0.5349 0.1375 247.85);
+        background: oklch(0.5349 0.1375 247.85 / 0.08);
+        color: oklch(0.5349 0.1375 247.85);
     }
 
     .rte :global(.cdx-input) {

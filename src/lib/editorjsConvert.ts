@@ -35,6 +35,7 @@ export function parseBlocks(content: string | null | undefined): EditorjsData | 
 
 /** Normalize Editor.js inline tags (b/i) to semantic HTML tags. */
 function semanticInline(text: string): string {
+    if (typeof text !== "string") return "";
     return text
         .replace(/<b(?=[\s>])/g, "<strong")
         .replace(/<\/b>/g, "</strong>")
@@ -63,11 +64,32 @@ export function blocksToHtml(data: EditorjsData): string {
                     return `<h${level}>${semanticInline(textOf(d))}</h${level}>`;
                 }
                 case "list": {
-                    const items = Array.isArray(d.items)
-                        ? (d.items as string[]).map((i) => `<li>${semanticInline(i)}</li>`).join("")
-                        : "";
                     const tag = d.style === "ordered" ? "ol" : "ul";
-                    return `<${tag}>${items}</${tag}>`;
+                    const renderItems = (items: unknown[]): string =>
+                        (Array.isArray(items) ? items : [])
+                            .map((item) => {
+                                if (typeof item === "string") {
+                                    return `<li>${semanticInline(item)}</li>`;
+                                }
+                                const node = (item ?? {}) as {
+                                    content?: unknown;
+                                    items?: unknown;
+                                };
+                                const text = typeof node.content === "string"
+                                    ? node.content
+                                    : "";
+                                const children = renderItems(
+                                    Array.isArray(node.items) ? node.items : [],
+                                );
+                                const nested = children
+                                    ? `<${tag}>${children}</${tag}>`
+                                    : "";
+                                return `<li>${semanticInline(text)}${nested}</li>`;
+                            })
+                            .join("");
+                    return `<${tag}>${renderItems(
+                        Array.isArray(d.items) ? d.items : [],
+                    )}</${tag}>`;
                 }
                 case "quote":
                     return `<blockquote>${semanticInline(textOf(d))}</blockquote>`;
@@ -80,6 +102,31 @@ export function blocksToHtml(data: EditorjsData): string {
                         return `<figure><img src="${src}" alt="${alt}"/><figcaption>${caption}</figcaption></figure>`;
                     }
                     return `<img src="${src}" alt=""/>`;
+                }
+                case "gallery": {
+                    const images = (Array.isArray(d.images) ? d.images : [])
+                        .map((item): { url: string; caption: string } => {
+                            if (typeof item === "string") return { url: item, caption: "" };
+                            const img = (item ?? {}) as {
+                                url?: unknown;
+                                caption?: unknown;
+                            };
+                            return {
+                                url: typeof img.url === "string" ? img.url : "",
+                                caption: typeof img.caption === "string" ? img.caption : "",
+                            };
+                        })
+                        .filter((img) => img.url);
+                    const figures = images
+                        .map((img) => {
+                            const src = escapeAttr(img.url);
+                            const alt = escapeAttr(img.caption);
+                            return img.caption.trim()
+                                ? `<figure><img src="${src}" alt="${alt}"/><figcaption>${img.caption}</figcaption></figure>`
+                                : `<figure><img src="${src}" alt=""/></figure>`;
+                        })
+                        .join("");
+                    return `<div class="gallery">${figures}</div>`;
                 }
                 case "embed": {
                     const embed = typeof d.embed === "string" ? d.embed : "";
@@ -112,9 +159,13 @@ export function blocksToHtml(data: EditorjsData): string {
                     return "<hr/>";
                 case "checklist": {
                     const items = Array.isArray(d.items)
-                        ? (d.items as { text: string; checked: boolean }[]).map(
+                        ? (d.items as { text: unknown; checked: boolean }[]).map(
                               (it) =>
-                                  `<li>${it.checked ? "☑ " : "☐ "}${semanticInline(it.text)}</li>`,
+                                  `<li>${it.checked ? "☑ " : "☐ "}${
+                                      semanticInline(
+                                          typeof it.text === "string" ? it.text : "",
+                                      )
+                                  }</li>`,
                           ).join("")
                         : "";
                     return `<ul>${items}</ul>`;
@@ -154,6 +205,23 @@ export function htmlToBlocks(html: string): EditorjsData {
         blocks.push({ type, data });
     };
 
+    const pushGallery = (imgs: NodeListOf<HTMLImageElement>) => {
+        const images = Array.from(imgs)
+            .map((img) => {
+                const item = img.closest("figure, li");
+                const figcaption = item?.querySelector("figcaption");
+                return {
+                    url: img.getAttribute("src") ?? "",
+                    caption:
+                        figcaption?.textContent?.trim() ??
+                        img.getAttribute("alt") ??
+                        "",
+                };
+            })
+            .filter((img) => img.url);
+        if (images.length > 1) push("gallery", { images });
+    };
+
     const walk = (node: Node) => {
         if (node.nodeType === Node.TEXT_NODE) {
             const text = (node.textContent ?? "").trim();
@@ -165,6 +233,19 @@ export function htmlToBlocks(html: string): EditorjsData {
         const tag = el.tagName.toLowerCase();
 
         if (SKIP_TAGS.has(tag)) return;
+
+        // Gallery containers (our own `.gallery` and legacy WordPress
+        // `.wp-block-gallery`), except the inner `li` items themselves.
+        if (
+            tag !== "li" &&
+            (el.classList.contains("gallery") || el.classList.contains("wp-block-gallery"))
+        ) {
+            const imgs = el.querySelectorAll("img");
+            if (imgs.length > 1) {
+                pushGallery(imgs);
+                return;
+            }
+        }
 
         switch (tag) {
             case "p":
@@ -202,6 +283,11 @@ export function htmlToBlocks(html: string): EditorjsData {
                 });
                 break;
             case "figure": {
+                const imgs = el.querySelectorAll("img");
+                if (imgs.length > 1) {
+                    pushGallery(imgs);
+                    break;
+                }
                 const img = el.querySelector("img");
                 const iframe = el.querySelector("iframe");
                 if (iframe) {
