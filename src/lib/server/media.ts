@@ -139,6 +139,52 @@ export async function deleteMediaRecord(id: number): Promise<boolean> {
     return rows.length > 0;
 }
 
+/** Permanently delete the attachment on WordPress (media cannot be trashed). */
+async function deleteMediaFromWP(
+    wpId: number,
+): Promise<{ ok: boolean; status: number; message?: string }> {
+    const resp = await fetch(
+        `${wpUrl()}/wp-json/wp/v2/media/${wpId}?force=true`,
+        { method: "DELETE", headers: { Authorization: basicAuth() } },
+    );
+    // 404/410 = already gone on WP → treat as success
+    if (resp.ok || resp.status === 404 || resp.status === 410) {
+        return { ok: true, status: resp.status };
+    }
+    const text = await resp.text();
+    return { ok: false, status: resp.status, message: text.slice(0, 300) };
+}
+
+/**
+ * Delete a media item end-to-end: remove the file from WordPress (when the
+ * registry row has a wpId), then drop the local registry row. If the WP call
+ * fails, the local row is kept so the registry stays truthful.
+ */
+export async function deleteMedia(
+    id: number,
+): Promise<{ ok: boolean; status: number; message?: string }> {
+    const [row] = await db.select().from(schema.media).where(
+        eq(schema.media.id, id),
+    );
+    if (!row) return { ok: false, status: 404, message: "Fișierul nu există" };
+
+    if (row.wpId != null) {
+        const wp = await deleteMediaFromWP(row.wpId);
+        if (!wp.ok) {
+            return {
+                ok: false,
+                status: 502,
+                message: `Ștergerea de pe WordPress a eșuat (${wp.status}): ${
+                    wp.message ?? ""
+                }`,
+            };
+        }
+    }
+
+    await deleteMediaRecord(id);
+    return { ok: true, status: 200 };
+}
+
 export async function listMedia(type?: NewMediaItem["type"], limit = 60) {
     if (type) {
         return db.select().from(schema.media).where(eq(schema.media.type, type))

@@ -104,6 +104,32 @@
         await navigator.clipboard.writeText(item.url);
     }
 
+    let deletingId = $state<number | null>(null);
+
+    async function remove(item: MediaItem) {
+        const mesaj =
+            `Ștergi definitiv "${item.filename}"?\n\n` +
+            "Fișierul va fi eliminat și de pe WordPress. Imaginile/documentele deja inserate în articole sau pagini vor rămâne fără sursă.";
+        if (!confirm(mesaj)) return;
+        deletingId = item.id;
+        error = "";
+        try {
+            const resp = await fetch(`/api/admin/media/${item.id}`, {
+                method: "DELETE",
+            });
+            if (!resp.ok) {
+                const data = (await resp.json().catch(() => ({}))) as {
+                    error?: string;
+                };
+                error = data.error ?? `Ștergerea a eșuat (${resp.status}).`;
+                return;
+            }
+            await load();
+        } finally {
+            deletingId = null;
+        }
+    }
+
     onMount(() => {
         load();
     });
@@ -198,6 +224,16 @@
                                 onclick={() => copyUrl(item)}
                             >
                                 Copiază URL
+                            </button>
+                            <button
+                                type="button"
+                                class="rounded border border-cerry/40 px-2 py-1 text-xs font-medium text-cerry hover:bg-cerry hover:text-white focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
+                                disabled={deletingId === item.id}
+                                title="Șterge definitiv fișierul"
+                                aria-label={`Șterge definitiv ${item.filename}`}
+                                onclick={() => remove(item)}
+                            >
+                                {deletingId === item.id ? "Se șterge…" : "Șterge"}
                             </button>
                         </div>
                     </div>
