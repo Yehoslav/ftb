@@ -276,11 +276,38 @@
 						oninput={() => (slugTouched = true)}
 						class="w-full rounded-lg border border-bg-alt px-3 py-2 font-mono text-sm focus:border-oxford focus:outline-2 focus:outline-oxford"
 						placeholder={slugPreview || 'se generează din titlu'}
-					/>
-				</div>
+				/>
 			</div>
 
-			<div class="space-y-3 rounded-xl border border-bg-alt bg-white p-4">
+			<div aria-hidden="true" class="border-t border-bg-alt"></div>
+
+			<div class="flex flex-wrap gap-2">
+				<button
+					type="button"
+					disabled={previewing}
+					onclick={preview}
+					class="flex-1 rounded-lg border border-bg-alt bg-white px-4 py-2 text-sm font-medium text-text transition-colors hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
+				>
+					{previewing ? 'Se deschide…' : 'Previzualizează'}
+				</button>
+				<a
+					href="/admin/posts"
+					class="flex-1 rounded-lg border border-cerry/40 bg-white px-4 py-2 text-sm font-medium text-cerry no-underline transition-colors hover:bg-cerry hover:text-white focus-visible:ring-2 focus-visible:ring-blue"
+				>
+					Anulează
+				</a>
+			</div>
+
+			<button
+				type="submit"
+				disabled={saving}
+				class="w-full rounded-lg bg-oxford px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-oxford-light focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
+			>
+				{saving ? 'Se salvează…' : isNew ? 'Creează articolul' : 'Salvează modificările'}
+			</button>
+		</div>
+
+		<div class="space-y-3 rounded-xl border border-bg-alt bg-white p-4">
 				<p class="text-sm font-medium text-text">Imagine principală</p>
 				{#if featuredImageUrl}
 					<img
@@ -317,37 +344,6 @@
 						/>
 					</div>
 				{/if}
-			</div>
-		</div>
-	</div>
-
-	<div class="sticky bottom-0 -mx-6 border-t border-bg-alt bg-bg/95 px-6 py-3 backdrop-blur lg:-mx-10 lg:px-10">
-		<div class="flex items-center justify-between gap-4">
-			<p class="text-sm text-text-muted">
-				URL final: <span class="font-mono">/noutati/{slugPreview || '…'}</span>
-			</p>
-			<div class="flex gap-3">
-				<button
-					type="button"
-					disabled={previewing}
-					onclick={preview}
-					class="rounded-lg border border-bg-alt bg-white px-4 py-2 text-sm font-medium text-text transition-colors hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
-				>
-					{previewing ? 'Se deschide…' : 'Previzualizează'}
-				</button>
-				<a
-					href="/admin/posts"
-					class="rounded-lg border border-bg-alt bg-white px-4 py-2 text-sm font-medium text-text no-underline hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue"
-				>
-					Anulează
-				</a>
-				<button
-					type="submit"
-					disabled={saving}
-					class="rounded-lg bg-oxford px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-oxford-light focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
-				>
-					{saving ? 'Se salvează…' : isNew ? 'Creează articolul' : 'Salvează modificările'}
-				</button>
 			</div>
 		</div>
 	</div>

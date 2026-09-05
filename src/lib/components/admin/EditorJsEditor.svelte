@@ -686,11 +686,12 @@ function liveIsEmpty(live: { blocks?: Array<{ data?: { text?: unknown } }> }): b
 
     /* Left gutter so the + / drag handles (positioned at right:100% of the
        content column, like the Editor.js example) stay inside the editor.
-       Blocks and toolbar column must share the same geometry to align. */
+       Blocks and toolbar column must share the same geometry to align.
+       88px leaves breathing room around the ~70px-wide handles cluster. */
     .rte :global(.ce-block__content),
     .rte :global(.ce-toolbar__content) {
-        max-width: calc(100% - 52px);
-        margin: 0 0 0 52px;
+        max-width: calc(100% - 88px);
+        margin: 0 0 0 88px;
     }
 
     .rte :global(.ce-paragraph) {
