@@ -2,6 +2,7 @@
     import { onMount } from "svelte";
     import { htmlToBlocks, parseBlocks, type EditorjsData } from "$lib/editorjsConvert";
     import type { ToolConstructable } from "@editorjs/editorjs";
+    import type { TunesMenuConfigItem } from "@editorjs/editorjs/types/tools";
 
     interface Props {
         html?: string;
@@ -19,6 +20,8 @@
 
     interface BlocksApi {
         getCurrentBlockIndex(): number;
+        getCurrentBlock(): { id?: string } | undefined;
+        update(id: string, data: Record<string, unknown>): Promise<unknown>;
         insert(
             type: string,
             data?: Record<string, unknown>,
@@ -259,6 +262,59 @@ function liveIsEmpty(live: { blocks?: Array<{ data?: { text?: unknown } }> }): b
                 ]);
                 if (cancelled) return;
 
+                // Wraps @editorjs/image so the "media library" settings action
+                // reliably targets this tool's own block (blocks.getCurrentBlock()
+                // can be empty for a just-inserted image block).
+                const LibraryImageTool = class extends ImageTool {
+                    constructor(options: ConstructorParameters<typeof ImageTool>[0]) {
+                        super(options);
+                        // Rewire the in-block "Select an Image" button to the
+                        // media library instead of the system file dialog.
+                        const ui = (this as unknown as { ui?: { nodes?: { fileButton?: HTMLElement } } }).ui;
+                        const btn = ui?.nodes?.fileButton;
+                        if (btn) {
+                            const clone = btn.cloneNode(true) as HTMLElement;
+                            clone.addEventListener("click", (event: Event) => {
+                                event.preventDefault();
+                                event.stopPropagation();
+                                this.openLibraryPicker();
+                            });
+                            btn.replaceWith(clone);
+                            if (ui?.nodes) ui.nodes.fileButton = clone;
+                        }
+                    }
+
+                    private openLibraryPicker() {
+                        const blockId = (this as unknown as { block?: { id?: string } }).block?.id;
+                        if (!blockId) return;
+                        pickImage?.((url, alt) => {
+                            void (editor as EditorJsApi | undefined)?.blocks.update(blockId, {
+                                file: { url },
+                                caption: alt ?? "",
+                            });
+                        });
+                    }
+
+                    // Toolbox add opens the media library instead of the
+                    // default system file dialog.
+                    override appendCallback(): void {
+                        this.openLibraryPicker();
+                    }
+
+                    override renderSettings() {
+                        const items = super.renderSettings() as TunesMenuConfigItem[];
+                        return items.map((item) => {
+                            if ("name" in item && item.name === "library") {
+                                return {
+                                    ...item,
+                                    onActivate: () => this.openLibraryPicker(),
+                                };
+                            }
+                            return item;
+                        });
+                    }
+                };
+
                 const initial = parseBlocks(html) ?? htmlToBlocks(html ?? "");
                 console.info(
                     `[EditorJs] html ${html?.length ?? 0} chars → ${initial.blocks.length} blocks`,
@@ -288,9 +344,11 @@ function liveIsEmpty(live: { blocks?: Array<{ data?: { text?: unknown } }> }): b
                         list: { class: List, inlineToolbar: true, sanitize },
                         quote: { class: Quote, inlineToolbar: true, sanitize },
                         image: {
-                            class: ImageTool,
+                            class: LibraryImageTool,
                             inlineToolbar: true,
                             config: {
+                                buttonContent:
+                                    '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:6px"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>Din biblioteca media',
                                 uploader: {
                                     uploadByFile: async (file: File) => {
                                         if (!uploadImage) {
@@ -301,6 +359,14 @@ function liveIsEmpty(live: { blocks?: Array<{ data?: { text?: unknown } }> }): b
                                     },
                                     uploadByUrl: async (url: string) => ({ success: 1, file: { url } }),
                                 },
+                                actions: [
+                                    {
+                                        name: "library",
+                                        icon: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>',
+                                        title: "Imagine din biblioteca media",
+                                        toggle: false,
+                                    },
+                                ],
                             },
                         },
                         table: { class: Table as unknown as ToolConstructable, inlineToolbar: true, sanitize },
