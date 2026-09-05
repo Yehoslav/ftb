@@ -8,6 +8,7 @@ import {
 import { getPublishedEvents } from "$lib/server/queries/events";
 import { getSessionUser } from "$lib/server/auth";
 import { readPreview } from "$lib/server/preview";
+import { contentToRenderHtml } from "$lib/editorjsConvert";
 import type { Post } from "$lib/server/schema";
 import { esteTrecut, sorteazaEvenimente } from "$lib/data/evenimente";
 
@@ -67,6 +68,10 @@ export const load: PageServerLoad = async ({ cookies, params, url }) => {
 
     const post = previewPost ?? savedPost;
     if (!post) error(404, "Articolul nu a fost găsit");
+
+    // Content may be Editor.js block JSON (saved by the new editor) or
+    // legacy HTML — normalize to HTML for rendering.
+    post.content = contentToRenderHtml(post.content);
 
     const description = post.excerpt
         ? post.excerpt.replace(/<[^>]+>/g, "").slice(0, 160)

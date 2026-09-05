@@ -12,6 +12,18 @@
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch"
 	},
 	"dependencies": {
+		"@editorjs/code": "^2.9.4",
+		"@editorjs/delimiter": "^1.4.2",
+		"@editorjs/editorjs": "2.31.6",
+		"@editorjs/embed": "^2.8.0",
+		"@editorjs/header": "^2.8.9",
+		"@editorjs/image": "^2.10.3",
+		"@editorjs/inline-code": "^1.5.2",
+		"@editorjs/list": "^2.0.9",
+		"@editorjs/marker": "^1.4.0",
+		"@editorjs/paragraph": "^2.11.7",
+		"@editorjs/quote": "^2.7.6",
+		"@editorjs/table": "^2.4.6",
 		"@libsql/client": "^0.18.0",
 		"@tiptap/core": "^3.31.0",
 		"@tiptap/extension-image": "^3.31.0",
@@ -25,6 +37,8 @@
 		"@tiptap/pm": "^3.31.0",
 		"@tiptap/starter-kit": "^3.31.0",
 		"drizzle-orm": "^0.45.2",
+		"editorjs-inline-tool": "^0.4.0",
+		"editorjs-undo": "2.0.28",
 		"zod": "^4.5.4"
 	},
 	"devDependencies": {

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import RichTextEditor from './RichTextEditor.svelte';
+	import EditorJsEditor from './EditorJsEditor.svelte';
 	import MediaLibrary from './MediaLibrary.svelte';
 	import { slugify } from '$lib/utils/slugify';
 
@@ -227,7 +227,7 @@
 
 			<div>
 				<span class="mb-1.5 block text-sm font-medium text-text">Conținut</span>
-				<RichTextEditor bind:html={content} uploadImage={uploadImage} pickImage={pickFromLibrary} />
+				<EditorJsEditor bind:html={content} uploadImage={uploadImage} pickImage={pickFromLibrary} />
 			</div>
 		</div>
 
