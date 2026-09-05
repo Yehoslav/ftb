@@ -208,6 +208,20 @@
             { label: "↷", title: "Refă", run: () => editor?.chain().focus().redo().run() }
         ]
     ];
+
+    // Active states must re-evaluate on every editor transaction. Reading
+    // `tick` here registers the dependency — template expressions like
+    // `btn.active?.()` alone would never re-run (they only track `editor`,
+    // which doesn't change after mount).
+    const activeLabels = $derived.by(() => {
+        void tick;
+        return new Set(
+            groups
+                .flat()
+                .filter((btn) => btn.active?.() ?? false)
+                .map((btn) => btn.label),
+        );
+    });
 </script>
 
 <div class="rte relative rounded-lg border border-bg-alt bg-white">
@@ -262,10 +276,10 @@
                     {:else}
                         <button
                             type="button"
-                            class="min-w-8 rounded px-2 py-1 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-40 aria-[pressed=true]:bg-oxford aria-[pressed=true]:text-white hover:bg-bg-alt"
+                            class="min-w-8 rounded px-2 py-1 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-40 aria-[pressed=true]:bg-bg-alt hover:bg-bg-alt"
                             title={btn.title}
                             aria-label={btn.title}
-                            aria-pressed={btn.active?.() ?? false}
+                            aria-pressed={activeLabels.has(btn.label)}
                             disabled={!editor}
                             onclick={btn.run}
                         >
