@@ -192,3 +192,10 @@ export async function listMedia(type?: NewMediaItem["type"], limit = 60) {
     }
     return db.select().from(schema.media).limit(limit);
 }
+
+export async function getMediaById(id: number) {
+    const [row] = await db.select().from(schema.media).where(
+        eq(schema.media.id, id),
+    );
+    return row;
+}

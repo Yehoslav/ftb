@@ -105,11 +105,21 @@
     }
 
     let deletingId = $state<number | null>(null);
+    let blocked = $state<{ item: MediaItem; usage: UsageRef[] } | null>(null);
+    let forceDeleting = $state(false);
+    let cancelButton = $state<HTMLButtonElement>();
+
+    const usageHref = (ref: UsageRef): string =>
+        ref.kind === "post"
+            ? `/noutati/${ref.slug}`
+            : ref.kind === "event"
+              ? `/evenimente/${ref.slug}`
+              : `/${ref.slug}`;
 
     async function remove(item: MediaItem) {
         const mesaj =
             `Ștergi definitiv "${item.filename}"?\n\n` +
-            "Fișierul va fi eliminat și de pe WordPress. Imaginile/documentele deja inserate în articole sau pagini vor rămâne fără sursă.";
+            "Fișierul va fi eliminat și de pe WordPress.";
         if (!confirm(mesaj)) return;
         deletingId = item.id;
         error = "";
@@ -117,10 +127,15 @@
             const resp = await fetch(`/api/admin/media/${item.id}`, {
                 method: "DELETE",
             });
+            const data = (await resp.json().catch(() => ({}))) as {
+                error?: string;
+                usage?: UsageRef[];
+            };
+            if (resp.status === 409 && data.usage?.length) {
+                blocked = { item, usage: data.usage };
+                return;
+            }
             if (!resp.ok) {
-                const data = (await resp.json().catch(() => ({}))) as {
-                    error?: string;
-                };
                 error = data.error ?? `Ștergerea a eșuat (${resp.status}).`;
                 return;
             }
@@ -130,9 +145,53 @@
         }
     }
 
+    function cancelBlocked() {
+        blocked = null;
+    }
+
+    async function forceRemove() {
+        if (!blocked) return;
+        forceDeleting = true;
+        error = "";
+        try {
+            const resp = await fetch(`/api/admin/media/${blocked.item.id}?force=true`, {
+                method: "DELETE",
+            });
+            if (!resp.ok) {
+                const data = (await resp.json().catch(() => ({}))) as {
+                    error?: string;
+                };
+                error = data.error ?? `Ștergerea a eșuat (${resp.status}).`;
+            } else {
+                blocked = null;
+                await load();
+            }
+        } finally {
+            forceDeleting = false;
+        }
+    }
+
+    $effect(() => {
+        if (!blocked) return;
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === "Escape") cancelBlocked();
+        };
+        document.addEventListener("keydown", onKey);
+        cancelButton?.focus();
+        return () => document.removeEventListener("keydown", onKey);
+    });
+
     onMount(() => {
         load();
     });
+
+    interface UsageRef {
+        kind: "post" | "page" | "event";
+        id: number;
+        slug: string;
+        title: string;
+        fields: string[];
+    }
 </script>
 
 <div class="@container space-y-4">
@@ -240,5 +299,73 @@
                 </li>
             {/each}
         </ul>
+    {/if}
+
+    {#if blocked}
+        <div
+            class="fixed inset-0 z-50 flex items-center justify-center bg-oxford-dark/50 p-4"
+            role="presentation"
+        >
+            <div
+                class="max-h-[80vh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-6 shadow-xl"
+                role="alertdialog"
+                aria-modal="true"
+                aria-labelledby="media-use-title"
+                tabindex="-1"
+            >
+                <h2 id="media-use-title" class="text-lg font-bold text-cerry">
+                    „{blocked.item.filename}” este folosit în {blocked.usage.length === 1
+                    ? "un singur loc"
+                    : `${blocked.usage.length} locuri`}
+                </h2>
+                <p class="mt-2 text-sm text-text-muted">
+                    Ștergerea ar lăsa imaginile/documentele fără sursă în paginile de mai jos:
+                </p>
+                <ul class="mt-4 space-y-2">
+                    {#each blocked.usage as ref}
+                        <li class="rounded-lg border border-bg-alt p-3 text-sm">
+                            <a
+                                href={usageHref(ref)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="font-medium text-blue underline hover:text-blue-light focus-visible:ring-2 focus-visible:ring-blue"
+                            >
+                                {ref.title}
+                            </a>
+                            <p class="mt-0.5 text-xs text-text-muted">
+                                {ref.kind === "post"
+                                    ? "Articol"
+                                    : ref.kind === "event"
+                                      ? "Eveniment"
+                                      : "Pagină"}
+                                {#if ref.fields.length}
+                                    — folosită în {ref.fields.join(", ")}
+                                {/if}
+                            </p>
+                        </li>
+                    {/each}
+                </ul>
+                <div class="mt-5 flex flex-wrap gap-2">
+                    <button
+                        type="button"
+                        class="rounded-lg border border-cerry/40 px-4 py-2 text-sm font-medium text-cerry transition-colors hover:bg-cerry hover:text-white focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
+                        disabled={forceDeleting}
+                        onclick={forceRemove}
+                    >
+                        {forceDeleting
+                            ? "Se șterge…"
+                            : "Șterge oricum (paginile rămân fără sursă)"}
+                    </button>
+                    <button
+                        type="button"
+                        bind:this={cancelButton}
+                        class="rounded-lg bg-oxford px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-oxford-light focus-visible:ring-2 focus-visible:ring-blue"
+                        onclick={cancelBlocked}
+                    >
+                        Anulează
+                    </button>
+                </div>
+            </div>
+        </div>
     {/if}
 </div>
