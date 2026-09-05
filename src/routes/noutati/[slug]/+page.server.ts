@@ -6,7 +6,6 @@ import {
     toWPPost,
 } from "$lib/server/queries/posts";
 import { getPublishedEvents } from "$lib/server/queries/events";
-import { getSessionUser } from "$lib/server/auth";
 import { readPreview } from "$lib/server/preview";
 import { contentToRenderHtml } from "$lib/editorjsConvert";
 import type { Post } from "$lib/server/schema";
@@ -45,13 +44,16 @@ function previewRow(stashed: Record<string, unknown>): Post {
     };
 }
 
-export const load: PageServerLoad = async ({ cookies, params, url }) => {
+export const load: PageServerLoad = async ({ params, url, parent }) => {
+    // Session (resolved in the root layout; used for previews and the
+    // floating admin menu).
+    const { user } = await parent();
+
     // Preview mode: ?preview=<token> + valid admin session → render the
     // stashed (unsaved) form content. Anything else falls back to the DB row.
     const previewToken = url.searchParams.get("preview");
     let previewPost = null;
     if (previewToken) {
-        const user = await getSessionUser(cookies);
         const stashed = user ? readPreview(previewToken) : null;
         if (stashed) previewPost = toWPPost(previewRow(stashed));
     }
@@ -84,12 +86,25 @@ export const load: PageServerLoad = async ({ cookies, params, url }) => {
 
     const related = latest.filter((p) => p.slug !== post.slug).slice(0, 2);
 
+    // Editor entry point for the floating admin menu. On previews the
+    // originating post id travels in the ?from= param.
+    let editUrl: string | null = null;
+    if (user) {
+        if (previewPost) {
+            const from = Number(url.searchParams.get("from"));
+            if (Number.isInteger(from) && from > 0) editUrl = `/admin/posts/${from}`;
+        } else if (post.dbId) {
+            editUrl = `/admin/posts/${post.dbId}`;
+        }
+    }
+
     return {
         post,
         featuredPost,
         evenimente: evenimenteVitoare,
         related,
         isPreview: previewPost !== null,
+        editUrl,
         seo: {
             title: post.title,
             description,

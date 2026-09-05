@@ -159,7 +159,8 @@
 				category,
 				featuredImageUrl: featuredImageUrl || null,
 				featuredImageAlt: featuredImageAlt || null,
-				date: new Date(date).toISOString()
+				date: new Date(date).toISOString(),
+				from: post?.id
 			};
 			const resp = await fetch('/api/admin/preview', {
 				method: 'POST',

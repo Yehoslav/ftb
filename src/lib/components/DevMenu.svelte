@@ -57,7 +57,7 @@
 
 <svelte:window onkeydown={(e) => e.key === 'Escape' && onEscape()} />
 
-<div class="fixed bottom-5 right-5 z-60 flex flex-col items-end gap-2">
+<div class="flex flex-col items-start gap-2">
     {#if open}
         <div
             class="w-64 rounded-xl border border-bg-alt bg-white shadow-xl"

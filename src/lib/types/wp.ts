@@ -18,6 +18,8 @@ export interface WPPost {
 	excerpt: string;
 	content: string;
 	date: string;
+	/** Local DB row id (absent on WP-sourced or preview posts). */
+	dbId?: number;
 	modified?: string | null;
 	featuredImage?: WPFeaturedImage | null;
 }

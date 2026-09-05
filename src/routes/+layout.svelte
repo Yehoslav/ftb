@@ -7,6 +7,7 @@ import Header from '$lib/components/Header.svelte';
 import Footer from '$lib/components/Footer.svelte';
 import Seo from '$lib/components/Seo.svelte';
 import DevMenu from '$lib/components/DevMenu.svelte';
+import AdminBar from '$lib/components/admin/AdminBar.svelte';
 import { isDemo } from '$lib/demo';
 
 let { children }: LayoutProps = $props();
@@ -52,7 +53,16 @@ setContext('header', {
 
 	<Footer />
 
-	<DevMenu />
+	<!-- Floating tools, bottom-left (kept clear of Tridactyl's bottom-right
+	     mode indicator). One container so AdminBar and DevMenu never overlap. -->
+	<div class="fixed bottom-4 left-4 z-50 flex items-end gap-2 print:hidden">
+		<AdminBar
+			user={page.data.user}
+			editUrl={page.data.editUrl}
+			previewMode={page.data.isPreview}
+		/>
+		<DevMenu />
+	</div>
 {:else}
 	<main id="main-content" class="min-h-screen">
 		{@render children()}

@@ -14,6 +14,7 @@ export function toWPPost(row: Post): WPPost {
         excerpt: row.excerpt,
         content: row.content,
         date: row.date.toISOString(),
+        dbId: row.id,
         modified: (row.updatedAt ?? row.date).toISOString(),
         featuredImage: row.featuredImageUrl
             ? {

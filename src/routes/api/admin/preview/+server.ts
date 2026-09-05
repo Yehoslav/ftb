@@ -21,5 +21,11 @@ export const POST: RequestHandler = async ({ cookies, request }) => {
 
     const slug = parsed.data.slug ?? "previzualizare";
     const token = stashPreview(parsed.data);
-    return json({ url: `/noutati/${slug}?preview=${token}` });
+    // Optional id of the post being edited — lets the preview page link
+    // back to the editor ("continuă editarea").
+    const from = (body as { from?: unknown }).from;
+    const fromParam = typeof from === "number" && Number.isInteger(from) && from > 0
+        ? `&from=${from}`
+        : "";
+    return json({ url: `/noutati/${slug}?preview=${token}${fromParam}` });
 };
