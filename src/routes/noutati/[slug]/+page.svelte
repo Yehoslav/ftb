@@ -151,6 +151,21 @@
 	}
 </script>
 
+<svelte:head>
+	{#if data.isPreview}
+		<meta name="robots" content="noindex, nofollow" />
+	{/if}
+</svelte:head>
+
+{#if data.isPreview}
+	<div
+		class="sticky top-0 z-50 bg-sunglow px-4 py-2 text-center text-sm font-semibold text-text"
+		role="status"
+	>
+		Previzualizare — modificările nu sunt salvate
+	</div>
+{/if}
+
 <div class="mx-auto w-full max-w-screen-xl px-6 py-16">
 	<Article
 		title={post.title}

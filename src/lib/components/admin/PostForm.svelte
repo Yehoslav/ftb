@@ -49,6 +49,7 @@
 	let saving = $state(false);
 	let error = $state('');
 	let saved = $state(false);
+	let previewing = $state(false);
 
 	function toLocalInput(d: Date): string {
 		const pad = (n: number) => String(n).padStart(2, '0');
@@ -119,6 +120,41 @@
 			error = err instanceof Error ? err.message : 'Eroare la salvare.';
 		} finally {
 			saving = false;
+		}
+	}
+	async function preview() {
+		if (previewing) return;
+		previewing = true;
+		error = '';
+		try {
+			const titlu = title.trim() || 'Fără titlu';
+			const body = {
+				slug: slugPreview || slugify(titlu),
+				title: titlu,
+				content,
+				excerpt,
+				status,
+				category,
+				featuredImageUrl: featuredImageUrl || null,
+				featuredImageAlt: featuredImageAlt || null,
+				date: new Date(date).toISOString()
+			};
+			const resp = await fetch('/api/admin/preview', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify(body)
+			});
+			if (!resp.ok) {
+				const data = (await resp.json().catch(() => ({}))) as { error?: string };
+				error = data.error ?? `Previzualizarea a eșuat (${resp.status}).`;
+				return;
+			}
+			const { url } = (await resp.json()) as { url: string };
+			window.open(url, '_blank', 'noopener');
+		} catch (err) {
+			error = err instanceof Error ? err.message : 'Eroare la previzualizare.';
+		} finally {
+			previewing = false;
 		}
 	}
 </script>
@@ -268,6 +304,14 @@
 				URL final: <span class="font-mono">/noutati/{slugPreview || '…'}</span>
 			</p>
 			<div class="flex gap-3">
+				<button
+					type="button"
+					disabled={previewing}
+					onclick={preview}
+					class="rounded-lg border border-bg-alt bg-white px-4 py-2 text-sm font-medium text-text transition-colors hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
+				>
+					{previewing ? 'Se deschide…' : 'Previzualizează'}
+				</button>
 				<a
 					href="/admin/posts"
 					class="rounded-lg border border-bg-alt bg-white px-4 py-2 text-sm font-medium text-text no-underline hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue"
