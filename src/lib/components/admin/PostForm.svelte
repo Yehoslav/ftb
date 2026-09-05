@@ -50,6 +50,8 @@
 	let error = $state('');
 	let saved = $state(false);
 	let previewing = $state(false);
+	let mediaModalOpen = $state(false);
+	let pendingInsert: ((url: string, alt?: string) => void) | undefined;
 
 	function toLocalInput(d: Date): string {
 		const pad = (n: number) => String(n).padStart(2, '0');
@@ -69,6 +71,26 @@
 		const row = (await resp.json()) as { url: string };
 		return row.url;
 	}
+
+	function pickFromLibrary(insert: (url: string, alt?: string) => void) {
+		pendingInsert = insert;
+		mediaModalOpen = true;
+	}
+
+	function onPickFromLibrary(item: { url: string; alt: string }) {
+		pendingInsert?.(item.url, item.alt);
+		pendingInsert = undefined;
+		mediaModalOpen = false;
+	}
+
+	$effect(() => {
+		if (!mediaModalOpen) return;
+		const onKey = (e: KeyboardEvent) => {
+			if (e.key === 'Escape') mediaModalOpen = false;
+		};
+		document.addEventListener('keydown', onKey);
+		return () => document.removeEventListener('keydown', onKey);
+	});
 
 	async function save() {
 		error = '';
@@ -192,7 +214,7 @@
 
 			<div>
 				<span class="mb-1.5 block text-sm font-medium text-text">Conținut</span>
-				<RichTextEditor bind:html={content} uploadImage={uploadImage} />
+				<RichTextEditor bind:html={content} uploadImage={uploadImage} pickImage={pickFromLibrary} />
 			</div>
 
 			<div>
@@ -329,3 +351,28 @@
 		</div>
 	</div>
 </form>
+
+{#if mediaModalOpen}
+	<div
+		class="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"
+		role="dialog"
+		aria-modal="true"
+		aria-label="Alege imagine din bibliotecă"
+		tabindex="-1"
+	>
+		<div class="max-h-[85vh] w-full max-w-3xl overflow-y-auto rounded-xl bg-white p-5">
+			<div class="mb-4 flex items-center justify-between gap-4">
+				<h2 class="text-lg font-semibold text-text">Alege o imagine din bibliotecă</h2>
+				<button
+					type="button"
+					class="rounded-lg px-3 py-1.5 text-xl font-semibold leading-none text-text-muted hover:bg-bg focus-visible:ring-2 focus-visible:ring-blue"
+					aria-label="Închide"
+					onclick={() => (mediaModalOpen = false)}
+				>
+					×
+				</button>
+			</div>
+			<MediaLibrary imageOnly onPick={onPickFromLibrary} />
+		</div>
+	</div>
+{/if}

@@ -14,18 +14,26 @@
         html?: string;
         placeholder?: string;
         uploadImage?: (file: File) => Promise<string>;
+        pickImage?: (insert: (url: string, alt?: string) => void) => void;
     }
 
     let {
         html = $bindable(""),
         placeholder = "Scrie aici…",
-        uploadImage
+        uploadImage,
+        pickImage
     }: Props = $props();
 
     let element: HTMLDivElement | undefined;
     let editor = $state<Editor | null>(null);
     let tick = $state(0);
     let fileInput: HTMLInputElement | undefined;
+    let imgMenu = $state(false);
+
+    function insertFromUrl(url: string, alt?: string) {
+        if (!editor) return;
+        editor.chain().focus().setImage({ src: url, alt: alt ?? "" }).run();
+    }
 
     function insertImages(files: File[]) {
         if (!uploadImage || !editor) return;
@@ -96,6 +104,28 @@
         editor = null;
     });
 
+    function onDocPointerDown(event: PointerEvent) {
+        const target = event.target as Node;
+        if (!imgMenu || !imgWrapRef) return;
+        if (!imgWrapRef.contains(target)) imgMenu = false;
+    }
+
+    function onDocKeyDown(event: KeyboardEvent) {
+        if (event.key === "Escape") imgMenu = false;
+    }
+
+    $effect(() => {
+        if (!imgMenu) return;
+        document.addEventListener("pointerdown", onDocPointerDown);
+        document.addEventListener("keydown", onDocKeyDown);
+        return () => {
+            document.removeEventListener("pointerdown", onDocPointerDown);
+            document.removeEventListener("keydown", onDocKeyDown);
+        };
+    });
+
+    let imgWrapRef = $state<HTMLDivElement>();
+
     function setLink() {
         if (!editor) return;
         const prev = editor.getAttributes("link").href as string | undefined;
@@ -116,7 +146,17 @@
     }
 
     function addImageClick() {
+        imgMenu = false;
         fileInput?.click();
+    }
+
+    function openImageMenu() {
+        imgMenu = !imgMenu;
+    }
+
+    function useFromLibrary() {
+        imgMenu = false;
+        pickImage?.((url, alt) => insertFromUrl(url, alt));
     }
 
     function onFileChosen(event: Event) {
@@ -151,7 +191,7 @@
         ],
         [
             { label: "Link", title: "Link", run: setLink, active: () => !!editor?.isActive("link") },
-            { label: "Img", title: "Imagine", run: addImageClick },
+            { label: "Img", title: "Imagine", run: openImageMenu },
             { label: "YT", title: "Videoclip YouTube", run: addYoutube },
             { label: "—", title: "Linie orizontală", run: () => editor?.chain().focus().setHorizontalRule().run() }
         ],
@@ -170,7 +210,7 @@
     ];
 </script>
 
-<div class="rte rounded-lg border border-bg-alt bg-white">
+<div class="rte relative rounded-lg border border-bg-alt bg-white">
     {#if editor && tick >= 0}
         <div class="flex flex-wrap gap-0.5 border-b border-bg-alt bg-bg p-1.5" role="toolbar" aria-label="Formatare text">
             {#each groups as group, gi}
@@ -178,17 +218,60 @@
                     <span class="mx-1 w-px self-stretch bg-bg-alt" aria-hidden="true"></span>
                 {/if}
                 {#each group as btn}
-                    <button
-                        type="button"
-                        class="min-w-8 rounded px-2 py-1 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-40 aria-[pressed=true]:bg-oxford aria-[pressed=true]:text-white hover:bg-bg-alt"
-                        title={btn.title}
-                        aria-label={btn.title}
-                        aria-pressed={btn.active?.() ?? false}
-                        disabled={!editor}
-                        onclick={btn.run}
-                    >
-                        {btn.label}
-                    </button>
+                    {#if btn.label === "Img"}
+                        <div class="relative" bind:this={imgWrapRef}>
+                            <button
+                                type="button"
+                                class="min-w-8 rounded px-2 py-1 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-40 hover:bg-bg-alt"
+                                title={btn.title}
+                                aria-label={btn.title}
+                                aria-haspopup="menu"
+                                aria-expanded={imgMenu}
+                                disabled={!editor}
+                                onclick={btn.run}
+                            >
+                                {btn.label}
+                            </button>
+                            {#if imgMenu}
+                                <div
+                                    class="absolute left-0 top-full z-30 mt-1 w-64 rounded-lg border border-bg-alt bg-white p-1.5 shadow-lg"
+                                    role="menu"
+                                    aria-label="Sursa imaginii"
+                                >
+                                    <button
+                                        type="button"
+                                        role="menuitem"
+                                        class="w-full rounded px-3 py-2 text-left text-sm text-text hover:bg-bg focus-visible:ring-2 focus-visible:ring-blue"
+                                        onclick={addImageClick}
+                                    >
+                                        Încarcă din computer…
+                                    </button>
+                                    {#if pickImage}
+                                        <button
+                                            type="button"
+                                            role="menuitem"
+                                            class="w-full rounded px-3 py-2 text-left text-sm text-text hover:bg-bg focus-visible:ring-2 focus-visible:ring-blue"
+                                            onclick={useFromLibrary}
+                                        >
+                                            Din bibliotecă media…
+                                        </button>
+                                    {/if}
+                                </div>
+                            {/if}
+                        </div>
+                    {:else}
+                        <button
+                            type="button"
+                            class="min-w-8 rounded px-2 py-1 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-40 aria-[pressed=true]:bg-oxford aria-[pressed=true]:text-white hover:bg-bg-alt"
+                            title={btn.title}
+                            aria-label={btn.title}
+                            aria-pressed={btn.active?.() ?? false}
+                            disabled={!editor}
+                            onclick={btn.run}
+                        >
+                            {btn.label}
+                        </button>
+                    {/if}
                 {/each}
             {/each}
         </div>
