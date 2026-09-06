@@ -25,8 +25,7 @@ export function toMembru(row: Member): Membru {
 export function toMembruEchipa(row: TeamMember): MembruEchipa {
     return {
         nume: row.nume,
-        rol: row.rol,
-        categorie: row.categorie,
+        functii: row.functii,
         foto: row.foto ?? undefined,
         descriere: row.descriere ?? undefined,
         oras: row.oras ?? undefined,

@@ -18,7 +18,7 @@
 		type ProiectHub,
 		type ProiectEditie,
 	} from "$lib/data/proiecte";
-	import type { MembruEchipa } from "$lib/data/echipa";
+	import { areFunctieIn, listaFunctii, type MembruEchipa } from "$lib/data/echipa";
 
 	let { data }: PageProps = $props();
 
@@ -83,7 +83,7 @@
 
 	/* Team data (reactive) for the "Despre noi" showcase layouts */
 	const echipa = $derived(data.echipa ?? []);
-	const board = $derived(echipa.filter((m) => m.categorie === "birou"));
+	const board = $derived(echipa.filter((m) => areFunctieIn(m, "birou")));
 
 	function initials(nume: string): string {
 		return nume
@@ -240,7 +240,7 @@
 						</div>
 						<div class="w-full px-3 py-4">
 							<p class="font-semibold text-text leading-snug">{member.nume}</p>
-							<p class="mt-0.5 text-sm text-text-muted leading-snug">{member.rol}</p>
+							<p class="mt-0.5 text-sm text-text-muted leading-snug">{listaFunctii(member)}</p>
 						</div>
 					</button>
 				</li>
@@ -889,14 +889,14 @@
 					</button>
 				</div>
 				<div class="p-6">
-					<p class="text-sm font-medium text-cerry">{m.rol}</p>
+					<p class="text-sm font-medium text-cerry">{listaFunctii(m)}</p>
 					<h3 class="mt-1 text-2xl font-bold tracking-tight text-text">{m.nume}</h3>
 
 					{#if m.descriere}
 						<p class="mt-4 text-base text-text-muted leading-relaxed">{m.descriere}</p>
 					{:else}
 						<p class="mt-4 text-base text-text-muted leading-relaxed">
-							Membru al biroului de conducere al Federației Tinerilor Basarabeni.
+							Membru al echipei Federației Tinerilor Basarabeni.
 						</p>
 					{/if}
 

@@ -97,7 +97,7 @@
 			<p class="mt-1 text-sm text-text-muted">{total} articole în total</p>
 		</div>
 		<a
-			href="/admin/posts/new"
+			href="/admin/postari/new"
 			class="rounded-lg bg-cerry px-4 py-2.5 text-sm font-semibold text-white no-underline transition-colors hover:bg-cerry-dark focus-visible:ring-2 focus-visible:ring-blue"
 		>
 			+ Articol nou
@@ -143,7 +143,7 @@
 					{/if}
 					<div class="min-w-0 flex-1">
 						<a
-							href="/admin/posts/{post.id}"
+							href="/admin/postari/{post.id}"
 							class="block truncate text-sm font-medium text-text no-underline hover:text-oxford focus-visible:ring-2 focus-visible:ring-blue"
 						>
 							{post.title}
@@ -161,7 +161,7 @@
 					</span>
 					<div class="flex shrink-0 gap-2">
 						<a
-							href="/admin/posts/{post.id}"
+							href="/admin/postari/{post.id}"
 							class="rounded-md border border-bg-alt px-2.5 py-1 text-xs font-medium text-oxford no-underline hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue"
 						>
 							Editează

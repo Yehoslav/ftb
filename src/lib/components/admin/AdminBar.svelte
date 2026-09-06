@@ -62,7 +62,7 @@
 						<span aria-hidden="true">✎</span> Editează
 					</a>
 				{/if}
-				<a href="/admin/posts" class={linkClass}>Articole</a>
+				<a href="/admin/postari" class={linkClass}>Articole</a>
 				<a href="/admin" class={linkClass}>Panou</a>
 				<span
 					class="ml-1 hidden max-w-32 shrink truncate text-white/60 md:inline"

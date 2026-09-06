@@ -1,3 +1,11 @@
+// FOOTGUN: this script FULL-REPLACES the members and team tables
+// (delete + re-insert), so any edits made through the CMS admin
+// (/admin/echipa, /admin/membri) are wiped.
+//
+// Only use it to seed a fresh DB from the hardcoded fallbacks — do NOT
+// re-run it once admins have started editing. The one-time import from the
+// live Google Sheets tabs lives in `deno task db:import:sheets`.
+
 import { db, schema } from "../lib/server/db.ts";
 import {
     events as eventsTable,
@@ -112,8 +120,7 @@ function memberRows(): NewMember[] {
 function teamRows(): NewTeamMember[] {
     return echipaFallback.map((t, i) => ({
         nume: t.nume,
-        rol: t.rol,
-        categorie: t.categorie,
+        functii: t.functii,
         foto: t.foto ?? null,
         descriere: t.descriere ?? null,
         oras: t.oras ?? null,

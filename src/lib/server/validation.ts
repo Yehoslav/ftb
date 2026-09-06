@@ -124,8 +124,12 @@ export const memberUpdateSchema = memberCreateSchema.partial();
 
 export const teamCreateSchema = z.object({
     nume: z.string().min(1).max(300),
-    rol: z.string().min(1).max(300),
-    categorie: z.enum(["birou", "extinsa"]).default("extinsa"),
+    functii: z.array(
+        z.object({
+            functie: z.string().min(1).max(300),
+            categorie: z.enum(["birou", "extinsa"]),
+        }),
+    ).default([]),
     foto: z.string().url().nullish(),
     descriere: z.string().nullish(),
     oras: z.string().nullish(),

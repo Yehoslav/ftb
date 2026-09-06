@@ -1,0 +1,107 @@
+<script lang="ts">
+	import MediaLibrary from './MediaLibrary.svelte';
+
+	interface Props {
+		url?: string | null;
+		alt?: string | null;
+		showAlt?: boolean;
+		label?: string;
+		emptyLabel?: string;
+	}
+
+	let {
+		url = $bindable(''),
+		alt = $bindable(''),
+		showAlt = false,
+		label = '',
+		emptyLabel = 'Alege o imagine…'
+	}: Props = $props();
+
+	let open = $state(false);
+
+	function onPick(item: { url: string; alt: string }) {
+		url = item.url;
+		if (!alt) alt = item.alt;
+		open = false;
+	}
+
+	$effect(() => {
+		if (!open) return;
+		const onKey = (e: KeyboardEvent) => {
+			if (e.key === 'Escape') open = false;
+		};
+		document.addEventListener('keydown', onKey);
+		return () => document.removeEventListener('keydown', onKey);
+	});
+</script>
+
+<div class="space-y-3">
+	{#if label}
+		<span class="mb-1.5 block text-sm font-medium text-text">{label}</span>
+	{/if}
+
+	{#if url}
+		<img src={url} alt={alt} class="aspect-video w-full rounded-lg border border-bg-alt object-cover" />
+		<div class="flex flex-wrap gap-2">
+			<button
+				type="button"
+				onclick={() => (open = true)}
+				class="rounded-lg border border-bg-alt bg-white px-3 py-1.5 text-sm font-medium text-text transition-colors hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue"
+			>
+				Schimbă imaginea
+			</button>
+			<button
+				type="button"
+				onclick={() => (url = '')}
+				class="rounded-lg border border-cerry/40 bg-white px-3 py-1.5 text-sm font-medium text-cerry transition-colors hover:bg-cerry hover:text-white focus-visible:ring-2 focus-visible:ring-blue"
+			>
+				Scoate imaginea
+			</button>
+		</div>
+		{#if showAlt}
+			<div>
+				<label for="pick-alt" class="mb-1.5 block text-sm font-medium text-text">Text alternativ</label>
+				<input
+					id="pick-alt"
+					type="text"
+					bind:value={alt}
+					class="w-full rounded-lg border border-bg-alt px-3 py-2 text-sm focus:border-oxford focus:outline-2 focus:outline-oxford"
+				/>
+			</div>
+		{/if}
+	{:else}
+		<button
+			type="button"
+			onclick={() => (open = true)}
+			class="flex min-h-28 w-full items-center justify-center gap-2 rounded-lg border-2 border-dashed border-bg-alt bg-bg text-sm font-medium text-text-muted transition-colors hover:border-blue hover:text-blue focus-visible:ring-2 focus-visible:ring-blue"
+		>
+			<i class="fa-regular fa-image" aria-hidden="true"></i>
+			{emptyLabel}
+		</button>
+	{/if}
+</div>
+
+{#if open}
+	<div
+		class="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"
+		role="dialog"
+		aria-modal="true"
+		aria-label={label || 'Alege imagine din bibliotecă'}
+		tabindex="-1"
+	>
+		<div class="max-h-[85vh] w-full max-w-3xl overflow-y-auto rounded-xl bg-white p-5">
+			<div class="mb-4 flex items-center justify-between gap-4">
+				<h2 class="text-lg font-semibold text-text">{label || 'Alege o imagine'}</h2>
+				<button
+					type="button"
+					class="rounded-lg px-3 py-1.5 text-xl font-semibold leading-none text-text-muted hover:bg-bg focus-visible:ring-2 focus-visible:ring-blue"
+					aria-label="Închide"
+					onclick={() => (open = false)}
+				>
+					×
+				</button>
+			</div>
+			<MediaLibrary imageOnly onPick={onPick} />
+		</div>
+	</div>
+{/if}

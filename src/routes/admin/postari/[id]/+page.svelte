@@ -31,7 +31,7 @@
 
 <div class="mx-auto max-w-6xl">
 	<nav aria-label="Migă" class="mb-4 text-sm">
-		<a href="/admin/posts" class="text-text-muted no-underline hover:text-oxford">Noutăți</a>
+		<a href="/admin/postari" class="text-text-muted no-underline hover:text-oxford">Noutăți</a>
 		<span class="mx-2 text-text-muted" aria-hidden="true">/</span>
 		<span class="font-medium text-text">{data.row.title}</span>
 	</nav>

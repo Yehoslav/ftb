@@ -15,6 +15,8 @@
 
     interface Props {
         onPick?: (media: MediaItem) => void;
+        onPickMany?: (media: MediaItem[]) => void;
+        multiple?: boolean;
         imageOnly?: boolean;
         maxSizeBytes?: number;
     }
@@ -24,9 +26,23 @@
 
     let {
         onPick,
+        onPickMany,
+        multiple = false,
         imageOnly = false,
         maxSizeBytes = 5 * 1024 * 1024
     }: Props = $props();
+
+    let selected = $state<number[]>([]);
+
+    function toggleSelected(id: number) {
+        selected = selected.includes(id)
+            ? selected.filter((v) => v !== id)
+            : [...selected, id];
+    }
+
+    function clearSelection() {
+        selected = [];
+    }
 
     // svelte-ignore state_referenced_locally — maxSizeBytes e prop fixă per instanță
     const maxSizeLabel = `${Math.round(maxSizeBytes / 1024 / 1024)} MB`;
@@ -43,6 +59,7 @@
     const filtered = $derived(
         effectiveFilter === "all" ? items : items.filter((i) => i.type === effectiveFilter),
     );
+    const selectedItems = $derived(filtered.filter((i) => selected.includes(i.id)));
 
     async function load() {
         loading = true;
@@ -268,7 +285,16 @@
                     <div class="space-y-1.5 p-2.5">
                         <p class="truncate text-xs font-medium" title={item.filename}>{item.filename}</p>
                         <div class="flex flex-wrap gap-1.5">
-                            {#if onPick}
+                            {#if multiple && onPickMany}
+                                <button
+                                    type="button"
+                                    class="rounded px-2 py-1 text-xs font-medium focus-visible:ring-2 focus-visible:ring-blue {selected.includes(item.id) ? 'bg-oxford text-white' : 'bg-bg-alt text-text hover:bg-bg'}"
+                                    aria-pressed={selected.includes(item.id)}
+                                    onclick={() => toggleSelected(item.id)}
+                                >
+                                    {selected.includes(item.id) ? '✓ Selectat' : 'Selectează'}
+                                </button>
+                            {:else if onPick}
                                 <button
                                     type="button"
                                     class="rounded bg-blue px-2 py-1 text-xs font-medium text-white hover:bg-blue/90 focus-visible:ring-2 focus-visible:ring-blue"
@@ -299,6 +325,41 @@
                 </li>
             {/each}
         </ul>
+    {/if}
+
+    {#if multiple && onPickMany}
+        <div
+            class="sticky bottom-0 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-bg-alt bg-white p-3 shadow-md"
+            aria-live="polite"
+        >
+            <p class="text-sm text-text-muted">
+                {selectedItems.length === 1
+                    ? "1 imagine selectată"
+                    : `${selectedItems.length} imagini selectate`}
+            </p>
+            <div class="flex gap-2">
+                {#if selectedItems.length > 0}
+                    <button
+                        type="button"
+                        class="rounded-lg border border-bg-alt px-4 py-2 text-sm font-medium text-text transition-colors hover:bg-bg focus-visible:ring-2 focus-visible:ring-blue"
+                        onclick={clearSelection}
+                    >
+                        Anulează selecția
+                    </button>
+                {/if}
+                <button
+                    type="button"
+                    class="rounded-lg bg-cerry px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-cerry-dark focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
+                    disabled={selectedItems.length === 0}
+                    onclick={() => {
+                        onPickMany?.(selectedItems);
+                        clearSelection();
+                    }}
+                >
+                    Adaugă selecția
+                </button>
+            </div>
+        </div>
     {/if}
 
     {#if blocked}

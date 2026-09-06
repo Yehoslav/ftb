@@ -6,7 +6,9 @@
 
 	const navItems = [
 		{ href: '/admin', label: 'Panou principal', exact: true },
-		{ href: '/admin/posts', label: 'Noutăți', exact: false },
+		{ href: '/admin/postari', label: 'Noutăți', exact: false },
+		{ href: '/admin/echipa', label: 'Echipă', exact: false },
+		{ href: '/admin/membri', label: 'Organizații membre', exact: false },
 		{ href: '/admin/media', label: 'Bibliotecă media', exact: false }
 	];
 

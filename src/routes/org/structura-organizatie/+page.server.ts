@@ -1,5 +1,5 @@
 import type { PageServerLoad } from './$types';
-import { getMembri, getEchipa } from '$lib/server/googleSheets';
+import { getMembri, getEchipa } from '$lib/server/queries/members';
 
 export const load: PageServerLoad = async () => {
 	const [membri, echipa] = await Promise.all([getMembri(), getEchipa()]);

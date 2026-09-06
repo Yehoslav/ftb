@@ -1,4 +1,5 @@
 import type { PageServerLoad } from './$types';
+import { areFunctieIn } from '$lib/data/echipa';
 import { getMembri, getEchipa, getInfo } from '$lib/server/googleSheets';
 
 export const load: PageServerLoad = async () => {
@@ -7,7 +8,7 @@ export const load: PageServerLoad = async () => {
 	const info = await getInfo().catch(() => null);
 
 	const orase = [...new Set(membri.map((m) => m.oras))];
-	const birou = echipa.filter((m) => m.categorie === 'birou');
+	const birou = echipa.filter((m) => areFunctieIn(m, 'birou'));
 	const membre = membri.filter((m) => m.categorii.includes('fondator') || m.categorii.includes('activ'));
 
 	return {

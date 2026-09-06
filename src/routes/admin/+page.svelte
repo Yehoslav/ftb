@@ -12,13 +12,13 @@
 	const formatDate = (d: Date) => new Date(d).toLocaleString('ro', dateOptions);
 
 	const sections = $derived([
-		{ href: '/admin/posts', label: 'Noutăți', total: data.counts.posts, note: `${data.counts.postsDrafts} schițe` },
+		{ href: '/admin/postari', label: 'Noutăți', total: data.counts.posts, note: `${data.counts.postsDrafts} schițe` },
 		{ href: '/admin/media', label: 'Bibliotecă media', total: data.counts.media, note: 'fișiere pe WordPress' },
-		{ href: '/admin/posts', label: 'Ghiduri', total: data.counts.pages, note: 'pagini WP migrate', disabled: true },
-		{ href: '/admin/posts', label: 'Proiecte', total: data.counts.projects, note: 'hub + ediții', disabled: true },
-		{ href: '/admin/posts', label: 'Evenimente', total: data.counts.events, note: 'aggregate', disabled: true },
-		{ href: '/admin/posts', label: 'Organizații membre', total: data.counts.members, note: 'fondatori / activi / candidați', disabled: true },
-		{ href: '/admin/posts', label: 'Echipă', total: data.counts.team, note: 'birou + extinsă', disabled: true }
+		{ href: '/admin/ghiduri', label: 'Ghiduri', total: data.counts.pages, note: 'pagini', disabled: true },
+		{ href: '/admin/proiecte', label: 'Proiecte', total: data.counts.projects, note: 'hub + ediții', disabled: true },
+		{ href: '/admin/evenimente', label: 'Evenimente', total: data.counts.events, note: 'calendar', disabled: true },
+		{ href: '/admin/membri', label: 'Organizații membre', total: data.counts.members, note: 'fondatori / activi / candidați' },
+		{ href: '/admin/echipa', label: 'Echipă', total: data.counts.team, note: 'birou + extinsă' }
 	]);
 </script>
 
@@ -36,7 +36,7 @@
 
 	<section aria-label="Acțiuni rapide" class="flex flex-wrap gap-3">
 		<a
-			href="/admin/posts/new"
+			href="/admin/postari/new"
 			class="rounded-lg bg-cerry px-4 py-2.5 text-sm font-semibold text-white no-underline transition-colors hover:bg-cerry-dark focus-visible:ring-2 focus-visible:ring-blue"
 		>
 			+ Articol nou
@@ -85,7 +85,7 @@
 				{#each data.recent as post (post.id)}
 					<li>
 						<a
-							href="/admin/posts/{post.id}"
+							href="/admin/postari/{post.id}"
 							class="flex items-center justify-between gap-4 px-4 py-3 no-underline transition-colors hover:bg-bg focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue"
 						>
 							<span class="min-w-0">

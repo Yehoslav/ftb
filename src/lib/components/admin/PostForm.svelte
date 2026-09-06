@@ -133,7 +133,7 @@
 			const row = (await resp.json()) as { id: number };
 
 			if (isNew) {
-				await goto(`/admin/posts/${row.id}`, { replaceState: true });
+				await goto(`/admin/postari/${row.id}`, { replaceState: true });
 			} else {
 				saved = true;
 				setTimeout(() => (saved = false), 2500);
@@ -291,7 +291,7 @@
 					{previewing ? 'Se deschide…' : 'Previzualizează'}
 				</button>
 				<a
-					href="/admin/posts"
+					href="/admin/postari"
 					class="flex-1 rounded-lg border border-cerry/40 bg-white px-4 py-2 text-sm font-medium text-cerry no-underline transition-colors hover:bg-cerry hover:text-white focus-visible:ring-2 focus-visible:ring-blue"
 				>
 					Anulează

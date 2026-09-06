@@ -1,11 +1,12 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 	import PageIntro from '$lib/components/PageIntro.svelte';
+	import { areFunctieIn, functiiDin } from '$lib/data/echipa';
 
 	let { data }: PageProps = $props();
 
-	const birou = $derived(data.echipa.filter((m) => m.categorie === 'birou'));
-	const extinsa = $derived(data.echipa.filter((m) => m.categorie === 'extinsa'));
+	const birou = $derived(data.echipa.filter((m) => areFunctieIn(m, 'birou')));
+	const extinsa = $derived(data.echipa.filter((m) => areFunctieIn(m, 'extinsa')));
 
 	const sectiuni: Array<{ titlu: string; cheie: 'fondator' | 'activ' | 'candidat' | 'potential' }> = [
 		{ titlu: 'Membri fondatori', cheie: 'fondator' },
@@ -76,7 +77,7 @@
 						{/if}
 						<div>
 							<h3 class="font-semibold text-text text-lg">{member.nume}</h3>
-							<p class="text-sm text-text-muted mt-0.5">{member.rol}</p>
+							<p class="text-sm text-text-muted mt-0.5">{functiiDin(member, 'birou').join(' · ')}</p>
 						</div>
 					</div>
 				{/each}
@@ -103,7 +104,7 @@
 							{/if}
 							<div>
 								<h3 class="font-semibold text-text text-lg">{member.nume}</h3>
-								<p class="text-sm text-text-muted mt-0.5">{member.rol}</p>
+								<p class="text-sm text-text-muted mt-0.5">{functiiDin(member, 'extinsa').join(' · ')}</p>
 							</div>
 						</div>
 					{/each}

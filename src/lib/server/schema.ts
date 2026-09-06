@@ -197,10 +197,10 @@ export const members = sqliteTable("members", {
 export const team = sqliteTable("team", {
     id: integer("id").primaryKey({ autoIncrement: true }),
     nume: text("nume").notNull(),
-    rol: text("rol").notNull(),
-    categorie: text("categorie", { enum: ["birou", "extinsa"] })
+    functii: text("functii", { mode: "json" })
+        .$type<Array<{ functie: string; categorie: "birou" | "extinsa" }>>()
         .notNull()
-        .default("extinsa"),
+        .default([]),
     foto: text("foto"),
     descriere: text("descriere"),
     oras: text("oras"),

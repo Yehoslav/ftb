@@ -92,9 +92,9 @@ export const load: PageServerLoad = async ({ params, url, parent }) => {
     if (user) {
         if (previewPost) {
             const from = Number(url.searchParams.get("from"));
-            if (Number.isInteger(from) && from > 0) editUrl = `/admin/posts/${from}`;
+            if (Number.isInteger(from) && from > 0) editUrl = `/admin/postari/${from}`;
         } else if (post.dbId) {
-            editUrl = `/admin/posts/${post.dbId}`;
+            editUrl = `/admin/postari/${post.dbId}`;
         }
     }
 

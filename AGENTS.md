@@ -21,7 +21,7 @@ Staging (headless WP backend): https://ftbromania.ro/incubator
 | Adapter | `@deno/svelte-adapter` |
 | VCS | Jujutsu (jj) for the developer — repo is a colocated `jj` working copy (`.jj` + `.git`), so `git` works too and shows `(no branch)` on the working copy; git branches mirror jj bookmarks. The designer (Valeria) uses plain `git` via feature branches. See "Collaboration & Git workflow" below. |
 | Backend | WordPress (GraphQL at `WP_GRAPHQL_ENDPOINT` env var) |
-| Data layer | Google Sheets API for member organisations + homepage stats (was Grist) |
+| Data layer | Google Sheets API for homepage stats (Info tab); member organisations + team now live in the local DB (Turso), administrator via `/admin/echipa` + `/admin/membri` (was Google Sheets — retired after one-time import) |
 | Contact form | Native frontend stub; message-delivery backend pending |
 
 ## Commands
@@ -78,8 +78,9 @@ src/
 │   │   ├── membre.ts      # Fallback for the "Membri" sheet tab
 │   │   └── proiecte.ts
 │   ├── server/
-│   │   ├── googleSheets.ts # Google Sheets API client (membri + info, with cache)
-│   │   └── wp.ts          # WordPress GraphQL client (with cache)
+│   │   ├── googleSheets.ts # Google Sheets API client (doar tab-ul "Info" — statistici homepage, cu cache)
+│   │   ├── wp.ts          # WordPress GraphQL client (with cache)
+│   │   └── queries/        # DB queries (posts, pages, projects, events, members/team)
 │   └── types/
 │       ├── seo.ts
 │       └── wp.ts
@@ -94,7 +95,8 @@ src/
 │   ├── noutati/            # News listing + [slug] article view
 │   ├── evenimente/         # Events listing + [slug] detail
 │   ├── proiecte/
-│   ├── api/                # API routes (posts, cache revalidate)
+│   ├── admin/              # CMS admin (auth): postari, echipa, membri, media, login
+│   ├── api/                # API routes (posts, cache revalidate, admin content/media/auth)
 │   └── sitemap.xml/
 └── app.html                # Root HTML template
 ```
@@ -155,8 +157,9 @@ Always use these semantic color names (`text-oxford`, `bg-cerry`, `border-bg-alt
 - Server load functions in `+page.server.ts` / `+layout.server.ts`.
 - Data passed to page components via `data` prop typed with `PageProps`.
 - WordPress GraphQL queries in `src/lib/server/wp.ts`.
-- Google Sheets API calls in `src/lib/server/googleSheets.ts` (read-only via `GOOGLE_SHEETS_API_KEY`; `Membri` and `Info` tabs).
-- Static/hardcoded data in `src/lib/data/`.
+- DB queries in `src/lib/server/queries/` (posts, pages, projects, events, members). `getMembri`/`getEchipa` ale echipă/membri sunt re-exportate pentru compatibilitate din `src/lib/server/googleSheets.ts`.
+- Google Sheets API calls in `src/lib/server/googleSheets.ts` (read-only via `GOOGLE_SHEETS_API_KEY`; doar tab-ul `Info` pentru statisticile de pe homepage — echipa/membri au fost retrase din Sheets după importul unic).
+- Static/hardcoded data in `src/lib/data/` (fallback only).
 
 ## Current status / known TODOs
 
@@ -164,10 +167,10 @@ Always use these semantic color names (`text-oxford`, `bg-cerry`, `border-bg-alt
 - [ ] **Despre Noi** — hardcoded text; migrate to WP GraphQL when WP page stops using Elementor
 - [ ] **Projects data** — two-tier model (hub + editions) implemented as hardcoded `src/lib/data/proiecte.ts`; migrate to ACF CPT (Phase 6)
 - [x] **Project pages** — hub `/proiecte/[slug]`, edition `/proiecte/[slug]/[editieSlug]`, archive `/proiecte/[slug]/arhiva`, filtering on `/proiecte`, subprojects via `proiectParinteSlug` (e.g. Târgul Universităților → AdmiteRO; parent hub aggregates subproject events/posts) (Phases 1–5)
-- [x] **Member orgs data** — Google Sheets "Membri" tab (Google Sheets API), fallback în `src/lib/data/membre.ts`
+- [x] **Member orgs data** — DB (Turso), administrate în `/admin/membri` (import unic din Sheets `deno task db:import:sheets`; fallback în `src/lib/data/membre.ts`)
 - [ ] **Student-friendly orgs page** — `/organizatii-membre` e focusată pe structura internă a federației (fondatori/activi/candidați). Mută conținutul ei pe `/structura-organizatie` și face un `/organizatii-membre` orientat pe beneficiul studentului (descoperire pe oraș). Această nouă pagină ar trebui să includă și organizații care NU sunt membre FTB dar pot ajuta studenții care aleg anumite orașe (date de confirmat cu colegii)
 - [x] **Homepage stats** — Google Sheets "Info" tab (migrat din Grist; fallback hardcoded în `googleSheets.ts`)
-- [x] **Team data** — Google Sheets "Echipa" tab (Google Sheets API, fallback în `src/lib/data/echipa.ts`)
+- [x] **Team data** — DB (Turso), administrate în `/admin/echipa`. O persoană = un rând, cu mai multe **funcții** `functii: Array<{ functie, categorie: 'birou' \| 'extinsa' }>` (o persoană poate fi Vicepreședinte + Coordonator imagine). Import unic din Sheets face merge pe `nume` și șterge rândurile duplicate (funcții helper: `areFunctieIn`, `functiiDin`, `listaFunctii` în `src/lib/data/echipa.ts`; fallback în `drizzle` migrat cu 0001)
 - [ ] **Event calendar** — placeholder on article pages; integrate with WP Events  ✅ **Portat** — vezi `/evenimente/` (timeline listing + `[slug]` detail), sidebar în articole
 - [x] **Pagination** — "older articles" + "newer articles" buttons on noutati
 - [ ] **Favicon** — currently the default Svelte logo; replace with FTB brand favicon

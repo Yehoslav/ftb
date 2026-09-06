@@ -1,30 +1,76 @@
+export interface FunctieEchipa {
+	functie: string;
+	categorie: 'birou' | 'extinsa';
+}
+
 export interface MembruEchipa {
 	nume: string;
-	rol: string;
-	categorie: 'birou' | 'extinsa';
+	functii: FunctieEchipa[];
 	foto?: string;
-	/** Informații suplimentare, opționale — completate gradual în foaia "Echipa". */
+	/** Informații suplimentare, opționale. */
 	descriere?: string;
 	oras?: string;
 	email?: string;
 	socials?: { label: string; url: string }[];
 }
 
-/*
- * Fallback folosit doar când Google Sheets nu este accesibil.
- * Sursa oficială: foaia "Echipa" din Google Sheets (vezi $lib/server/googleSheets.ts).
- */
-export const echipaFallback: MembruEchipa[] = [
-	/* Birou de conducere */
-	{ nume: 'Paula Bodlev', rol: 'Președinte', categorie: 'birou' },
-	{ nume: 'Laura Șoimu', rol: 'Secretar General', categorie: 'birou' },
-	{ nume: 'Daniela Leu', rol: 'Vicepreședinte', categorie: 'birou' },
-	{ nume: 'Valeria Moiseenco', rol: 'Vicepreședinte', categorie: 'birou' },
-	{ nume: 'Daniel Caraion', rol: 'Vicepreședinte', categorie: 'birou' },
+export function areFunctieIn(
+	membru: MembruEchipa,
+	categorie: FunctieEchipa['categorie'],
+): boolean {
+	return membru.functii.some((f) => f.categorie === categorie);
+}
 
-	/* Echipa extinsă */
-	{ nume: 'Daniela Leu', rol: 'Coordonator campanie AdmiteRO', categorie: 'extinsa' },
-	{ nume: 'Valeria Moiseenco', rol: 'Coordonator imagine', categorie: 'extinsa' },
-	{ nume: 'Daniel Panicu', rol: 'Fotograf', categorie: 'extinsa' },
-	{ nume: 'Victor Vlas', rol: 'Graphic Designer', categorie: 'extinsa' }
+export function functiiDin(
+	membru: MembruEchipa,
+	categorie?: FunctieEchipa['categorie'],
+): string[] {
+	const functii = categorie
+		? membru.functii.filter((f) => f.categorie === categorie)
+		: membru.functii;
+	return functii.map((f) => f.functie);
+}
+
+export function listaFunctii(
+	membru: MembruEchipa,
+	categorie?: FunctieEchipa['categorie'],
+): string {
+	return functiiDin(membru, categorie).join(' · ');
+}
+
+export const echipaFallback: MembruEchipa[] = [
+	{
+		nume: 'Paula Bodlev',
+		functii: [{ functie: 'Președinte', categorie: 'birou' }]
+	},
+	{
+		nume: 'Laura Șoimu',
+		functii: [{ functie: 'Secretar General', categorie: 'birou' }]
+	},
+	{
+		nume: 'Daniela Leu',
+		functii: [
+			{ functie: 'Vicepreședinte', categorie: 'birou' },
+			{ functie: 'Coordonator campanie AdmiteRO', categorie: 'extinsa' }
+		]
+	},
+	{
+		nume: 'Valeria Moiseenco',
+		functii: [
+			{ functie: 'Vicepreședinte', categorie: 'birou' },
+			{ functie: 'Coordonator imagine', categorie: 'extinsa' }
+		]
+	},
+	{
+		nume: 'Daniel Caraion',
+		functii: [{ functie: 'Vicepreședinte', categorie: 'birou' }]
+	},
+	{
+		nume: 'Daniel Panicu',
+		functii: [{ functie: 'Fotograf', categorie: 'extinsa' }]
+	},
+	{
+		nume: 'Victor Vlas',
+		functii: [{ functie: 'Graphic Designer', categorie: 'extinsa' }]
+	}
 ];
