@@ -7,34 +7,27 @@ import {
     getPublishedSubprojects,
 } from "$lib/server/queries/projects";
 import { getEventsForProject } from "$lib/server/queries/events";
-import { getPostsBySlugs } from "$lib/server/queries/posts";
+import { getPostsForProject } from "$lib/server/queries/posts";
+import { getGuidesForProject } from "$lib/server/queries/pages";
 import type { WPPost } from "$lib/types/wp";
-import { getPosturiAle } from "$lib/data/proiecte";
 
 export const load: PageServerLoad = async ({ params }) => {
     const hub = await getPublishedHubBySlug(params.slug);
     if (!hub) error(404, "Proiectul nu a fost găsit");
 
-    const [editii, editieCurenta, evenimente, subproiecte] = await Promise.all([
-        getPublishedEditionsForHub(hub.slug),
-        getCurrentEdition(hub.slug),
-        getEventsForProject(hub.slug),
-        getPublishedSubprojects(hub.slug),
-    ]);
+    const [editii, editieCurenta, evenimente, subproiecte, posturi, ghiduri] =
+        await Promise.all([
+            getPublishedEditionsForHub(hub.slug),
+            getCurrentEdition(hub.slug),
+            getEventsForProject(hub.slug),
+            getPublishedSubprojects(hub.slug),
+            getPostsForProject(hub.slug).catch(() => [] as WPPost[]),
+            getGuidesForProject(hub.slug).catch(() => []),
+        ]);
 
     const proiectParinte = hub.proiectParinteSlug
         ? await getPublishedHubBySlug(hub.proiectParinteSlug)
         : null;
-
-    let posturi: WPPost[] = [];
-    const postSlugs = getPosturiAle(hub.slug);
-    if (postSlugs.length > 0) {
-        try {
-            posturi = await getPostsBySlugs(postSlugs);
-        } catch {
-            // DB indisponibil — pagina hub se randează cu datele statice
-        }
-    }
 
     return {
         hub,
@@ -43,6 +36,7 @@ export const load: PageServerLoad = async ({ params }) => {
         subproiecte,
         proiectParinte,
         posturi,
+        ghiduri,
         evenimente,
         seo: {
             title: hub.titlu,

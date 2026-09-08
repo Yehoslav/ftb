@@ -157,6 +157,25 @@ export async function getPublishedProjectFamilySlugs(
     return rezultat;
 }
 
+export async function getHubForProjectSlug(
+    slug: string,
+): Promise<ProiectHub | null> {
+    const hub = await getPublishedHubBySlug(slug);
+    if (hub) return hub;
+    const [row] = await db
+        .select()
+        .from(projects)
+        .where(
+            and(
+                eq(projects.status, "published"),
+                eq(projects.slug, slug),
+                eq(projects.type, "edition"),
+            ),
+        );
+    if (row?.proiectSlug) return getPublishedHubBySlug(row.proiectSlug);
+    return null;
+}
+
 export async function getHubSlugsByFamily(
     familySlugs: string[],
 ): Promise<ProiectHub[]> {

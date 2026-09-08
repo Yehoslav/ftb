@@ -8,8 +8,6 @@ export interface Eveniment {
 	location: string;
 	description: string;
 	image?: string;
-	proiectSlug?: string;
-	proiectEditieSlug?: string;
 	duration?: string;
 	financedBy?: { label: string; url: string };
 	activities: string[];
@@ -26,8 +24,6 @@ export const evenimente: Eveniment[] = [
 		slug: 'ziua-nationala-a-romaniei',
 		date: '2026-12-01',
 		location: 'Alba Iulia',
-		proiectSlug: 'ziua-nationala',
-		proiectEditieSlug: 'ziua-nationala-2026',
 		description: 'Evenimentul are loc în fiecare an la Alba Iulia, de 1 decembrie, unde cele 16 asociații de basarabeni din România, membre ale Federației Tinerilor Basarabeni, se adună la evenimentul de sărbătorire a Zilei Naționale a României.',
 		duration: 'anual pe 1 decembrie',
 		image: 'https://www.ftbromania.ro/wp-content/uploads/2022/08/1-2-1170x658.jpg',
@@ -57,7 +53,6 @@ export const evenimente: Eveniment[] = [
 		date: '2022-05-01',
 		dateEnd: '2022-09-30',
 		location: 'Republica Moldova',
-		proiectSlug: 'resurse',
 		description: 'Proiectul „Resurse pentru organizații de tineret din Republica Moldova” urmărește dezvoltarea capacității organizațiilor de tineret și formarea comunităților de tineri din Republica Moldova prin intermediul organizațiilor de tineret de basarabeni din România.',
 		duration: 'mai – septembrie 2022',
 		financedBy: {
@@ -97,8 +92,6 @@ export const evenimente: Eveniment[] = [
 			'Ești absolvent de liceu și vrei să devii student în România? Federația Tinerilor Basarabeni din România organizează, în perioada 2–5 iulie, cea de-a XV-a ediție a Târgului Universităților din România. La Chișinău, ne găsești între 10:00–14:00 la Aleea Clasicilor, în Grădina Publică „Ștefan cel Mare și Sfânt”, unde vei afla informații utile despre admiterea la studii, universități, procesul de înscriere și pașii necesari.',
 		duration: '2 iulie 2026, 10:00–14:00',
 		image: 'https://www.ftbromania.ro/wp-content/uploads/2022/08/Targul-universitatilor-1170x658.jpg',
-		proiectSlug: 'targul-universitatilor',
-		proiectEditieSlug: 'targul-universitatilor-2026',
 		activities: [
 			'oferirea de informații despre etapele admiterii în România, actele necesare și modalitatea de confirmare a locului',
 			'consiliere cu privire la alegerea unei facultăți/specializări',
@@ -129,8 +122,6 @@ export const evenimente: Eveniment[] = [
 			'Ești absolvent de liceu și vrei să devii student în România? Federația Tinerilor Basarabeni din România organizează, în perioada 2–5 iulie, cea de-a XV-a ediție a Târgului Universităților din România. La Bălți, ne găsești între 10:00–14:00 la Liceul Teoretic „Mihai Eminescu”, unde vei afla informații utile despre admiterea la studii, universități, procesul de înscriere și pașii necesari.',
 		duration: '3 iulie 2026, 10:00–14:00',
 		image: 'https://www.ftbromania.ro/wp-content/uploads/2022/08/Targul-universitatilor-1170x658.jpg',
-		proiectSlug: 'targul-universitatilor',
-		proiectEditieSlug: 'targul-universitatilor-2026',
 		activities: [
 			'oferirea de informații despre etapele admiterii în România, actele necesare și modalitatea de confirmare a locului',
 			'consiliere cu privire la alegerea unei facultăți/specializări',
@@ -161,8 +152,6 @@ export const evenimente: Eveniment[] = [
 			'Ești absolvent de liceu și vrei să devii student în România? Federația Tinerilor Basarabeni din România organizează, în perioada 2–5 iulie, cea de-a XV-a ediție a Târgului Universităților din România. La Ungheni, ne găsești între 10:00–14:00 în Parcul Central „Micul Cluj”, unde vei afla informații utile despre admiterea la studii, universități, procesul de înscriere și pașii necesari.',
 		duration: '4 iulie 2026, 10:00–14:00',
 		image: 'https://www.ftbromania.ro/wp-content/uploads/2022/08/Targul-universitatilor-1170x658.jpg',
-		proiectSlug: 'targul-universitatilor',
-		proiectEditieSlug: 'targul-universitatilor-2026',
 		activities: [
 			'oferirea de informații despre etapele admiterii în România, actele necesare și modalitatea de confirmare a locului',
 			'consiliere cu privire la alegerea unei facultăți/specializări',
@@ -193,8 +182,6 @@ export const evenimente: Eveniment[] = [
 			'Ești absolvent de liceu și vrei să devii student în România? Federația Tinerilor Basarabeni din România organizează, în perioada 2–5 iulie, cea de-a XV-a ediție a Târgului Universităților din România. La Comrat, ne găsești între 10:00–14:00 pe Aleea Casei de Cultură, unde vei afla informații utile despre admiterea la studii, universități, procesul de înscriere și pașii necesari.',
 		duration: '5 iulie 2026, 10:00–14:00',
 		image: 'https://www.ftbromania.ro/wp-content/uploads/2022/08/Targul-universitatilor-1170x658.jpg',
-		proiectSlug: 'targul-universitatilor',
-		proiectEditieSlug: 'targul-universitatilor-2026',
 		activities: [
 			'oferirea de informații despre etapele admiterii în România, actele necesare și modalitatea de confirmare a locului',
 			'consiliere cu privire la alegerea unei facultăți/specializări',
@@ -225,8 +212,6 @@ export const evenimente: Eveniment[] = [
 			'Începând cu ora 09:00, va avea loc conferința de presă dedicată celei de-a XV-a ediții a Târgului Universităților din România, în incinta Bibliotecii „Onisifor Ghibu” din Chișinău. Reprezentanții Federației Tinerilor Basarabeni din România vor prezenta programul ediției din acest an și detaliile de participare.',
 		duration: '2 iulie 2026, 09:00',
 		image: 'https://www.ftbromania.ro/wp-content/uploads/2022/08/Targul-universitatilor-1170x658.jpg',
-		proiectSlug: 'targul-universitatilor',
-		proiectEditieSlug: 'targul-universitatilor-2026',
 		activities: [],
 		stats: [],
 		gallery: [],
@@ -239,7 +224,6 @@ export const evenimente: Eveniment[] = [
 		date: '2022-03-01',
 		dateEnd: '2022-10-31',
 		location: 'România',
-		proiectSlug: 'save-ukraine',
 		description: 'Începând cu luna februarie 2022 Federația Tinerilor Basarabeni s-a implicat activ în sprijinul refugiaților din Ucraina odată cu începerea războiului. Cele mai mari fluxuri de refugiați au fost înregistrate în București, Iași, Cluj-Napoca, Timișoara, Suceava, Constanța, Sibiu, Brașov și Galați.',
 		duration: 'martie – octombrie 2022',
 		financedBy: {
@@ -292,9 +276,4 @@ export function getEvenimenteRecente(): Eveniment[] {
 	return evenimente
 		.filter((e) => esteTrecut(e))
 		.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-}
-
-export function getEvenimenteAle(proiectSlug: string): Eveniment[] {
-	const slugs = getSubproiecteSlugs(proiectSlug);
-	return evenimente.filter((e) => e.proiectSlug && slugs.includes(e.proiectSlug));
 }

@@ -11,6 +11,7 @@
 	const subproiecte = $derived(data.subproiecte);
 	const proiectParinte = $derived(data.proiectParinte);
 	const posturi = $derived(data.posturi);
+	const ghiduri = $derived(data.ghiduri);
 	const evenimente = $derived(data.evenimente);
 
 	const LIMIT = 3;
@@ -291,6 +292,31 @@
 							<span class="block text-xs text-text-muted mt-1">{formatData(post.date)}</span>
 						</span>
 						<i class="fa-solid fa-arrow-right shrink-0 text-text-muted self-center text-xs" aria-hidden="true"></i>
+					</a>
+				{/each}
+			</div>
+		</section>
+	{/if}
+
+	{#if ghiduri.length > 0}
+		<section class="anim-list mt-12">
+			<h2 class="text-xl font-bold text-text tracking-tight mb-4">Ghiduri utile</h2>
+			<div class="grid gap-4 sm:grid-cols-2">
+				{#each ghiduri as ghid}
+					<a
+						href="/ghiduri/{ghid.slug}"
+						class="group block bg-white rounded-xl border border-bg-alt p-5 no-underline"
+					>
+						<h3 class="font-semibold text-text group-hover:text-oxford transition-colors leading-snug">
+							{ghid.title}
+						</h3>
+						{#if ghid.description}
+							<p class="text-sm text-text-muted mt-2 leading-relaxed">{ghid.description}</p>
+						{/if}
+						<span class="mt-3 inline-flex items-center gap-1 text-xs font-medium text-blue">
+							Citește ghidul
+							<i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
+						</span>
 					</a>
 				{/each}
 			</div>

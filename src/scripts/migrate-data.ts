@@ -83,8 +83,6 @@ function eventRows(): NewEvent[] {
         description: e.description,
         content: null,
         image: e.image ?? null,
-        proiectSlug: e.proiectSlug ?? null,
-        proiectEditieSlug: e.proiectEditieSlug ?? null,
         duration: e.duration ?? null,
         financedByLabel: e.financedBy?.label ?? null,
         financedByUrl: e.financedBy?.url ?? null,

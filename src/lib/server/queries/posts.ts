@@ -2,6 +2,8 @@ import { and, desc, eq, inArray } from "drizzle-orm";
 import { db } from "../db";
 import { type Post, posts } from "../schema";
 import type { WPPost } from "$lib/types/wp";
+import { getContentSlugsForFamily } from "./links";
+import { getPublishedProjectFamilySlugs } from "./projects";
 
 export function toWPPost(row: Post): WPPost {
     const mediaDetails =
@@ -117,4 +119,16 @@ export async function getPublishedPostSlugs(
         slug: r.slug,
         modified: r.updatedAt.toISOString(),
     }));
+}
+
+export async function getPostsForProject(hubSlug: string): Promise<WPPost[]> {
+    const familySlugs = await getPublishedProjectFamilySlugs(hubSlug);
+    const slugs = await getContentSlugsForFamily(familySlugs, "post");
+    if (slugs.length === 0) return [];
+    const rows = await db
+        .select()
+        .from(posts)
+        .where(and(eq(posts.status, "published"), inArray(posts.slug, slugs)))
+        .orderBy(desc(posts.date));
+    return rows.map(toWPPost);
 }

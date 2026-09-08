@@ -431,38 +431,6 @@ export function getEditieBySlug(proiectSlug: string, editieSlug: string): Proiec
 	return editii.find((e) => e.proiectSlug === proiectSlug && e.slug === editieSlug);
 }
 
-export const proiectPosturi: Record<string, string[]> = {
-	admiteri: [
-		'o-noua-editie-de-succes-a-targului-universitatilor-din-romania',
-		'ftb-romania-a-organizat-in-perioada-4-7-iulie-targul-universitatilor-din-romania-2',
-		'federatia-tinerilor-basarabeni-s-a-intalnit-la-bucuresti-cu-doamna-ligia-deca'
-	],
-	'targul-universitatilor': [
-		'o-noua-editie-de-succes-a-targului-universitatilor-din-romania',
-		'ftb-romania-a-organizat-in-perioada-4-7-iulie-targul-universitatilor-din-romania-2',
-		'ftb-romania-a-organizat-in-perioada-3-6-iulie-targul-universitatilor-din-romania'
-	],
-	'summitul-tinerilor': [
-		'summitul-tinerilor-din-republica-moldova-aripi-spre-viitor-2',
-		'175-tiner',
-		'summitul-tinerilor-din-republica-moldova-aripi-spre-viitor',
-		'summitul-tinerilor-din-republica-moldova-dor-de-radacini-un-succes-remarcabil-al-dezbaterii-si-inovatiei-tinerilor'
-	],
-	'ziua-nationala': [
-		'ziua-de-27-martie-marcata-de-catre-studentii-basarabeni-in-mai-multe-orase-din-romania',
-		'mesajul-federatiei-tinerilor-basarabeni-din-romania-cu-ocazia-implinirii-de-31-de-ani-de-la-independenta-republicii-moldova'
-	],
-	'save-ukraine': [],
-	resurse: [
-		'am-lansat-proiectul-resurse-pentru-organizatii-de-tineret-din-republica-moldova-2',
-		'am-lansat-proiectul-resurse-pentru-organizatii-de-tineret-din-republica-moldova'
-	]
-};
-
-export function getPosturiAle(proiectSlug: string): string[] {
-	return proiectPosturi[proiectSlug] ?? [];
-}
-
 const stareEticheta: Record<ProiectEditie['stare'], string> = {
 	planificat: 'Planificat',
 	'in-desfasurare': 'În desfășurare',

@@ -10,11 +10,7 @@
 		type JudetId,
 	} from "$lib/data/romaniaJudete";
 	import {
-		huburi,
-		getHubBySlug,
-		getEditieCurenta,
 		etichetaStare,
-		editii,
 		type ProiectHub,
 		type ProiectEditie,
 	} from "$lib/data/proiecte";
@@ -41,30 +37,11 @@
 		"Fundacja / ONG partener",
 	];
 
-	/* Featured project — the flagship, currently AdmiteRO during admission season */
-	const featuredProject: { hub: ProiectHub; editie: ProiectEditie; imagine?: string } | null = (() => {
-		const hub = huburi.find((h) => h.slug === "admiteri");
-		const editie = hub ? getEditieCurenta(hub.slug) : undefined;
-		if (!hub || !editie) return null;
-		return {
-			hub,
-			editie,
-			imagine:
-				"https://www.ftbromania.ro/wp-content/uploads/2022/08/Targul-universitatilor-1170x658.jpg",
-		};
-	})();
+	/* Featured project — the flagship, currently AdmiteRO during admission season (din DB) */
+	const featuredProject = $derived(data.featuredProject);
 
-	/* Momentum — the other projects currently in progress or next up (excluding featured) */
-	const otherProjects: Array<{ editie: ProiectEditie; hub: ProiectHub }> = editii
-		.filter((e) => e.stare === "in-desfasurare" || e.stare === "planificat")
-		.sort((a, b) => a.an - b.an)
-		.map((e) => ({ editie: e, hub: getHubBySlug(e.proiectSlug) }))
-		.filter((x): x is { editie: ProiectEditie; hub: ProiectHub } => x.hub !== undefined)
-		.filter(
-			(x, i, arr) => arr.findIndex((y) => y.hub.slug === x.hub.slug) === i
-		)
-		.filter((x) => x.hub.slug !== (featuredProject?.hub.slug ?? "__none__"))
-		.slice(0, 3);
+	/* Momentum — the other projects currently in progress or next up (din DB) */
+	const otherProjects = $derived(data.otherProjects);
 
 	/* Seasonal spotlight — hardcoded rotation, see $lib/config/homepage */
 	const spotlight = $derived(getSpotlight());

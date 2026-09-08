@@ -1,25 +1,35 @@
 import type { PageServerLoad } from "./$types";
 import { error } from "@sveltejs/kit";
-import { getEventBySlug, getPublishedEvents } from "$lib/server/queries/events";
+import { getEventBySlug, getEventsForProject } from "$lib/server/queries/events";
 import type { Eveniment } from "$lib/data/evenimente";
-import { getHubBySlug } from "$lib/data/proiecte";
+import type { ProiectHub } from "$lib/data/proiecte";
+import { getProjectSlugsForContent } from "$lib/server/queries/links";
+import { getHubForProjectSlug } from "$lib/server/queries/projects";
 
 export const load: PageServerLoad = async ({ params }) => {
     const { slug } = params;
 
-    const ev: Eveniment | null = await getEventBySlug(slug).catch(() => null);
+    const ev = await getEventBySlug(slug).catch(() => null);
     if (!ev) error(404, "Evenimentul nu a fost găsit");
 
-    const proiect = ev.proiectSlug ? getHubBySlug(ev.proiectSlug) : undefined;
-
+    let proiect: ProiectHub | null = null;
     let siblingEvents: Eveniment[] = [];
-    if (proiect) {
-        const all = await getPublishedEvents().catch(() => [] as Eveniment[]);
-        siblingEvents = all
-            .filter((e) => e.proiectSlug === proiect.slug && e.slug !== slug)
-            .sort((a, b) =>
-                new Date(a.date).getTime() - new Date(b.date).getTime()
-            );
+    try {
+        const projectSlugs = await getProjectSlugsForContent("event", slug);
+        for (const projectSlug of projectSlugs) {
+            proiect = await getHubForProjectSlug(projectSlug);
+            if (proiect) break;
+        }
+        if (proiect) {
+            const all = await getEventsForProject(proiect.slug);
+            siblingEvents = all
+                .filter((e) => e.slug !== slug)
+                .sort((a, b) =>
+                    new Date(a.date).getTime() - new Date(b.date).getTime()
+                );
+        }
+    } catch {
+        // DB indisponibil — pagina evenimentului se randează fără proiect asociat
     }
 
     return {

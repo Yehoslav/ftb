@@ -5,6 +5,7 @@ import {
     integer,
     sqliteTable,
     text,
+    uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 
 const timestamps = {
@@ -142,8 +143,6 @@ export const events = sqliteTable(
         description: text("description").notNull().default(""),
         content: text("content"),
         image: text("image"),
-        proiectSlug: text("proiect_slug"),
-        proiectEditieSlug: text("proiect_editie_slug"),
         duration: text("duration"),
         financedByLabel: text("financed_by_label"),
         financedByUrl: text("financed_by_url"),
@@ -168,6 +167,27 @@ export const events = sqliteTable(
         ...timestamps,
     },
     (t) => [index("events_date_idx").on(t.date)],
+);
+
+export const projectLinks = sqliteTable(
+    "project_links",
+    {
+        id: integer("id").primaryKey({ autoIncrement: true }),
+        projectSlug: text("project_slug").notNull(),
+        contentType: text("content_type", {
+            enum: ["post", "page", "event"],
+        }).notNull(),
+        contentSlug: text("content_slug").notNull(),
+        ...timestamps,
+    },
+    (t) => [
+        uniqueIndex("project_links_unique_idx").on(
+            t.projectSlug,
+            t.contentType,
+            t.contentSlug,
+        ),
+        index("project_links_content_idx").on(t.contentType, t.contentSlug),
+    ],
 );
 
 export const members = sqliteTable("members", {
@@ -254,6 +274,8 @@ export type Project = typeof projects.$inferSelect;
 export type NewProject = typeof projects.$inferInsert;
 export type Event = typeof events.$inferSelect;
 export type NewEvent = typeof events.$inferInsert;
+export type ProjectLink = typeof projectLinks.$inferSelect;
+export type NewProjectLink = typeof projectLinks.$inferInsert;
 export type Member = typeof members.$inferSelect;
 export type NewMember = typeof members.$inferInsert;
 export type TeamMember = typeof team.$inferSelect;
