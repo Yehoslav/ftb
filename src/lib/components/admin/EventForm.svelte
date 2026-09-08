@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import EditorJsEditor from './EditorJsEditor.svelte';
+	import GalleryPicker from './GalleryPicker.svelte';
 	import ImagePicker from './ImagePicker.svelte';
 	import MediaLibrary from './MediaLibrary.svelte';
 	import LabelValueListEditor from './LabelValueListEditor.svelte';
@@ -289,13 +290,7 @@
 					addLabel="+ Adaugă statistică"
 				/>
 
-				<StringListEditor
-					bind:items={gallery}
-					label="Galerie (URL-uri imagini)"
-					placeholder="https://…"
-					valueType="url"
-					addLabel="+ Adaugă imagine"
-				/>
+				<GalleryPicker bind:items={gallery} label="Galerie" />
 			</div>
 		</div>
 

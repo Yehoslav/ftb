@@ -217,6 +217,12 @@ Always use these semantic color names (`text-oxford`, `bg-cerry`, `border-bg-alt
 - [x] **Listing & layout DB-driven** — `/ghiduri` + sidebar + `[slug]` article vin din `getPublishedGuides`/`getGuideBySlug`/`getGuideGroups` (queries în `src/lib/server/queries/pages.ts`); `src/lib/data/resurse.ts` redus la categorii + tipul `Volatility`
 - [x] **`/admitere`, `/student-in-romania`, sitemap** — consumă ghidurile din DB (nu mai e hardcodat)
 
+### 🔗 Proiecte ↔ conținut (junction)
+- [x] **`project_links` junction (migrations `0003`+`0004`)** — many-to-many proiect (hub sau ediție) ↔ conținut (`post`/`page`/`event`); coloanele `events.proiect_slug`/`proiect_editie_slug` au fost migrate și șterse; backfill: `deno task db:seed:links` (idempotent)
+- [x] **Agregare publică pe familie** — `getPostsForProject`/`getGuidesForProject`/`getEventsForProject` (queries) folosesc slug-urile familiei de proiecte; hub afișează „Din noutăți”, „Ghiduri utile” și evenimente; homepage featured projects din DB
+- [x] **Atribuire bidirecțională în CMS** — API `/api/admin/content/links` (GET/POST/PUT/DELETE, `requireUser`); `ProjectPicker.svelte` (chips multi-select) în `PostForm`/`GuideForm`/`EventForm`; `ProjectContentManager.svelte` pe `/admin/proiecte/[id]` (asociază/detasează articole, ghiduri, evenimente)
+- [x] **Panouri CMS `/admin/proiecte` + `/admin/evenimente`** — `ProjectForm.svelte` (hub/ediție, statistici/materiale/activități/galerie), `EventForm.svelte`; ștergerea/slug-change propagă în junction (vezi `content.ts`)
+
 ## QA notes
 
 - When creating new features, keep the data strategy in mind:

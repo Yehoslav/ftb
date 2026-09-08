@@ -349,7 +349,7 @@
                 {/if}
                 <button
                     type="button"
-                    class="rounded-lg bg-cerry px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-cerry-dark focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
+                    class="rounded-lg bg-cerry border border-cerry px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-cerry-dark focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
                     disabled={selectedItems.length === 0}
                     onclick={() => {
                         onPickMany?.(selectedItems);

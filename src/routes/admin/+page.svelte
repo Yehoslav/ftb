@@ -15,8 +15,8 @@
 		{ href: '/admin/postari', label: 'Noutăți', total: data.counts.posts, note: `${data.counts.postsDrafts} schițe` },
 		{ href: '/admin/media', label: 'Bibliotecă media', total: data.counts.media, note: 'fișiere pe WordPress' },
 		{ href: '/admin/ghiduri', label: 'Ghiduri', total: data.counts.pages, note: 'pagini' },
-		{ href: '/admin/proiecte', label: 'Proiecte', total: data.counts.projects, note: 'hub + ediții', disabled: true },
-		{ href: '/admin/evenimente', label: 'Evenimente', total: data.counts.events, note: 'calendar', disabled: true },
+		{ href: '/admin/proiecte', label: 'Proiecte', total: data.counts.projects, note: 'hub + ediții' },
+		{ href: '/admin/evenimente', label: 'Evenimente', total: data.counts.events, note: 'calendar' },
 		{ href: '/admin/membri', label: 'Organizații membre', total: data.counts.members, note: 'fondatori / activi / candidați' },
 		{ href: '/admin/echipa', label: 'Echipă', total: data.counts.team, note: 'birou + extinsă' }
 	]);
@@ -54,23 +54,13 @@
 		<ul class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3" role="list">
 			{#each sections as s}
 				<li>
-					{#if s.disabled}
-						<div class="rounded-xl border border-bg-alt bg-white/60 p-4 opacity-70">
-							<p class="text-xs font-medium uppercase tracking-wide text-text-muted">
-								În curând
-							</p>
-							<p class="mt-1 font-semibold text-text">{s.label}</p>
-							<p class="text-sm text-text-muted">{s.total} înregistrări · {s.note}</p>
-						</div>
-					{:else}
-						<a
-							href={s.href}
-							class="block rounded-xl border border-bg-alt bg-white p-4 no-underline transition-colors hover:border-oxford focus-visible:ring-2 focus-visible:ring-blue"
-						>
-							<p class="font-semibold text-oxford">{s.label}</p>
-							<p class="text-sm text-text-muted">{s.total} · {s.note}</p>
-						</a>
-					{/if}
+					<a
+						href={s.href}
+						class="block rounded-xl border border-bg-alt bg-white p-4 no-underline transition-colors hover:border-oxford focus-visible:ring-2 focus-visible:ring-blue"
+					>
+						<p class="font-semibold text-oxford">{s.label}</p>
+						<p class="text-sm text-text-muted">{s.total} · {s.note}</p>
+					</a>
 				</li>
 			{/each}
 		</ul>
