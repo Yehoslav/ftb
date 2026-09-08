@@ -46,22 +46,40 @@ working copy, so both `jj` and `git` operate on the same commits.
 
 **Branch model**
 ```
-master  →  design/valeria  →  vb/<feature>  ──(PR)──▶  design/valeria  →(dev merges)→  master
+master  →  design/valeria  →  vb/<feature>  ──(direct merge)──▶  design/valeria  →(dev PR)→  master
 ```
 - `master` — canonical branch on GitHub; the developer pushes jj work here.
 - `design/valeria` — the designer's long-lived integration branch, always kept in
   sync with `master`. All her feature work accumulates here, so it is never lost
   between tasks.
 - `vb/<feature>` — short-lived feature branches the designer creates from
-  `design/valeria` and merges back via Pull Requests into `design/valeria`.
+  `design/valeria` and merges **directly** back into `design/valeria` (no merge
+  requests/PRs for that step — the designer merges them herself to reduce GitHub
+  friction).
 
-The developer is responsible for the final `design/valeria` → `master` merge and
-for keeping jj's `master` bookmark in sync
-(`jj git fetch --remote origin && jj git import`, then push).
+The only pull requests are the ones the **developer** opens from
+`design/valeria` into `master` and reviews. The developer is responsible for the
+final `design/valeria` → `master` merge and for keeping jj's `master` bookmark
+in sync (`jj git fetch --remote origin && jj git import`, then push).
 
 If you are the **developer agent** (jj workflow), do not follow the designer's
 git rules below — keep using jj. If you are the **design agent**
 (`design` agent / Valeria), follow `AGENTS-designer.md` strictly.
+
+## Working rules
+
+- **Kill processes by PID, not by regex.** When you need to stop a spawned
+  process, terminate it by its specific PID. Never use broad patterns/regexes
+  (`pkill -f`, `killall`, matching on command lines) that could kill processes
+  the developer or designer started themselves (e.g. a running dev server).
+- **Design mode must not touch the backend.** Changes made in Design mode are
+  frontend/UI-only and must never modify backend code, data, or infrastructure.
+  If a task genuinely requires touching the backend, stop and ask for explicit
+  approval first, explaining why the backend change is needed.
+- **Never start implementing a plan without explicit user approval.** After
+  laying out a plan, wait for the user to approve it before writing any code.
+  Due to context compaction, implementation may begin immediately after the plan
+  is presented — do not let that slip through; hold for approval.
 
 ## Project structure
 

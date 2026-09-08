@@ -14,16 +14,19 @@ The developer publishes to `master`. Your design work must never collide with or
 lose the developer's jj history, and you must always be able to keep **your own
 previous, still-in-progress features**.
 
-- **`master`** — the canonical/integration branch. You never push to it.
+- **`master`** — the canonical/integration branch. You never push to it, and you
+  never open a PR into it yourself. PRs into `master` are ONLY opened by the
+  developer, who reviews them.
 - **`design/valeria`** — YOUR long-lived integration branch. It always tracks
   `master` (you merge `master` into it to stay current). All your features
-  accumulate here, so nothing is ever lost between tasks.
+  accumulate here, so nothing is ever lost between tasks. **This is where you
+  merge your finished feature branches directly** — no merge requests.
 - **`vb/<feature>`** — a short-lived feature branch for ONE piece of work,
-  created from `design/valeria`. When done you open a Pull Request back into
-  `design/valeria`.
+  created from `design/valeria`. When done you merge it back into
+  `design/valeria` yourself.
 
-Flow: `master` → `design/valeria` → `vb/<feature>` → (PR) → `design/valeria` →
-(developer periodically merges) → `master`.
+Flow: `master` → `design/valeria` → `vb/<feature>` → (direct merge) →
+`design/valeria` → (developer opens a PR, reviewed by them) → `master`.
 
 ## One-time setup (first session only; if the branch exists, skip to "Each task")
 
@@ -83,16 +86,24 @@ NEVER commit: `.env`, `local.db`, `local.db-*`, build output (`build/`,
 `.svelte-kit/`), `node_modules/`, secrets. `.gitignore` already excludes these —
 don't force-add them.
 
-### 5. Push + open a PR
+### 5. Merge the feature branch back into design/valeria (no PR)
+Once the feature is done and committed, merge it straight into `design/valeria`:
+
 ```bash
-git push -u origin vb/<feature-slug>
-gh pr create --base design/valeria --title "..." --body "..."
+git checkout design/valeria
+git pull origin design/valeria        # always sync first
+git merge vb/<feature-slug>           # or: git merge --no-ff vb/<feature-slug>
+git push origin design/valeria
 ```
-(If you don't have `gh`, open the PR from GitHub's web UI — the push prints a
-"create a pull request" link.)
+
+There is no pull request for this step — you merge directly. This keeps the
+friction low since you're working on your own integration branch; nothing is
+reviewed or gated on GitHub here.
 
 ### 6. Hand off
-Tell Valeria the PR URL and summarise what changed / what to review.
+Tell the developer which features you merged into `design/valeria` and summarise
+what changed. The developer will later open a single PR from `design/valeria`
+into `master` (to be reviewed by them).
 
 ## If `git push` is rejected (remote advanced)
 Never force-push (`--force` / `-f`). Reconcile normally:
@@ -102,19 +113,23 @@ git merge design/valeria       # or: git rebase design/valeria
 # resolve conflicts in the affected files
 deno task check
 git commit -am "merge: integrate latest design/valeria"   # only if merge had conflicts
-git push origin vb/<feature-slug>
+git push origin <current-branch>
 ```
 
 ## Rules recap
 - Pull first, always.
 - Feature branch `vb/<slug>` off `design/valeria` — never work on `master`.
-- Push + PR into `design/valeria` when done.
+- Merge the finished feature branch directly back into `design/valeria` — no
+  pull requests for that step.
+- Never push to `master` and never open a PR into `master`; that's the
+  developer's job.
 - Never force-push, never commit secrets, never commit database/env files.
 - If you're unsure how git state works, ask; do not guess with destructive
   commands (`git reset --hard`, `git clean`, force-push).
 
 ## Handoff to the developer (for their reference)
-- You review/merge PRs marked `design/valeria`.
+- You collect the designer's merged `design/valeria` and open the single PR from
+  `design/valeria` into `master`, which you review.
 - To pull the designer's work into jj:
   ```bash
   jj git fetch --remote origin
