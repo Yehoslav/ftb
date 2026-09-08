@@ -3,6 +3,7 @@
 		items: string[];
 		label?: string;
 		placeholder?: string;
+		valueType?: 'text' | 'url';
 		addLabel?: string;
 	}
 
@@ -10,6 +11,7 @@
 		items = $bindable([]),
 		label = '',
 		placeholder = '',
+		valueType = 'text',
 		addLabel = '+ Adaugă'
 	}: Props = $props();
 
@@ -45,13 +47,13 @@
 	{#if items.length > 0}
 		<ul class="space-y-2" role="list">
 			{#each items as item, i (i)}
-				<li class="flex items-start gap-1.5">
+				<li class="flex items-center gap-1.5">
 					<div class="flex flex-col">
 						<button
 							type="button"
 							class={rowBtn}
 							title="Mută mai sus"
-							aria-label={`Mută „{item}” mai sus`}
+							aria-label={'Mută în sus: ' + (item || 'rând ' + (i + 1))}
 							disabled={i === 0}
 							onclick={() => move(i, -1)}
 						>
@@ -61,7 +63,7 @@
 							type="button"
 							class={rowBtn}
 							title="Mută mai jos"
-							aria-label={`Mută „{item}” mai jos`}
+							aria-label={'Mută în jos: ' + (item || 'rând ' + (i + 1))}
 							disabled={i === items.length - 1}
 							onclick={() => move(i, 1)}
 						>
@@ -69,9 +71,9 @@
 						</button>
 					</div>
 					<input
-						type="text"
+						type={valueType === 'url' ? 'url' : 'text'}
 						value={item}
-						placeholder={placeholder}
+						{placeholder}
 						class="min-w-0 flex-1 rounded-lg border border-bg-alt px-3 py-2 text-sm focus:border-oxford focus:outline-2 focus:outline-oxford"
 						oninput={(e) => setValue(i, (e.currentTarget as HTMLInputElement).value)}
 					/>
@@ -79,7 +81,7 @@
 						type="button"
 						class="rounded-lg border border-cerry/40 px-2.5 py-2 text-sm font-medium text-cerry hover:bg-cerry hover:text-white focus-visible:ring-2 focus-visible:ring-blue"
 						title="Șterge"
-						aria-label={`Șterge „{item}”`}
+						aria-label={'Șterge: ' + (item || 'rând ' + (i + 1))}
 						onclick={() => removeAt(i)}
 					>
 						✕
