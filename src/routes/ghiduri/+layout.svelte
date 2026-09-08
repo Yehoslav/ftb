@@ -1,10 +1,9 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { getContext } from 'svelte';
-	import { resurseCategorii, getResursaBySlug } from '$lib/data/resurse';
 	import type { LayoutProps } from './$types';
 
-	let { children }: LayoutProps = $props();
+	let { data, children }: LayoutProps = $props();
 
 	const headerCtx = getContext<{ readonly height: number }>('header');
 
@@ -15,8 +14,11 @@
 
 	let currentTitle = $derived.by(() => {
 		if (isLanding) return 'Toate resursele';
-		const item = getResursaBySlug(currentSlug);
-		return item?.title ?? '';
+		for (const group of data.groups) {
+			const item = group.items.find((g) => g.slug === currentSlug);
+			if (item) return item.title;
+		}
+		return '';
 	});
 
 	let sidebarTop = $derived(headerCtx.height);
@@ -80,13 +82,13 @@
 				</a>
 
 				<nav>
-					{#each resurseCategorii as category}
+					{#each data.groups as group}
 						<div class="mb-4">
 							<p class="text-[11px] font-semibold uppercase tracking-wider text-text-muted mb-1.5 px-1.5">
-								{category.label}
+								{group.label}
 							</p>
 							<ul class="space-y-px">
-								{#each category.items as item, i}
+								{#each group.items as item, i}
 									{@const href = `/ghiduri/${item.slug}`}
 									{@const active = !isLanding && currentSlug === item.slug}
 									<li>

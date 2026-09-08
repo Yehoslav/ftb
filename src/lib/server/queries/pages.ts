@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { db } from "../db";
 import { type Page, pages } from "../schema";
+import { resurseCategorii } from "$lib/data/resurse";
 import type { WPPage } from "$lib/types/wp";
 
 export function toWPPage(row: Page): WPPage {
@@ -11,7 +12,7 @@ export function toWPPage(row: Page): WPPage {
         content: row.content,
         date: (row.date ?? row.createdAt).toISOString(),
         modified: (row.modified ?? row.updatedAt).toISOString(),
-        featuredImage: null,
+        featuredImage: row.image ? { node: { sourceUrl: row.image } } : null,
     };
 }
 
@@ -27,30 +28,72 @@ export interface GuideMeta {
     slug: string;
     title: string;
     description: string;
+    image: string | null;
     categorie: string | null;
     volatility: "timeless" | "volatile" | "critical" | null;
     modified: string;
+    menuOrder: number;
+}
+
+export interface GuideData extends GuideMeta {
+    content: string;
+    date: string;
+}
+
+function toGuideMeta(row: Page): GuideMeta {
+    return {
+        slug: row.slug,
+        title: row.title,
+        description: row.description,
+        image: row.image,
+        categorie: row.categorie,
+        volatility: row.volatility,
+        modified: (row.modified ?? row.updatedAt).toISOString(),
+        menuOrder: row.menuOrder,
+    };
 }
 
 export async function getPublishedGuides(): Promise<GuideMeta[]> {
     const rows = await db
-        .select({
-            slug: pages.slug,
-            title: pages.title,
-            description: pages.description,
-            categorie: pages.categorie,
-            volatility: pages.volatility,
-            modified: pages.modified,
-        })
+        .select()
         .from(pages)
         .where(eq(pages.status, "published"))
         .orderBy(pages.menuOrder);
-    return rows.map((r) => ({
-        slug: r.slug,
-        title: r.title,
-        description: r.description,
-        categorie: r.categorie,
-        volatility: r.volatility,
-        modified: (r.modified ?? new Date()).toISOString(),
-    }));
+    return rows.map(toGuideMeta);
+}
+
+export async function getGuideBySlug(slug: string): Promise<GuideData | null> {
+    const [row] = await db
+        .select()
+        .from(pages)
+        .where(and(eq(pages.status, "published"), eq(pages.slug, slug)));
+    if (!row) return null;
+    return {
+        ...toGuideMeta(row),
+        content: row.content,
+        date: (row.date ?? row.createdAt).toISOString(),
+    };
+}
+
+export interface GuideGroup {
+    id: string;
+    label: string;
+    items: GuideMeta[];
+}
+
+export async function getGuideGroups(): Promise<GuideGroup[]> {
+    const guides = await getPublishedGuides();
+    const groups: GuideGroup[] = resurseCategorii
+        .map((cat) => ({
+            id: cat.id,
+            label: cat.label,
+            items: guides.filter((g) => g.categorie === cat.id),
+        }))
+        .filter((g) => g.items.length > 0);
+    const cunoscute = new Set(groups.map((g) => g.id));
+    const altele = guides.filter((g) => !cunoscute.has(g.categorie ?? ""));
+    if (altele.length > 0) {
+        groups.push({ id: "altele", label: "Alte resurse", items: altele });
+    }
+    return groups;
 }

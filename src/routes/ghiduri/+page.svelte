@@ -1,6 +1,8 @@
 <script lang="ts">
+	import type { PageProps } from './$types';
 	import PageIntro from '$lib/components/PageIntro.svelte';
-	import { resurseCategorii } from '$lib/data/resurse';
+
+	let { data }: PageProps = $props();
 </script>
 
 <svelte:head>
@@ -28,15 +30,23 @@
 		class="mb-12"
 	/>
 
-	{#each resurseCategorii as category, i}
-	<section id={category.id} class="anim-section mb-14" style={`animation-delay: ${i * 0.05}s`}>
-		<h2 class="text-xl font-bold tracking-tight text-text mb-6">{category.label}</h2>
+	{#each data.groups as group, i}
+	<section id={group.id} class="anim-section mb-14" style={`animation-delay: ${i * 0.05}s`}>
+		<h2 class="text-xl font-bold tracking-tight text-text mb-6">{group.label}</h2>
 		<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-			{#each category.items as item}
+			{#each group.items as item}
 				<a
 					href="/ghiduri/{item.slug}"
 					class="group card-hover block bg-white rounded-xl border border-bg-alt p-5 no-underline"
 				>
+					{#if item.image}
+						<img
+							src={item.image}
+							alt=""
+							class="mb-4 aspect-[16/9] w-full rounded-lg object-cover bg-bg-alt"
+							loading="lazy"
+						/>
+					{/if}
 					<h3 class="font-semibold text-text group-hover:text-oxford transition-colors">
 						{item.title}
 					</h3>

@@ -1,25 +1,27 @@
 import type { PageServerLoad } from "./$types";
-import { getPageBySlug } from "$lib/server/queries/pages";
-import { getResursaBySlug } from "$lib/data/resurse";
+import { getGuideBySlug, getPublishedGuides, type GuideMeta } from "$lib/server/queries/pages";
 import { error } from "@sveltejs/kit";
 
 export const load: PageServerLoad = async ({ params }) => {
-    const meta = getResursaBySlug(params.slug);
-    if (!meta) error(404, "Resursa nu a fost găsită");
+    const guide = await getGuideBySlug(params.slug);
+    if (!guide) error(404, "Ghidul nu a fost găsit");
 
-    const page = await getPageBySlug(params.slug).catch(() => null);
-    if (!page) error(404, "Resursa nu a fost găsită pe server");
+    const description = guide.description || (guide.content
+        ? guide.content.replace(/<[^>]+>/g, "").slice(0, 160)
+        : undefined);
 
-    const description = page.content
-        ? page.content.replace(/<[^>]+>/g, "").slice(0, 160)
-        : undefined;
+    const all = await getPublishedGuides().catch(() => []);
+    const related: GuideMeta[] = guide.categorie
+        ? all.filter((g) => g.slug !== guide.slug && g.categorie === guide.categorie).slice(0, 3)
+        : [];
 
     return {
-        page,
+        page: guide,
+        related,
         seo: {
-            title: page.title,
+            title: guide.title,
             description,
-            image: page.featuredImage?.node?.sourceUrl,
+            image: guide.image ?? undefined,
         },
     };
 };

@@ -35,6 +35,7 @@ export const pageCreateSchema = z.object({
     title: z.string().min(1).max(300),
     content: z.string().default(""),
     description: z.string().default(""),
+    image: z.string().url().nullish(),
     categorie: z.string().nullish(),
     volatility: z.enum(["timeless", "volatile", "critical"]).nullish(),
     menuOrder: z.number().int().default(0),

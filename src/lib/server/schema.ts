@@ -50,6 +50,7 @@ export const pages = sqliteTable(
         title: text("title").notNull(),
         content: text("content").notNull().default(""),
         description: text("description").notNull().default(""),
+        image: text("image"),
         categorie: text("categorie"),
         volatility: text("volatility", {
             enum: ["timeless", "volatile", "critical"],

@@ -15,6 +15,13 @@
       "when": 1788710848043,
       "tag": "0001_mean_slipstream",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1788870782936,
+      "tag": "0002_pages_image",
+      "breakpoints": true
     }
   ]
 }

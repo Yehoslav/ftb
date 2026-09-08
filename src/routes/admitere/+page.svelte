@@ -1,6 +1,5 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
-	import { getCategorieBySlug } from '$lib/data/resurse';
 
 	let { data }: PageProps = $props();
 
@@ -8,7 +7,7 @@
 	const hub = data.hub ?? undefined;
 	// svelte-ignore state_referenced_locally — one-time init din datele serverului
 	const editie = data.editie ?? undefined;
-	const resurse = getCategorieBySlug('admitere')?.items ?? [];
+	const resurse = $derived(data.resurse);
 
 	const pasi = [
 		{

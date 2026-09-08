@@ -17,6 +17,7 @@
 	interface Props {
 		title: string;
 		lede?: string;
+		image?: { src: string; alt?: string };
 		breadcrumbs?: BreadcrumbItem[];
 		metadata?: Snippet;
 		children: Snippet;
@@ -31,6 +32,7 @@
 	let {
 		title,
 		lede,
+		image,
 		breadcrumbs,
 		metadata,
 		children,
@@ -253,6 +255,14 @@
 <div class="art-anim">
 	{#if breadcrumbs}
 		<Breadcrumbs items={breadcrumbs} class="mb-4" />
+	{/if}
+
+	{#if image}
+		<img
+			src={image.src}
+			alt={image.alt ?? ''}
+			class="mb-8 aspect-video w-full rounded-xl object-cover bg-bg-alt"
+		/>
 	{/if}
 
 	<article class="min-w-0">

@@ -5,7 +5,7 @@ import {
     pages as pagesTable,
     posts as postsTable,
 } from "../lib/server/schema.ts";
-import { resurseCategorii } from "../lib/data/resurse.ts";
+import { eq } from "drizzle-orm";
 
 const endpoint = process.env.WP_GRAPHQL_ENDPOINT;
 
@@ -154,9 +154,11 @@ export async function migrateWp(): Promise<
     }
     console.log(`posts migrate: ${wpPosts.length} articole din WP`);
 
-    const guideMeta = resurseCategorii.flatMap((cat) =>
-        cat.items.map((item) => ({ ...item, categorieId: cat.id }))
-    );
+    const guideMeta = await db
+        .select()
+        .from(pagesTable)
+        .where(eq(pagesTable.status, "published"))
+        .orderBy(pagesTable.menuOrder);
 
     const missing: string[] = [];
     let pageCount = 0;
@@ -180,7 +182,7 @@ export async function migrateWp(): Promise<
             title: page.title,
             content: page.content ?? "",
             description: meta.description,
-            categorie: meta.categorieId,
+            categorie: meta.categorie,
             volatility: meta.volatility,
             status: "published",
             date: page.date ? new Date(page.date) : new Date(),

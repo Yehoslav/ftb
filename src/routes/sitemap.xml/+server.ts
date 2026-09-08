@@ -1,5 +1,5 @@
 import { getPublishedPostSlugs } from "$lib/server/queries/posts";
-import { resurseCategorii } from "$lib/data/resurse";
+import { getPublishedGuides } from "$lib/server/queries/pages";
 import { getPublishedEvents } from "$lib/server/queries/events";
 import {
     getPublishedEditions,
@@ -30,11 +30,11 @@ export async function GET() {
         { loc: "/org/manual/sabloane", priority: "0.5" },
     ];
 
-    const ghiduriPages = resurseCategorii.flatMap((cat) =>
-        cat.items.map((item) => ({
+    const ghiduriPages = (await getPublishedGuides().catch(() => [])).map(
+        (item) => ({
             loc: `/ghiduri/${item.slug}`,
             priority: "0.6",
-        }))
+        }),
     );
 
     const [evenimente, huburi, editii] = await Promise.all([

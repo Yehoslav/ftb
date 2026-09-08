@@ -1,18 +1,10 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
-	import { getResursaBySlug, type ResurseItem } from '$lib/data/resurse';
 	import Placeholder from '$lib/components/Placeholder.svelte';
 
 	let { data }: PageProps = $props();
 
-	const ghiziStudenti = [
-		'aplica-pentru-acte-de-sedere-temporara',
-		'rute-transport',
-		'romanian-courses',
-		'viziteaza-romania'
-	]
-		.map((slug) => getResursaBySlug(slug))
-		.filter((g): g is ResurseItem => g !== undefined);
+	const ghiziStudenti = $derived(data.ghiziStudenti);
 
 	// svelte-ignore state_referenced_locally — one-time init din datele serverului
 	const evenimenteVitoare = data.evenimenteVitoare;

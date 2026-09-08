@@ -212,6 +212,11 @@ Always use these semantic color names (`text-oxford`, `bg-cerry`, `border-bg-alt
 - [x] **Dead resource tags on homepage** — stale `href="#"` replaced with real `/ghiduri#` links
 - [x] **Unused `wpEvents` fetch** — removed orphaned GraphQL query + `EventsQueryResult` type
 
+### 📄 Ghiduri (pages)
+- [x] **Ghiduri în DB + admin CRUD** — `pages` table: `image` column (migration `0002`); `/admin/ghiduri` (listare, `new`, `[id]` edit; `GuideForm.svelte` cu EditorJs + MediaLibrary); card activ în dashboard + nav
+- [x] **Listing & layout DB-driven** — `/ghiduri` + sidebar + `[slug]` article vin din `getPublishedGuides`/`getGuideBySlug`/`getGuideGroups` (queries în `src/lib/server/queries/pages.ts`); `src/lib/data/resurse.ts` redus la categorii + tipul `Volatility`
+- [x] **`/admitere`, `/student-in-romania`, sitemap** — consumă ghidurile din DB (nu mai e hardcodat)
+
 ## QA notes
 
 - When creating new features, keep the data strategy in mind:

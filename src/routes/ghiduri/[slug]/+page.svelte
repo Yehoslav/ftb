@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
-	import { resurseCategorii, getResursaBySlug } from '$lib/data/resurse';
+	import { getCategorieBySlug } from '$lib/data/resurse';
 	import { connections } from '$lib/data/connections';
 	import Article from '$lib/components/Article.svelte';
 	import FreshnessStamp from '$lib/components/FreshnessStamp.svelte';
@@ -12,20 +12,11 @@
 	let toc = $state<Array<{ id: string; level: number; text: string }>>([]);
 	let activeId = $state<string | null>(null);
 
-	let currentItem = $derived(getResursaBySlug(data.page.slug));
 	let conn = $derived(connections[data.page.slug]);
 
-	let currentCategory = $derived.by(() => {
-		for (const cat of resurseCategorii) {
-			if (cat.items.some((i) => i.slug === data.page.slug)) return cat;
-		}
-		return null;
-	});
+	let currentCategory = $derived(data.page.categorie ? getCategorieBySlug(data.page.categorie) : undefined);
 
-	let relatedItems = $derived.by(() => {
-		if (!currentCategory) return [];
-		return currentCategory.items.filter((i) => i.slug !== data.page.slug);
-	});
+	let relatedItems = $derived(data.related);
 
 	let readingTime = $derived.by(() => {
 		const text = data.page.content.replace(/<[^>]+>/g, '');
@@ -86,6 +77,7 @@
 
 <Article
 	title={data.page.title}
+	image={data.page.image ? { src: data.page.image } : undefined}
 	breadcrumbs={currentCategory
 		? [
 				{ href: '/ghiduri', label: 'Resurse' },
@@ -111,9 +103,9 @@
 			<span aria-hidden="true">•</span>
 		</div>
 
-		{#if currentItem}
+		{#if data.page.volatility}
 			<FreshnessStamp
-				volatility={currentItem.volatility}
+				volatility={data.page.volatility}
 				date={data.page.date}
 				modified={data.page.modified}
 				officialSource={conn?.external?.[0]}
@@ -134,16 +126,16 @@
 		{#snippet related()}
 			<section>
 				<h2 class="text-lg font-bold tracking-tight text-text mb-4">
-					{currentCategory?.label === 'Pentru studenți' ? 'Alte resurse utile' : 'Alte ghiduri din această categorie'}
+					{currentCategory ? 'Alte ghiduri din această categorie' : 'Alte resurse utile'}
 				</h2>
 				<div class="space-y-3">
-					{#each relatedItems.slice(0, 3) as item}
+					{#each relatedItems as related}
 						<a
-							href="/ghiduri/{item.slug}"
+							href="/ghiduri/{related.slug}"
 							class="block bg-white rounded-xl p-4 border border-bg-alt no-underline hover:border-blue/20 hover:shadow-sm transition-all"
 						>
-							<h3 class="font-medium text-text">{item.title}</h3>
-							<p class="text-sm text-text-muted mt-1 leading-relaxed">{item.description}</p>
+							<h3 class="font-medium text-text">{related.title}</h3>
+							<p class="text-sm text-text-muted mt-1 leading-relaxed">{related.description}</p>
 						</a>
 					{/each}
 				</div>
