@@ -293,6 +293,41 @@
 
 	<!-- svelte-ignore a11y_no_noninteractive_element_interactions — delegation container: zoom handlers live on the images inside -->
 	<div bind:this={proseEl} role="group" class="prose" onclick={onProseClick} onkeydown={onProseKeydown}>{@html post.content}</div>
+
+	{#if data.author}
+		{@const autor = data.author}
+		<section
+			aria-label="Despre autor"
+			class="mt-10 flex items-center gap-4 rounded-xl border border-bg-alt bg-white px-5 py-4"
+		>
+			{#if autor.foto}
+				<img
+					src={autor.foto}
+					alt={autor.nume}
+					class="h-12 w-12 shrink-0 rounded-full object-cover ring-2 ring-bg-alt"
+					loading="lazy"
+				/>
+			{:else}
+				<div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-oxford text-sm font-bold text-white">
+					{autor.nume.split(' ').map((c) => c[0]).join('').slice(0, 2)}
+				</div>
+			{/if}
+			<div class="min-w-0">
+				<p class="text-[11px] font-semibold uppercase tracking-widest text-text-muted">
+					Articol scris de
+				</p>
+				<p class="mt-0.5 truncate text-base font-bold tracking-tight text-text">
+					{autor.nume}
+					{#if autor.functii.length > 0}
+						<span class="font-normal text-text-muted">· {autor.functii.join(', ')}</span>
+					{/if}
+				</p>
+			</div>
+		</section>
+		{#if autor.descriere}
+			<p class="mt-3 max-w-prose text-sm leading-relaxed text-text-muted">{autor.descriere}</p>
+		{/if}
+	{/if}
 </Article>
 
 {#snippet related()}

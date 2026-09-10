@@ -34,7 +34,7 @@
 		</a>
 
 		<aside
-			class="flex w-56 shrink-0 flex-col border-r border-bg-alt bg-white"
+			class="sticky top-0 flex h-screen w-56 shrink-0 flex-col overflow-y-auto border-r border-bg-alt bg-white"
 			aria-label="Navigare admin"
 		>
 			<div class="border-b border-bg-alt px-5 py-4">

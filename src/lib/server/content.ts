@@ -1,5 +1,6 @@
 import { count, desc, eq, type SQL } from "drizzle-orm";
 import { db, getClient, schema } from "./db";
+import type { PersonRole } from "./schema";
 import {
     type ContentType,
     eventCreateSchema,
@@ -8,10 +9,13 @@ import {
     memberUpdateSchema,
     pageCreateSchema,
     pageUpdateSchema,
+    personCreateSchema,
+    personUpdateSchema,
     postCreateSchema,
     postUpdateSchema,
     projectCreateSchema,
     projectUpdateSchema,
+    roleSchema,
     teamCreateSchema,
     teamUpdateSchema,
 } from "./validation";
@@ -43,7 +47,7 @@ export interface ContentHandler {
 }
 
 async function uniqueSlug(
-    table: "posts" | "pages" | "projects" | "events",
+    table: "posts" | "pages" | "projects" | "events" | "people",
     base: string,
     excludeId?: number,
 ): Promise<string> {
@@ -65,6 +69,21 @@ function paginate(opts: ListOptions): { limit: number; offset: number } {
     const limit = Math.min(Math.max(opts.limit, 1), 100);
     const page = Math.max(opts.page, 1);
     return { limit, offset: (page - 1) * limit };
+}
+
+/**
+ * Pentru update-uri parțiale: zod-ul materializează valorile `.default()`
+ * pe câmpuri absente din corpul cererii — filtrăm doar pe cheile trimise,
+ * ca un PUT de ex. doar cu `status` să nu șteargă `content`/`excerpt`.
+ */
+function patchFrom(
+    input: Record<string, unknown>,
+    raw: unknown,
+): Record<string, unknown> {
+    const keys = new Set(Object.keys(raw as Record<string, unknown>));
+    return Object.fromEntries(
+        Object.entries(input).filter(([key]) => keys.has(key)),
+    );
 }
 
 const postsHandler: ContentHandler = {
@@ -108,7 +127,7 @@ const postsHandler: ContentHandler = {
         if (input.slug) input.slug = await uniqueSlug("posts", input.slug, id);
         const [row] = await db
             .update(schema.posts)
-            .set({ ...input, updatedAt: new Date() })
+            .set({ ...patchFrom(input as Record<string, unknown>, data), updatedAt: new Date() })
             .where(eq(schema.posts.id, id))
             .returning();
         if (row && existing && row.slug !== existing.slug) {
@@ -164,7 +183,7 @@ const pagesHandler: ContentHandler = {
         if (input.slug) input.slug = await uniqueSlug("pages", input.slug, id);
         const [row] = await db
             .update(schema.pages)
-            .set({ ...input, updatedAt: new Date() })
+            .set({ ...patchFrom(input as Record<string, unknown>, data), updatedAt: new Date() })
             .where(eq(schema.pages.id, id))
             .returning();
         if (row && existing && row.slug !== existing.slug) {
@@ -224,7 +243,7 @@ const projectsHandler: ContentHandler = {
         }
         const [row] = await db
             .update(schema.projects)
-            .set({ ...input, updatedAt: new Date() })
+            .set({ ...patchFrom(input as Record<string, unknown>, data), updatedAt: new Date() })
             .where(eq(schema.projects.id, id))
             .returning();
         if (row && existing && row.slug !== existing.slug) {
@@ -280,7 +299,7 @@ const eventsHandler: ContentHandler = {
         if (input.slug) input.slug = await uniqueSlug("events", input.slug, id);
         const [row] = await db
             .update(schema.events)
-            .set({ ...input, updatedAt: new Date() })
+            .set({ ...patchFrom(input as Record<string, unknown>, data), updatedAt: new Date() })
             .where(eq(schema.events.id, id))
             .returning();
         if (row && existing && row.slug !== existing.slug) {
@@ -326,7 +345,7 @@ const membersHandler: ContentHandler = {
         const input = memberUpdateSchema.parse(data);
         const [row] = await db
             .update(schema.members)
-            .set({ ...input, updatedAt: new Date() })
+            .set({ ...patchFrom(input as Record<string, unknown>, data), updatedAt: new Date() })
             .where(eq(schema.members.id, id))
             .returning();
         return row ?? null;
@@ -368,13 +387,115 @@ const teamHandler: ContentHandler = {
         const input = teamUpdateSchema.parse(data);
         const [row] = await db
             .update(schema.team)
-            .set({ ...input, updatedAt: new Date() })
+            .set({ ...patchFrom(input as Record<string, unknown>, data), updatedAt: new Date() })
             .where(eq(schema.team.id, id))
             .returning();
         return row ?? null;
     },
     async remove(id) {
         const rows = await db.delete(schema.team).where(eq(schema.team.id, id))
+            .returning();
+        return rows.length > 0;
+    },
+};
+
+const personsHandler: ContentHandler = {
+    async list({ page, limit }) {
+        const [{ value: total }] = await db.select({ value: count() }).from(
+            schema.people,
+        );
+        const { limit: l, offset } = paginate({ page, limit });
+        const [items, roles] = await Promise.all([
+            db
+                .select()
+                .from(schema.people)
+                .orderBy(schema.people.ordine, schema.people.nume)
+                .limit(l)
+                .offset(offset),
+            db.select().from(schema.peopleRoles),
+        ]);
+        const byPerson = new Map<number, PersonRole[]>();
+        for (const role of roles) {
+            const list = byPerson.get(role.personId) ?? [];
+            list.push(role);
+            byPerson.set(role.personId, list);
+        }
+        return {
+            items: items.map((person) => ({
+                ...person,
+                roles: byPerson.get(person.id) ?? [],
+            })),
+            total,
+        };
+    },
+    async get(id) {
+        const [person] = await db
+            .select()
+            .from(schema.people)
+            .where(eq(schema.people.id, id));
+        if (!person) return null;
+        const roles = await db
+            .select()
+            .from(schema.peopleRoles)
+            .where(eq(schema.peopleRoles.personId, id));
+        return { ...person, roles };
+    },
+    async create(data) {
+        const input = personCreateSchema.parse(data);
+        const rolesIn = roleSchema
+            .array()
+            .parse((data as { roles?: unknown }).roles ?? []);
+        const slug = await uniqueSlug("people", input.slug ?? input.nume);
+        const [row] = await db
+            .insert(schema.people)
+            .values({ ...input, slug })
+            .returning();
+        if (rolesIn.length > 0) {
+            await db.insert(schema.peopleRoles).values(
+                rolesIn.map((role, i) => ({
+                    ...role,
+                    personId: row.id,
+                    ordine: i,
+                })),
+            );
+        }
+        return { ...row, roles: rolesIn };
+    },
+    async update(id, data) {
+        const input = personUpdateSchema.parse(data);
+        const rolesIn = (data as { roles?: unknown }).roles;
+        const [row] = await db
+            .update(schema.people)
+            .set({ ...patchFrom(input as Record<string, unknown>, data), updatedAt: new Date() })
+            .where(eq(schema.people.id, id))
+            .returning();
+        if (row && Array.isArray(rolesIn)) {
+            const parsed = roleSchema.array().parse(rolesIn);
+            await db
+                .delete(schema.peopleRoles)
+                .where(eq(schema.peopleRoles.personId, id));
+            if (parsed.length > 0) {
+                await db.insert(schema.peopleRoles).values(
+                    parsed.map((role, i) => ({
+                        ...role,
+                        personId: id,
+                        ordine: i,
+                    })),
+                );
+            }
+        }
+        if (!row) return null;
+        const roles = await db
+            .select()
+            .from(schema.peopleRoles)
+            .where(eq(schema.peopleRoles.personId, id));
+        return { ...row, roles };
+    },
+    async remove(id) {
+        // people_roles se șterge în cascadă prin FK
+        const rows = await db
+            .delete(schema.people)
+            .where(eq(schema.people.id, id))
             .returning();
         return rows.length > 0;
     },
@@ -387,6 +508,7 @@ const handlers: Record<ContentType, ContentHandler> = {
     events: eventsHandler,
     members: membersHandler,
     team: teamHandler,
+    people: personsHandler,
 };
 
 export function getHandler(type: ContentType): ContentHandler {

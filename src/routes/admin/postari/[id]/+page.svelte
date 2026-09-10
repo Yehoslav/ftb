@@ -21,6 +21,7 @@
 		category: data.row.category,
 		featuredImageUrl: data.row.featuredImageUrl,
 		featuredImageAlt: data.row.featuredImageAlt,
+		authorPersonId: data.row.authorPersonId,
 		date: dateInput(data.row.date)
 	});
 </script>

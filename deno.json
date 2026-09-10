@@ -31,6 +31,7 @@
 		"db:seed:wp": "deno run -A --env-file src/scripts/migrate-wp.ts",
 		"db:seed:data": "deno run -A --env-file src/scripts/migrate-data.ts",
 		"db:seed:links": "deno run -A --env-file src/scripts/backfill-project-links.ts",
+		"db:seed:people": "deno run -A --env-file src/scripts/backfill-people.ts",
 		"db:import:sheets": "deno run -A --env-file src/scripts/import-sheets.ts"
     },
     "imports": {

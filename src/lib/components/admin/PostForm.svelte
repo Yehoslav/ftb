@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import EditorJsEditor from './EditorJsEditor.svelte';
+	import ImagePicker from './ImagePicker.svelte';
 	import MediaLibrary from './MediaLibrary.svelte';
+	import PersonPicker from './PersonPicker.svelte';
 	import ProjectPicker from './ProjectPicker.svelte';
 	import { slugify } from '$lib/utils/slugify';
 
@@ -15,6 +17,7 @@
 		category: string;
 		featuredImageUrl: string | null;
 		featuredImageAlt: string | null;
+		authorPersonId?: number | null;
 		date: string;
 	}
 
@@ -54,6 +57,8 @@
 	let mediaModalOpen = $state(false);
 	let pendingInsert: ((url: string, alt?: string) => void) | undefined;
 	let selectedProjects = $state<string[]>([]);
+	// svelte-ignore state_referenced_locally — one-time init din datele articolului
+	let selectedAuthor = $state<number | null>(post?.authorPersonId ?? null);
 
 	function toLocalInput(d: Date): string {
 		const pad = (n: number) => String(n).padStart(2, '0');
@@ -112,6 +117,7 @@
 				category,
 				featuredImageUrl: featuredImageUrl || null,
 				featuredImageAlt: featuredImageAlt || null,
+				authorPersonId: selectedAuthor,
 				date: new Date(date).toISOString()
 			};
 			const resp = isNew
@@ -326,48 +332,22 @@
 			</button>
 		</div>
 
-		<div class="space-y-3 rounded-xl border border-bg-alt bg-white p-4">
-				<p class="text-sm font-medium text-text">Imagine principală</p>
-				{#if featuredImageUrl}
-					<img
-						src={featuredImageUrl}
-						alt={featuredImageAlt}
-						class="aspect-video w-full rounded-lg object-cover"
-					/>
-					<button
-						type="button"
-						class="text-xs font-medium text-cerry hover:underline focus-visible:ring-2 focus-visible:ring-blue"
-						onclick={() => (featuredImageUrl = '')}
-					>
-						Scoate imaginea
-					</button>
-				{:else}
-				<MediaLibrary
-					imageOnly
-					onPick={(item) => {
-						featuredImageUrl = item.url;
-						if (!featuredImageAlt) featuredImageAlt = item.alt;
-					}}
-				/>
-				{/if}
-				{#if featuredImageUrl}
-					<div>
-						<label for="post-image-alt" class="mb-1.5 block text-sm font-medium text-text">
-							Text alternativ
-						</label>
-						<input
-							id="post-image-alt"
-							type="text"
-							bind:value={featuredImageAlt}
-							class="w-full rounded-lg border border-bg-alt px-3 py-2 text-sm focus:border-oxford focus:outline-2 focus:outline-oxford"
-						/>
-					</div>
-				{/if}
-			</div>
+		<div class="rounded-xl border border-bg-alt bg-white p-4">
+			<ImagePicker
+				bind:url={featuredImageUrl}
+				bind:alt={featuredImageAlt}
+				showAlt
+				label="Imagine principală"
+				emptyLabel="Alege o imagine…"
+			/>
+		</div>
+
+		<div class="rounded-xl border border-bg-alt bg-white p-4">
+			<PersonPicker bind:selectedId={selectedAuthor} />
 		</div>
 	</div>
+</div>
 </form>
-
 {#if mediaModalOpen}
 	<div
 		class="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"

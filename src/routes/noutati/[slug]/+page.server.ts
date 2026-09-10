@@ -5,6 +5,7 @@ import {
     getRecentPosts,
     toWPPost,
 } from "$lib/server/queries/posts";
+import { getAuthorForPost } from "$lib/server/queries/people";
 import { getPublishedEvents } from "$lib/server/queries/events";
 import { readPreview } from "$lib/server/preview";
 import { contentToRenderHtml } from "$lib/editorjsConvert";
@@ -38,6 +39,7 @@ function previewRow(stashed: Record<string, unknown>): Post {
             ? stashed.category
             : "actualitati",
         authorId: null,
+        authorPersonId: null,
         date,
         createdAt: date,
         updatedAt: date,
@@ -86,6 +88,8 @@ export const load: PageServerLoad = async ({ params, url, parent }) => {
 
     const related = latest.filter((p) => p.slug !== post.slug).slice(0, 2);
 
+    const author = post.dbId ? await getAuthorForPost(post.dbId) : null;
+
     // Editor entry point for the floating admin menu. On previews the
     // originating post id travels in the ?from= param.
     let editUrl: string | null = null;
@@ -103,6 +107,7 @@ export const load: PageServerLoad = async ({ params, url, parent }) => {
         featuredPost,
         evenimente: evenimenteVitoare,
         related,
+        author,
         isPreview: previewPost !== null,
         editUrl,
         seo: {

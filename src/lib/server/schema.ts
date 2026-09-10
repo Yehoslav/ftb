@@ -36,6 +36,10 @@ export const posts = sqliteTable(
             .default("draft"),
         category: text("category").notNull().default("actualitati"),
         authorId: text("author_id"),
+        authorPersonId: integer("author_person_id").references(
+            (): AnySQLiteColumn => people.id,
+            { onDelete: "set null" },
+        ),
         wpId: integer("wp_id"),
         date: integer("date", { mode: "timestamp" }).notNull(),
         ...timestamps,
@@ -234,6 +238,44 @@ export const team = sqliteTable("team", {
     ...timestamps,
 });
 
+export const people = sqliteTable("people", {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    slug: text("slug").notNull().unique(),
+    nume: text("nume").notNull(),
+    foto: text("foto"),
+    descriere: text("descriere"),
+    oras: text("oras"),
+    email: text("email"),
+    socials: text("socials", { mode: "json" })
+        .$type<Array<{ label: string; url: string }>>()
+        .notNull()
+        .default([]),
+    ordine: integer("ordine").notNull().default(0),
+    ...timestamps,
+});
+
+export const peopleRoles = sqliteTable(
+    "people_roles",
+    {
+        id: integer("id").primaryKey({ autoIncrement: true }),
+        personId: integer("person_id")
+            .notNull()
+            .references((): AnySQLiteColumn => people.id, {
+                onDelete: "cascade",
+            }),
+        functie: text("functie").notNull(),
+        categorie: text("categorie", { enum: ["birou", "extinsa"] }).notNull(),
+        anStart: integer("an_start"),
+        anEnd: integer("an_end"),
+        ordine: integer("ordine").notNull().default(0),
+        ...timestamps,
+    },
+    (t) => [
+        index("people_roles_person_idx").on(t.personId),
+        index("people_roles_categorie_idx").on(t.categorie),
+    ],
+);
+
 export const media = sqliteTable("media", {
     id: integer("id").primaryKey({ autoIncrement: true }),
     wpId: integer("wp_id"),
@@ -256,6 +298,10 @@ export const media = sqliteTable("media", {
 export const users = sqliteTable("users", {
     id: integer("id").primaryKey({ autoIncrement: true }),
     wpUserId: integer("wp_user_id"),
+    personId: integer("person_id").references(
+        (): AnySQLiteColumn => people.id,
+        { onDelete: "set null" },
+    ),
     username: text("username").notNull().unique(),
     displayName: text("display_name").notNull().default(""),
     email: text("email"),
@@ -282,5 +328,9 @@ export type TeamMember = typeof team.$inferSelect;
 export type NewTeamMember = typeof team.$inferInsert;
 export type MediaItem = typeof media.$inferSelect;
 export type NewMediaItem = typeof media.$inferInsert;
+export type Person = typeof people.$inferSelect;
+export type NewPerson = typeof people.$inferInsert;
+export type PersonRole = typeof peopleRoles.$inferSelect;
+export type NewPersonRole = typeof peopleRoles.$inferInsert;
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import EditorJsEditor from './EditorJsEditor.svelte';
+	import ImagePicker from './ImagePicker.svelte';
 	import MediaLibrary from './MediaLibrary.svelte';
 	import ProjectPicker from './ProjectPicker.svelte';
 	import { slugify } from '$lib/utils/slugify';
@@ -304,24 +305,8 @@
 				</button>
 			</div>
 
-			<div class="space-y-3 rounded-xl border border-bg-alt bg-white p-4">
-				<p class="text-sm font-medium text-text">Imagine</p>
-				{#if image}
-					<img
-						src={image}
-						alt=""
-						class="aspect-video w-full rounded-lg object-cover bg-bg-alt"
-					/>
-					<button
-						type="button"
-						class="text-xs font-medium text-cerry hover:underline focus-visible:ring-2 focus-visible:ring-blue"
-						onclick={() => (image = '')}
-					>
-						Scoate imaginea
-					</button>
-				{:else}
-					<MediaLibrary imageOnly onPick={(item) => (image = item.url)} />
-				{/if}
+			<div class="rounded-xl border border-bg-alt bg-white p-4">
+				<ImagePicker bind:url={image} label="Imagine" emptyLabel="Alege o imagine…" />
 			</div>
 		</div>
 	</div>

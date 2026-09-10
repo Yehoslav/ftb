@@ -18,6 +18,7 @@ export const postCreateSchema = z.object({
     status: statusEnum.default("draft"),
     category: z.string().default("actualitati"),
     authorId: z.string().nullish(),
+    authorPersonId: z.number().int().nullish(),
     featuredImageUrl: z.string().url().nullish(),
     featuredImageAlt: z.string().nullish(),
     date: z.coerce.date().optional(),
@@ -142,6 +143,27 @@ export const teamCreateSchema = z.object({
 
 export const teamUpdateSchema = teamCreateSchema.partial();
 
+export const roleSchema = z.object({
+    functie: z.string().min(1).max(300),
+    categorie: z.enum(["birou", "extinsa"]),
+    anStart: z.number().int().min(2000).max(2100).nullish(),
+    anEnd: z.number().int().min(2000).max(2100).nullish(),
+});
+
+export const personCreateSchema = z.object({
+    slug: slugSchema.optional(),
+    nume: z.string().min(1).max(300),
+    foto: z.string().url().nullish(),
+    descriere: z.string().nullish(),
+    oras: z.string().nullish(),
+    email: z.string().nullish(),
+    socials: z.array(z.object({ label: z.string().min(1), url: z.string().url() }))
+        .default([]),
+    ordine: z.number().int().default(0),
+});
+
+export const personUpdateSchema = personCreateSchema.partial();
+
 export const contentTypes = [
     "posts",
     "pages",
@@ -149,6 +171,7 @@ export const contentTypes = [
     "events",
     "members",
     "team",
+    "people",
 ] as const;
 export type ContentType = (typeof contentTypes)[number];
 
