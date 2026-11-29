@@ -19,7 +19,9 @@
         alejandra
         deno
         nodejs
+        sqlite
         svelte-language-server
+        turso-cli
       ];
 
       shellHook = ''

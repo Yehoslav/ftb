@@ -23,6 +23,7 @@ versions.env
 # Local SQLite (dev database)
 local.db
 local.db-*
+.local-db/
 
 # Vite
 vite.config.js.timestamp-*

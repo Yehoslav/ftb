@@ -8,7 +8,7 @@ provider and a one-time migration source.
 ## Requirements
 
 - [Nix](https://nixos.org) with flakes enabled. `nix develop` provides Deno,
-  Node, the Svelte language server, and `alejandra`.
+  Node, SQLite, the Turso CLI, the Svelte language server, and `alejandra`.
 - The Deno version is pinned in [`.dvmrc`](.dvmrc) and used by CI and the
   container build. `deno task check:versions` verifies they agree.
 
@@ -20,6 +20,22 @@ cp .env.example .env      # fill in credentials
 deno task db:migrate      # local SQLite via TURSO_DATABASE_URL="file:local.db"
 deno task dev
 ```
+
+## Local copies of Turso
+
+Do not point experiments at the remote Turso database. Create a read-only
+snapshot as a private local SQLite file, then explicitly select it:
+
+```sh
+turso auth login                         # once, if the Turso CLI is not logged in
+deno task db:copy:turso REMOTE_DB test-a
+TURSO_DATABASE_URL=file:.local-db/test-a.db TURSO_AUTH_TOKEN= deno task dev
+```
+
+Create another independent copy with a different name (for example `test-b`).
+Copies live under ignored `.local-db/`, are permission-restricted, and are never
+overwritten by the helper. Details and local migration commands are in
+[docs/local-database.md](docs/local-database.md).
 
 ## Commands
 
