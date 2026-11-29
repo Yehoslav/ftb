@@ -3,8 +3,8 @@
  *
  * Editor.js stores content as a JSON block document; the DB `content`
  * column stores that JSON once a post has been edited with the new
- * editor. Existing WordPress/TipTap articles stay as legacy HTML until
- * first edited (lazy, one-time conversion). This module is pure and
+ * editor. Existing WordPress and earlier HTML articles stay as legacy HTML
+ * until first edited (lazy, one-time conversion). This module is pure and
  * DOM-free (except htmlToBlocks, which needs a browser) so it runs on
  * both the client (editor load) and the server (public render).
  */
@@ -378,5 +378,7 @@ export function htmlToBlocks(html: string): EditorjsData {
             (typeof b.data.text === "string" && b.data.text.trim().length > 0),
     );
 
-    return { time: Date.now(), version: "2.31.6", blocks: trimmed };
+    // `version` is optional and filled in by Editor.js itself on save; leaving
+    // it out avoids a second hardcoded copy of the package version.
+    return { time: Date.now(), blocks: trimmed };
 }
