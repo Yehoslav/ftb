@@ -1,4 +1,4 @@
-import { GOOGLE_SHEETS_API_KEY, GOOGLE_SHEETS_ID } from "$env/static/private";
+import { env } from "$env/dynamic/private";
 import { getEchipa, getMembri } from "./queries/members";
 
 export { getEchipa, getMembri };
@@ -24,7 +24,12 @@ function cachedFetch<T>(key: string, fetcher: () => Promise<T>): Promise<T> {
 }
 
 function valuesUrl(range: string): string {
-    return `${SHEETS_API}/${GOOGLE_SHEETS_ID}/values/${range}?key=${GOOGLE_SHEETS_API_KEY}`;
+    const spreadsheetId = env.GOOGLE_SHEETS_ID;
+    const apiKey = env.GOOGLE_SHEETS_API_KEY;
+    if (!spreadsheetId || !apiKey) {
+        throw new Error("Google Sheets is not configured");
+    }
+    return `${SHEETS_API}/${spreadsheetId}/values/${range}?key=${apiKey}`;
 }
 
 async function fetchValues(range: string): Promise<string[][]> {

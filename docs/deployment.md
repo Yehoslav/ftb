@@ -1,0 +1,91 @@
+# Container deployment baseline
+
+The first container baseline runs the existing FTB app only. It does not change
+the CMS, Turso, WordPress authentication, or WordPress media operations. Once
+this baseline is proven, Atlas is added as a separately pinned service in FTB
+staging so both the Atlas release and its JS client can be exercised here
+before production cutover.
+
+## Build and run locally
+
+Build the app image from the repository root:
+
+```sh
+docker build -t ghcr.io/yehoslav/ftb:local .
+cp versions.env.example versions.env
+```
+
+Replace the example `FTB_VERSION` with `local`, copy `.env.example` to `.env`,
+and set the required values for the environment. Set `PUBLIC_DEMO=1` in `.env`
+for colleague-facing staging; build with `--build-arg PUBLIC_DEMO=1` as well
+if the rendered robots meta tag is needed. Keep `.env` private; it contains
+credentials and secrets. Then run:
+
+```sh
+docker compose --env-file versions.env up -d
+docker compose --env-file versions.env ps
+curl -fsS http://127.0.0.1:3000/healthz
+curl -fsS http://127.0.0.1:3000/api/health
+```
+
+`/healthz` is a liveness check and does not depend on Turso. `/api/health` is
+the Deployd application probe: it returns `200` only when the app can reach its
+content database, otherwise it returns a generic `503` without exposing
+database details. The Compose healthcheck uses liveness; Deployd can use
+`/api/health` as its release gate.
+
+## VPS layout and secrets
+
+Keep the checkout/Compose project directory stable, for example
+`/srv/ftb/`. Store `versions.env` and `.env` in that directory with
+operator-only permissions. `versions.env` contains image pins and is managed by
+Deployd; `.env` contains application secrets and stays outside version control.
+Do not put secrets in image tags, Compose labels, or the Deployd request queue.
+
+The app listens on container port `8000`, published only to the host loopback
+on port `3000`. The existing reverse proxy can continue to send FTB requests to
+`127.0.0.1:3000`. Turso remains external: this Compose project does not migrate,
+back up, or roll back the content database.
+
+## Deployd trial
+
+The GitHub Actions workflow builds and publishes images to
+`ghcr.io/yehoslav/ftb` on `master` pushes and version-tag pushes. Commit
+versions are tagged `sha-<full-commit>`, so staging can pin an immutable build;
+version tags are also published as their exact tag name. Pull requests build
+but do not publish.
+
+Use the `ftb` Compose project and the `app` service. Bootstrap Deployd with:
+
+```sh
+deployd project add ftb /srv/ftb \
+  --project ftb \
+  --compose compose.yaml \
+  --versions-file versions.env \
+  --env-file .env \
+  --default app
+deployd status ftb
+deployd plan ftb
+```
+
+This baseline has no FTB queue writer or daemon cutover yet, so keep existing
+deployment operations authoritative. Add and trial the single queue writer
+before enabling Deployd's daemon as the release path. Do not make Deployd
+authoritative until a staging deploy, failed-health rollback, and manual
+rollback have been rehearsed.
+
+Image rollback does not undo a Turso migration. Take and verify a database
+backup before any schema change that is not backward-compatible, and keep its
+recovery procedure separate from Deployd.
+
+## Atlas and WordPress media
+
+Atlas is not part of this first app-only Compose baseline. When added, pin its
+image independently and put its data directory on persistent storage. Keep its
+API port private; publish only Atlas media through the site reverse proxy.
+Atlas backups must include both its database and asset files.
+
+The Atlas migration copies WordPress media into Atlas and records an explicit
+WP media ID → Atlas asset ID mapping. WordPress originals and delivery remain
+available as fallback throughout the migration and reliability period. Do not
+purge WordPress assets during import or reference cutover.

@@ -1,0 +1,22 @@
+name: ftb
+
+services:
+  app:
+    image: ghcr.io/yehoslav/ftb:${FTB_VERSION}
+    restart: unless-stopped
+    stop_grace_period: 30s
+    env_file:
+      - .env
+    ports:
+      - "127.0.0.1:3000:8000"
+    healthcheck:
+      test:
+        - CMD
+        - deno
+        - eval
+        - --allow-net=127.0.0.1:8000
+        - "const response = await fetch('http://127.0.0.1:8000/healthz'); if (!response.ok) Deno.exit(1);"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s

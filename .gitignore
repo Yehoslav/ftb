@@ -17,6 +17,7 @@ Thumbs.db
 .env.*
 !.env.example
 !.env.test
+versions.env
 
 # Local SQLite (dev database)
 local.db

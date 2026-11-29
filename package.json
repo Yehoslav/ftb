@@ -24,6 +24,7 @@
 		"@editorjs/paragraph": "^2.11.7",
 		"@editorjs/quote": "^2.7.6",
 		"@editorjs/table": "^2.4.6",
+		"@deno/svelte-adapter": "^0.1.1",
 		"@libsql/client": "^0.18.0",
 		"@tiptap/core": "^3.31.0",
 		"@tiptap/extension-image": "^3.31.0",
@@ -42,7 +43,6 @@
 		"zod": "^4.5.4"
 	},
 	"devDependencies": {
-		"@deno/svelte-adapter": "^0.1.1",
 		"@sveltejs/kit": "^2.50.2",
 		"@sveltejs/vite-plugin-svelte": "^6.2.4",
 		"@tailwindcss/vite": "^4.1.18",

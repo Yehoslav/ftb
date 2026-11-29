@@ -1,10 +1,11 @@
 import { json } from "@sveltejs/kit";
-import { REVALIDATE_TOKEN } from "$env/static/private";
+import { env } from "$env/dynamic/private";
 import { clearSheetsCache } from "$lib/server/googleSheets";
 
 export async function POST({ request }) {
+    const token = env.REVALIDATE_TOKEN;
     const auth = request.headers.get("authorization");
-    if (auth !== `Bearer ${REVALIDATE_TOKEN}`) {
+    if (!token || auth !== `Bearer ${token}`) {
         return new Response("Unauthorized", { status: 401 });
     }
     clearSheetsCache();

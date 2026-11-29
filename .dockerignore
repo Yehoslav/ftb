@@ -1,0 +1,15 @@
+.git
+.jj
+.env
+.env.*
+!.env.example
+versions.env
+node_modules
+.deno-deploy
+.svelte-kit
+build
+local.db
+local.db-*
+target
+coverage
+.DS_Store
