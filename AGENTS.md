@@ -109,10 +109,11 @@ src/
 │   │   ├── Footer.svelte
 │   │   ├── Header.svelte
 │   │   └── Seo.svelte
-│   ├── data/             # Hardcoded fallback data (legacy WP/Grist/Sheets sources)
-│   │   ├── echipa.ts      # Fallback for the "Echipa" sheet tab
-│   │   ├── membre.ts      # Fallback for the "Membri" sheet tab
-│   │   └── proiecte.ts
+│   ├── data/             # Types, helpers and remaining fallbacks
+│   │   ├── echipa.ts      # Team types + helpers, fallback for the "Echipa" tab
+│   │   ├── membre.ts      # Member types + fallback for the "Membri" tab
+│   │   ├── proiecte.ts    # Project/edition types + helpers (data lives in the DB)
+│   │   └── evenimente.ts  # Event types + sorting helpers (data lives in the DB)
 │   ├── server/
 │   │   ├── googleSheets.ts # Google Sheets API client (doar tab-ul "Info" — statistici homepage, cu cache)
 │   │   ├── auth.ts         # Local accounts, login and session checks
@@ -202,7 +203,7 @@ Always use these semantic color names (`text-oxford`, `bg-cerry`, `border-bg-alt
 - `WPPost`/`WPPage` in `src/lib/types/wp.ts` are legacy view shapes produced from DB rows; do not add new WordPress runtime reads.
 - WordPress REST/GraphQL usage is limited to legacy media (`src/lib/server/media.ts`) and the one-time import script (`src/scripts/migrate-wp.ts`).
 - Google Sheets API calls in `src/lib/server/googleSheets.ts` (read-only via `GOOGLE_SHEETS_API_KEY`; doar tab-ul `Info` pentru statisticile de pe homepage — echipa/membri au fost retrase din Sheets după importul unic).
-- Static/hardcoded data in `src/lib/data/` (fallback only). Do not add new `wp-content/uploads` URLs.
+- Static/hardcoded data in `src/lib/data/` is fallback only (team/members); project and event modules hold types and helpers. Do not add new `wp-content/uploads` URLs.
 
 ## Current status / known TODOs
 

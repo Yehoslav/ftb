@@ -182,11 +182,14 @@ removed with the one-time content conversion.
 
 ### 6. Legacy hardcoded media URLs
 
-- `src/lib/data/proiecte.ts`
-- `src/lib/data/evenimente.ts`
-- `src/routes/+page.svelte`
+Resolved. The project and event seed arrays that carried 62 `wp-content/uploads`
+URLs were removed, along with `src/scripts/migrate-data.ts` and the
+`db:seed:data` task; the homepage no longer overrides the featured image or
+preloads an unused file. The project/event modules now hold only types and
+helpers, and the database is the source of truth.
 
-These contain direct `wp-content/uploads` URLs. Do not add new ones. Migrate them to Atlas when the media step starts.
+Do not add new `wp-content/uploads` URLs to code. Media references belong in
+database content, written through the CMS.
 
 ### 7. Legacy type names
 
@@ -284,8 +287,8 @@ copy of the content database and the source tree:
 - 233 jpg, 29 jpeg, 22 webp, 20 png, 5 heic, and 2 svg;
 - references in `posts` (27 featured images, 19 inline), `projects` (10 covers,
   4 galleries), `events` (8 covers, 7 galleries), `pages` (4 inline),
-  `team` and `people` (1 photo each), `media` (2 rows), plus 21 hardcoded URLs
-  in `src/lib/data/` and the homepage.
+  `team` and `people` (1 photo each), `media` (2 rows), plus the hardcoded URLs
+  in the seed modules and homepage (since removed).
 
 Order of work:
 

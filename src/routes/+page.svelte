@@ -164,12 +164,6 @@
 			}
 		}
 	</style>
-	<link
-		rel="preload"
-		as="image"
-		href="https://ftbromania.ro/incubator/wp-content/uploads/2022/08/homepage_image.webp"
-		fetchpriority="high"
-	/>
 </svelte:head>
 
 <!-- Design-review labels (English, dev-aid) — toggle via the DevMenu (bottom-right) -->

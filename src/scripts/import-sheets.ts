@@ -2,15 +2,16 @@
 // and upserts them into the local DB (members by `nume`, team by `nume`).
 //
 // After this script, the CMS admin becomes the source of truth for echipă +
-// membri. Do NOT re-run `db:seed:data` afterwards — it FULL-REPLACES the
-// members/team tables and would wipe admin edits.
+// membri. The old `db:seed:data` task (which full-replaced members/team from
+// hardcoded fallbacks) has been removed; do not reintroduce a bulk seed over
+// tables that admins edit.
 //
 // Run: deno task db:import:sheets  (needs .env with GOOGLE_SHEETS_API_KEY,
 // GOOGLE_SHEETS_ID and optionally TURSO_DATABASE_URL / TURSO_AUTH_TOKEN)
 
 import { eq } from "drizzle-orm";
 import { db, schema } from "../lib/server/db.ts";
-import { members, team, type NewMember } from "../lib/server/schema.ts";
+import { members, type NewMember, team } from "../lib/server/schema.ts";
 import type { Membru } from "../lib/data/membre.ts";
 
 const SHEETS_API = "https://sheets.googleapis.com/v4/spreadsheets";
@@ -109,12 +110,20 @@ function teamRow(
     const categorie = cell("categorie");
     if (!nume) return null;
     if (categorie !== "birou" && categorie !== "extinsa") return null;
-    return { nume, functie: cell("rol"), categorie, foto: cell("foto") || null };
+    return {
+        nume,
+        functie: cell("rol"),
+        categorie,
+        foto: cell("foto") || null,
+    };
 }
 
 function mergeTeamRows(header: string[], rows: string[][]) {
     type FunctieEchipa = { functie: string; categorie: "birou" | "extinsa" };
-    const byKey = new Map<string, { nume: string; functii: FunctieEchipa[]; foto: string | null }>();
+    const byKey = new Map<
+        string,
+        { nume: string; functii: FunctieEchipa[]; foto: string | null }
+    >();
     for (const row of rows) {
         const parsed = teamRow(header, row);
         if (!parsed) continue;
@@ -124,10 +133,15 @@ function mergeTeamRows(header: string[], rows: string[][]) {
             if (
                 parsed.functie &&
                 !person.functii.some(
-                    (f) => f.functie === parsed.functie && f.categorie === parsed.categorie,
+                    (f) =>
+                        f.functie === parsed.functie &&
+                        f.categorie === parsed.categorie,
                 )
             ) {
-                person.functii.push({ functie: parsed.functie, categorie: parsed.categorie });
+                person.functii.push({
+                    functie: parsed.functie,
+                    categorie: parsed.categorie,
+                });
             }
             if (!person.foto && parsed.foto) person.foto = parsed.foto;
         } else {
@@ -143,7 +157,9 @@ function mergeTeamRows(header: string[], rows: string[][]) {
     return byKey;
 }
 
-export async function importSheets(): Promise<{ membri: number; echipa: number }> {
+export async function importSheets(): Promise<
+    { membri: number; echipa: number }
+> {
     const membriValues = await fetchValues("Membri!A1:M");
     const [membriHeader, ...membriRows] = membriValues;
     if (!membriHeader) {
@@ -164,7 +180,11 @@ export async function importSheets(): Promise<{ membri: number; echipa: number }
         if (!parsed) continue;
         const key = parsed.nume.trim().toLowerCase();
         const id = memberIds.get(key);
-        const valori = { ...parsed.valori, nume: parsed.nume, ordine: ordineMembru };
+        const valori = {
+            ...parsed.valori,
+            nume: parsed.nume,
+            ordine: ordineMembru,
+        };
         if (id !== undefined) {
             await db.update(members).set(valori).where(eq(members.id, id));
         } else {
@@ -205,7 +225,9 @@ export async function importSheets(): Promise<{ membri: number; echipa: number }
             await db.update(team).set(valori).where(eq(team.id, existingId));
             keptIds.add(existingId);
         } else {
-            const [inserted] = await db.insert(team).values(valori).returning({ id: team.id });
+            const [inserted] = await db.insert(team).values(valori).returning({
+                id: team.id,
+            });
             keptIds.add(inserted.id);
         }
         echipa++;
