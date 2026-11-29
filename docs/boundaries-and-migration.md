@@ -1,0 +1,235 @@
+# Boundaries and migration rules
+
+Status: agreed direction; container deployment baseline is now in progress.
+
+This document settles the boundaries for three changes that will happen in stages:
+
+1. keep Deno as the current runtime while avoiding runtime lock-in;
+2. move media from WordPress to Atlas;
+3. replace WordPress with a first-party CMS inside this app.
+
+These are separate migrations. They must not be combined into a single rewrite.
+
+## Runtime boundary
+
+Deno stays the runtime for now. Its future governance and hosting story are in flux, but that is not a reason to rewrite the app today.
+
+Rules:
+
+- Application code must prefer standard Web APIs and runtime-neutral libraries.
+- Do not introduce `Deno.*` APIs into `src/lib/components`, `src/routes`, `src/lib/types`, or ordinary data-access code.
+- Runtime-specific code belongs in scripts, `deno.json` tasks, adapter configuration, and future Docker/deployment files.
+- A future Node runtime migration should require changing configuration and edge adapters, not the content model or page components.
+- `fetch`, `crypto.subtle`, `File`, `FormData`, and similar Web APIs are preferred because they work across Deno and Node.
+
+This is a portability rule, not a ban on the current runtime.
+
+## Data and content ownership
+
+The local database is the source of truth for public content. WordPress is no longer the runtime content backend for the main public routes.
+
+Today the database owns:
+
+- posts (`posts`) and published article content;
+- guides/pages (`pages`);
+- projects and editions (`projects`), including hub/edition relationships;
+- events (`events`);
+- project-to-content links (`project_links`);
+- member organisations (`members`) and team/people data (`team`, `people`, `people_roles`);
+- the media registry (`media`);
+- local admin users and sessions (`users`, plus signed cookies).
+
+Google Sheets is read-only and limited to homepage statistics from the `Info` tab. Team and members were imported once and are no longer read from Sheets at runtime.
+
+Rules:
+
+- New public content features must read from local database queries in `src/lib/server/queries/`.
+- Do not add new runtime reads from the WordPress GraphQL endpoint.
+- Types named `WPPost`/`WPPage` are legacy transport shapes. They may be renamed gradually; do not build new public APIs around them.
+- Keep WordPress available until each content type has been verified in the first-party CMS.
+- Preserve existing public URLs and SEO metadata. If a URL changes, add an explicit redirect.
+
+## Media boundary
+
+Atlas will own file bytes and generated renditions. The FTB app will own editorial meaning.
+
+Atlas owns:
+
+- original file bytes;
+- image renditions and their generations;
+- asset lifecycle state (active/deleted/purged);
+- public media URLs.
+
+The FTB app owns:
+
+- stable Atlas asset IDs referenced from content;
+- alt text, captions, titles, and filenames used editorially;
+- which content item uses which asset;
+- gallery positions, featured-image selection, and reference checks;
+- authorization for CMS users.
+
+Rules:
+
+- The Atlas API token stays server-side. Browser uploads must go through an FTB server route unless Atlas upload grants are implemented later.
+- Store Atlas asset IDs, not only generated URLs, in content records.
+- Do not treat a generated URL as the identity of an asset.
+- Do not allow permanent purge of an Atlas asset before checking whether content references it.
+- Keep the Atlas data directory in backups alongside the application database; backing up one without the other is incomplete.
+
+### WordPress-to-Atlas transition
+
+WordPress remains available as the source and fallback for existing media during
+the Atlas migration. The initial migration copies assets from WordPress into
+Atlas; it does not move or delete the WordPress originals.
+
+- Keep an explicit WordPress media ID → Atlas asset ID mapping in FTB so imports
+  can be retried and content references can be migrated without relying on
+  filenames or generated URLs.
+- Switch media references and delivery incrementally. Keep the WordPress
+  originals and their delivery path available throughout the reliability
+  period; do not purge them as part of import or cutover.
+- Retire WordPress media only after Atlas references, backups, restores, and
+  public delivery have been verified and the fallback period is explicitly
+  ended.
+
+## Authentication boundary
+
+Admin login currently validates WordPress username/application-password pairs and maps WordPress roles to local `admin`/`editor` roles. The app then issues its own signed session cookie.
+
+Rules:
+
+- Keep WordPress authentication behind a small server-side adapter until the CMS has local identity and credentials.
+- Do not call WordPress from components or client-side code.
+- New admin code must use the existing local session helpers (`requireUser`, `getSessionUser`).
+- Local CMS users and roles are the eventual authority. `wpUserId` is a legacy link, not a permanent identity model.
+
+## WordPress dependency inventory
+
+### 1. Content migration — one-time script
+
+- `src/scripts/migrate-wp.ts`
+- Uses `WP_GRAPHQL_ENDPOINT`.
+- Fetches all `actualitati` posts and selected guide pages from WP GraphQL.
+- Upserts into `posts` and `pages`.
+- Invoked via `deno task db:seed:wp` and `deno task db:seed`.
+
+Status: build/import-time only. Not part of public rendering.
+
+### 2. Admin authentication
+
+- `src/lib/server/auth.ts`
+- Uses `WP_URL`, `WP_USER`, and `WP_APP_PASSWORD`.
+- Calls `/wp-json/wp/v2/users/me?context=edit`.
+- Stores/mirrors users in the `users` table with `wpUserId`.
+- Issues a local HMAC session cookie.
+
+Replacement: local CMS users and credentials. Keep the adapter isolated until then.
+
+### 3. Media library
+
+- `src/lib/server/media.ts`
+- Uses `WP_URL`, `WP_USER`, and `WP_APP_PASSWORD`.
+- Uploads to `/wp-json/wp/v2/media`.
+- Deletes with `/wp-json/wp/v2/media/{id}?force=true`.
+- Maintains the local `media` registry with `wpId`.
+
+Replacement: a shared Atlas TypeScript client plus a thin FTB server adapter. Alt/caption/reference ownership stays in this app.
+
+### 4. Media reference detection
+
+- `src/lib/server/mediaMatch.ts`
+- `src/lib/server/mediaUsage.ts`
+- Matches WordPress filename variants such as `-300x200` and `-scaled` inside stored content.
+
+Replacement: treat this as legacy normalization. Move toward explicit asset-ID references for new content, but keep URL/reference matching until old content is converted.
+
+### 5. Legacy WordPress formatting
+
+- `src/lib/components/Article.svelte` styles `.wp-block-*` markup.
+- `src/lib/editorjsConvert.ts` understands WordPress gallery markup.
+- `src/lib/utils/html.ts` normalizes WP excerpts.
+
+Replacement: keep until legacy HTML is converted. New authored content should use the CMS editor and non-WordPress markup.
+
+### 6. Legacy hardcoded media URLs
+
+- `src/lib/data/proiecte.ts`
+- `src/lib/data/evenimente.ts`
+- `src/routes/+page.svelte`
+
+These contain direct `wp-content/uploads` URLs. Do not add new ones. Migrate them to Atlas when the media step starts.
+
+### 7. Legacy type names
+
+- `src/lib/types/wp.ts`
+- `src/lib/index.ts`
+- `src/lib/server/queries/posts.ts`
+- `src/lib/server/queries/pages.ts`
+- `src/routes/noutati/+page.svelte`
+
+`WPPost` and `WPPage` are currently local view shapes produced from database rows. Rename them gradually to CMS-neutral names; no new WordPress runtime dependency is implied.
+
+### 8. Configuration
+
+Runtime/import variables still referencing WordPress:
+
+- `WP_GRAPHQL_ENDPOINT` — one-time migration script only.
+- `WP_URL`, `WP_USER`, `WP_APP_PASSWORD` — auth and media adapters.
+- `AUTH_SECRET` / `REVALIDATE_TOKEN` — local signed sessions and revalidation.
+- `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` — local database.
+- `GOOGLE_SHEETS_API_KEY`, `GOOGLE_SHEETS_ID` — homepage stats/imports only.
+
+Never commit secret values.
+
+## First-party CMS direction
+
+The existing admin screens are the beginning of the first-party CMS, not temporary scripts:
+
+- `/admin/postari`
+- `/admin/ghiduri`
+- `/admin/evenimente`
+- `/admin/proiecte`
+- `/admin/echipa`
+- `/admin/membri`
+- `/admin/media`
+- `/api/admin/content/*`
+- `/api/admin/media/*`
+
+The CMS model must eventually own:
+
+- content types and relationships;
+- drafts and publishing;
+- slug history/redirects;
+- SEO metadata;
+- users, roles, and audit/history;
+- media references and deletion safety.
+
+Start with one content type at a time. Do not redesign every admin screen in the same change.
+
+## Migration sequence
+
+These are the allowed dependencies between the larger work items:
+
+1. **Boundaries** — this document and the project rules (done).
+2. **Container deployment** — in progress: reproducible image, Compose contract, and health probes are in place; VPS rehearsal remains.
+3. **Atlas client and media transition** — consume the shared client, copy WP media into Atlas, then migrate references while retaining WP originals and fallback.
+4. **CMS foundation** — schema, auth, publishing, and shared editor patterns.
+5. **One content type** — migrate and verify one type end to end.
+6. **Remaining content** — migrate types incrementally.
+7. **WordPress retirement** — only after content, auth, and media no longer need it.
+
+Do not start a later step by quietly changing an earlier boundary. If a step needs a boundary change, update this document first.
+
+## Out of scope for the boundary-setting step
+
+This step does not:
+
+- add Docker files;
+- extract the Atlas client package;
+- create new database migrations;
+- change the admin UI;
+- rewrite WordPress-dependent modules;
+- rename `WPPost`/`WPPage`;
+- implement Atlas uploads.
+
+Those belong to later steps in the migration plan.
