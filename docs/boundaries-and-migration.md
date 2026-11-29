@@ -245,13 +245,52 @@ These are the allowed dependencies between the larger work items:
    Still open: staging deployment, the public `/media/` reverse-proxy route,
    backup/restore on the staging host, and the asset import/reference migration.
    Keep WordPress as the default provider and preserve existing WP media.
-   Asset import/reference migration is a later slice.
+   The asset import/reference migration slice is now open; see
+   "Asset import and reference migration" below.
 4. **CMS foundation** — schema, auth, publishing, and shared editor patterns.
 5. **One content type** — migrate and verify one type end to end.
 6. **Remaining content** — migrate types incrementally.
 7. **WordPress retirement** — only after content, auth, and media no longer need it.
 
 Do not start a later step by quietly changing an earlier boundary. If a step needs a boundary change, update this document first.
+
+## Asset import and reference migration
+
+Decoupling from WordPress media means importing every referenced original into
+Atlas and rewriting the references. Measured on 2026-11-29 against a sandbox
+copy of the content database and the source tree:
+
+- 508 distinct WordPress upload URLs, collapsing to 311 distinct originals once
+  WordPress size variants (`-300x300`, `-1170x658`, …) are removed;
+- 233 jpg, 29 jpeg, 22 webp, 20 png, 5 heic, and 2 svg;
+- references in `posts` (27 featured images, 19 inline), `projects` (10 covers,
+  4 galleries), `events` (8 covers, 7 galleries), `pages` (4 inline),
+  `team` and `people` (1 photo each), `media` (2 rows), plus 21 hardcoded URLs
+  in `src/lib/data/` and the homepage.
+
+Order of work:
+
+1. **Inventory** — a read-only tool that groups size variants, lists every
+   referencing table and column, and flags dead links and Atlas-ineligible
+   types.
+2. **Import** — resumable and idempotent, writing `atlas_id` beside `wp_id` in
+   `media`; WordPress originals are never deleted.
+3. **Reference rewrite** — per content type, smallest first, using Atlas asset
+   IDs and renditions rather than generated URLs.
+4. **Auth decoupling** — local accounts, so no admin path needs WordPress
+   credentials.
+
+Rules for this slice:
+
+- Every step stays reversible until all references are migrated; WordPress keeps
+  serving the originals throughout the fallback period.
+- Atlas accepts jpeg, png, webp, avif, jxl, and heic but not svg: `0.1.0-alpha.4`
+  answers `415 unsupported_media_type` for `image/svg+xml` on both collections,
+  and `SourceFormat` has no svg variant. The two referenced svgs are the Be.Live
+  and StreamYard logos inlined in the `platforme-digitale` guide; they are served
+  from `static/legacy-media/` as svg rather than converted, so the missing Atlas
+  support stays visible until it is added and they are imported.
+- Do not purge WordPress media as part of the import.
 
 ## Still out of scope for the initial Atlas integration
 

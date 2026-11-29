@@ -24,6 +24,7 @@ versions.env
 local.db
 local.db-*
 .local-db/
+.migration/
 
 # Vite
 vite.config.js.timestamp-*

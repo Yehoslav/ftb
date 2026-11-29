@@ -29,6 +29,7 @@
 		"db:push": "deno run -A --env-file npm:drizzle-kit push",
 		"db:studio": "deno run -A --env-file npm:drizzle-kit studio",
 		"db:copy:turso": "deno run -A scripts/copy-turso-db.ts",
+		"media:inventory": "deno run -A scripts/media-inventory.ts",
 		"db:seed": "deno run -A --env-file src/scripts/seed.ts",
 		"db:seed:wp": "deno run -A --env-file src/scripts/migrate-wp.ts",
 		"db:seed:data": "deno run -A --env-file src/scripts/migrate-data.ts",

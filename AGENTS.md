@@ -212,6 +212,7 @@ Always use these semantic color names (`text-oxford`, `bg-cerry`, `border-bg-alt
 - [x] **Pagination** — "older articles" + "newer articles" buttons on noutati
 - [ ] **Favicon** — currently the default Svelte logo; replace with FTB brand favicon
 - [ ] **Contact form backend** — native page stub implemented; connect message delivery when the backend approach is chosen
+- [ ] **Atlas SVG support** — the two decorative logos in the `platforme-digitale` guide (Be.Live, StreamYard) are served from `static/legacy-media/` because Atlas answers `415` for `image/svg+xml` on both collections. Move them to Atlas once it gains an SVG `SourceFormat`, then delete that directory
 
 ### 🔴 Security
 - [x] **Auth on `/api/revalidate`** — Bearer token via `REVALIDATE_TOKEN` env var
