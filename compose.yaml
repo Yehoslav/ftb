@@ -7,6 +7,8 @@ services:
     stop_grace_period: 30s
     env_file:
       - .env
+    environment:
+      ATLAS_API_URL: http://atlas:3000
     ports:
       - "127.0.0.1:3000:8000"
     healthcheck:
@@ -20,3 +22,29 @@ services:
       timeout: 5s
       retries: 3
       start_period: 30s
+
+  atlas:
+    image: ghcr.io/yehoslav/atlas:${ATLAS_VERSION:-unset}
+    profiles: ["atlas"]
+    restart: unless-stopped
+    env_file:
+      - atlas.env
+    ports:
+      - "127.0.0.1:3001:3000"
+    volumes:
+      - atlas-data:/var/lib/atlas
+    healthcheck:
+      test:
+        - CMD
+        - wget
+        - -q
+        - -O
+        - /dev/null
+        - http://127.0.0.1:3000/readyz
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  atlas-data:

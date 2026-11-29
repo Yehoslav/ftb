@@ -1,7 +1,7 @@
 # Boundaries and migration rules
 
-Status: agreed direction; container baseline is in place and Atlas integration
-is beginning.
+Status: agreed direction; container baseline is in place, the Atlas Compose
+profile is prepared, and staging rehearsal is pending.
 
 This document settles the boundaries for three changes that will happen in stages:
 
@@ -223,10 +223,11 @@ These are the allowed dependencies between the larger work items:
 1. **Boundaries** — this document and the project rules (done).
 2. **Container deployment** — in progress: reproducible image, Compose contract, and health probes are in place; VPS rehearsal remains.
 3. **Atlas client and media transition** — in progress: the shared client is
-   wired for server-side media uploads and stable Atlas IDs are recorded. Keep
-   WordPress as the default provider until staging is configured; preserve
-   existing WP media and keep WP uploads available as a fallback. Asset
-   import/reference migration is a later slice.
+   wired for server-side media uploads and stable Atlas IDs are recorded. An
+   opt-in Compose profile is prepared; staging deployment, backup/restore,
+   public media routing, and production-derived asset verification remain.
+   Keep WordPress as the default provider and preserve existing WP media.
+   Asset import/reference migration is a later slice.
 4. **CMS foundation** — schema, auth, publishing, and shared editor patterns.
 5. **One content type** — migrate and verify one type end to end.
 6. **Remaining content** — migrate types incrementally.

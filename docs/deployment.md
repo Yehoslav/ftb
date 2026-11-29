@@ -1,10 +1,10 @@
 # Container deployment baseline
 
-The first container baseline runs the existing FTB app only. It does not change
-the CMS, Turso, WordPress authentication, or WordPress media operations. Once
-this baseline is proven, Atlas is added as a separately pinned service in FTB
-staging so both the Atlas release and its JS client can be exercised here
-before production cutover.
+The default container baseline runs the existing FTB app only. It does not
+change the CMS, Turso, WordPress authentication, or WordPress media operations.
+An opt-in Atlas profile is available for staging, separately version-pinned
+from the FTB app; it must be configured and rehearsed before enabling Atlas
+uploads.
 
 ## Build and run locally
 
@@ -104,18 +104,50 @@ recovery procedure separate from Deployd.
 
 ## Atlas and WordPress media
 
-The FTB server adapter now supports the published `@atlas-media/client`.
-Uploads remain on WordPress by default. To trial Atlas in staging, set
-`MEDIA_PROVIDER=atlas`, configure `ATLAS_API_URL` and `ATLAS_API_TOKEN` in the
-server-only `.env`, and set `ATLAS_MEDIA_URL` only if public media is served
-from a different base. An empty `ATLAS_MEDIA_URL` produces same-origin
-`/media/...` URLs. Do not enable the Atlas provider until the Atlas service,
-public media route, persistent volume, and verified backup are ready.
+The FTB server adapter supports the published `@atlas-media/client`. Atlas is
+an opt-in Compose profile so the existing app-only deployment remains unchanged.
+The Atlas image has its own version pin in `versions.env`; its named volume
+stores both the SQLite database and media files.
 
-When Atlas is added to Compose, pin its image independently and put its data
-directory on persistent storage. Keep its API port private; publish only Atlas
-media through the site reverse proxy. Atlas backups must include both its
-database and asset files.
+For staging, copy `atlas.env.example` to the private `atlas.env` file and set
+its token to the same value as `ATLAS_API_TOKEN` in the app's `.env`. Keep both
+files operator-only. The FTB container reaches Atlas at `http://atlas:3000`;
+host-run local development should override `ATLAS_API_URL` to
+`http://127.0.0.1:3001`.
+
+Start the staging stack with the Atlas profile:
+
+```sh
+docker compose --env-file versions.env \
+  --profile atlas up -d app atlas
+docker compose --env-file versions.env \
+  --profile atlas ps
+curl -fsS http://127.0.0.1:3001/readyz
+```
+
+Before deploying an app image that includes the Atlas registry column, apply
+Drizzle migration `0006_complex_kulan_gath` to the **staging** Turso database.
+The app writes `atlas_id` in the media registry even when WordPress remains the
+selected provider. Back up the target database first, explicitly verify the
+staging database URL, then run:
+
+```sh
+deno run -A --env-file=.env.staging npm:drizzle-kit migrate
+```
+
+Verify `atlas_id` exists in `PRAGMA table_info(media)` before starting the new
+app image. Do not use the production `.env` for this staging migration.
+
+Atlas's API port is bound to host loopback only. Configure the staging HTTPS
+reverse proxy to route public `/media/` requests to `http://127.0.0.1:3001`,
+preserving path case. Do not proxy `/api/v1/`, `/healthz`, or `/readyz`; the API
+and its bearer token must remain private. `ATLAS_MEDIA_URL=""` makes the app
+generate same-origin `/media/...` URLs.
+
+Before enabling Atlas uploads, confirm the Atlas health check is healthy, the
+media route returns public assets, and a backup/restore rehearsal covers both
+the database and files on `atlas-data`. The service profile does not change the
+default media provider; staging must explicitly set `MEDIA_PROVIDER=atlas`.
 
 `MEDIA_PROVIDER=atlas` sends accepted image/document formats to Atlas.
 Unsupported formats use WordPress as a compatibility fallback; a connection,
