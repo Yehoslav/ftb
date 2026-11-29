@@ -104,10 +104,25 @@ recovery procedure separate from Deployd.
 
 ## Atlas and WordPress media
 
-Atlas is not part of this first app-only Compose baseline. When added, pin its
-image independently and put its data directory on persistent storage. Keep its
-API port private; publish only Atlas media through the site reverse proxy.
-Atlas backups must include both its database and asset files.
+The FTB server adapter now supports the published `@atlas-media/client`.
+Uploads remain on WordPress by default. To trial Atlas in staging, set
+`MEDIA_PROVIDER=atlas`, configure `ATLAS_API_URL` and `ATLAS_API_TOKEN` in the
+server-only `.env`, and set `ATLAS_MEDIA_URL` only if public media is served
+from a different base. An empty `ATLAS_MEDIA_URL` produces same-origin
+`/media/...` URLs. Do not enable the Atlas provider until the Atlas service,
+public media route, persistent volume, and verified backup are ready.
+
+When Atlas is added to Compose, pin its image independently and put its data
+directory on persistent storage. Keep its API port private; publish only Atlas
+media through the site reverse proxy. Atlas backups must include both its
+database and asset files.
+
+`MEDIA_PROVIDER=atlas` sends accepted image/document formats to Atlas.
+Unsupported formats use WordPress as a compatibility fallback; a connection,
+readiness, or compatibility failure from Atlas is reported rather than silently
+switching storage providers. Existing WordPress media remains unchanged.
+Atlas-backed deletion through FTB's media library is disabled until the CMS has
+a corresponding trash/restore flow.
 
 The Atlas migration copies WordPress media into Atlas and records an explicit
 WP media ID → Atlas asset ID mapping. WordPress originals and delivery remain

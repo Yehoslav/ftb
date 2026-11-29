@@ -279,6 +279,7 @@ export const peopleRoles = sqliteTable(
 export const media = sqliteTable("media", {
     id: integer("id").primaryKey({ autoIncrement: true }),
     wpId: integer("wp_id"),
+    atlasId: text("atlas_id"),
     filename: text("filename").notNull(),
     url: text("url").notNull(),
     alt: text("alt").notNull().default(""),
@@ -293,7 +294,7 @@ export const media = sqliteTable("media", {
     uploadedAt: integer("uploaded_at", { mode: "timestamp" })
         .notNull()
         .default(sql`(unixepoch())`),
-});
+}, (t) => [uniqueIndex("media_atlas_id_unique").on(t.atlasId)]);
 
 export const users = sqliteTable("users", {
     id: integer("id").primaryKey({ autoIncrement: true }),

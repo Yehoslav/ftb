@@ -4,6 +4,7 @@
 	interface MediaItem {
         id: number;
         wpId: number | null;
+        atlasId?: string | null;
         filename: string;
         url: string;
         alt: string;
@@ -134,9 +135,8 @@
               : `/${ref.slug}`;
 
     async function remove(item: MediaItem) {
-        const mesaj =
-            `Ștergi definitiv "${item.filename}"?\n\n` +
-            "Fișierul va fi eliminat și de pe WordPress.";
+        if (item.atlasId != null) return;
+        const mesaj = `Ștergi definitiv "${item.filename}"?\n\nFișierul va fi eliminat și de pe WordPress.`;
         if (!confirm(mesaj)) return;
         deletingId = item.id;
         error = "";
@@ -254,7 +254,7 @@
 
     {#if !imageOnly}
         <div class="flex flex-wrap gap-2" role="group" aria-label="Filtrează după tip">
-            {#each [["all", "Toate"], ["image", "Imagini"], ["document", "Documente"], ["video", "Video"]] as [value, label]}
+            {#each [["all", "Toate"], ["image", "Imagini"], ["document", "Documente"], ["video", "Video"]] as [value, label] (value)}
                 <button
                     type="button"
                     class="rounded-full px-3 py-1 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-blue {filter === value ? 'bg-oxford text-white' : 'bg-bg text-text hover:bg-bg-alt'}"
@@ -313,13 +313,26 @@
                             <button
                                 type="button"
                                 class="rounded border border-cerry/40 px-2 py-1 text-xs font-medium text-cerry hover:bg-cerry hover:text-white focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
-                                disabled={deletingId === item.id}
-                                title="Șterge definitiv fișierul"
+                                disabled={deletingId === item.id || item.atlasId != null}
+                                title={item.atlasId != null
+                                    ? "Ștergerea asset-urilor Atlas nu este disponibilă încă în biblioteca FTB."
+                                    : "Șterge definitiv fișierul"}
                                 aria-label={`Șterge definitiv ${item.filename}`}
+                                aria-describedby={item.atlasId != null
+                                    ? `atlas-delete-notice-${item.id}`
+                                    : undefined}
                                 onclick={() => remove(item)}
                             >
                                 {deletingId === item.id ? "Se șterge…" : "Șterge"}
                             </button>
+                            {#if item.atlasId != null}
+                                <p
+                                    id={`atlas-delete-notice-${item.id}`}
+                                    class="w-full text-xs text-text-muted"
+                                >
+                                    Ștergerea asset-urilor Atlas nu este disponibilă încă în biblioteca FTB.
+                                </p>
+                            {/if}
                         </div>
                     </div>
                 </li>
@@ -383,7 +396,7 @@
                     Ștergerea ar lăsa imaginile/documentele fără sursă în paginile de mai jos:
                 </p>
                 <ul class="mt-4 space-y-2">
-                    {#each blocked.usage as ref}
+                    {#each blocked.usage as ref (`${ref.kind}:${ref.id}`)}
                         <li class="rounded-lg border border-bg-alt p-3 text-sm">
                             <a
                                 href={usageHref(ref)}

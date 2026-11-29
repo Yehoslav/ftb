@@ -16,6 +16,7 @@
     "npm:@editorjs/paragraph@^2.11.7": "2.11.7",
     "npm:@editorjs/quote@^2.7.6": "2.7.6",
     "npm:@editorjs/table@^2.4.6": "2.4.6",
+    "npm:@jsr/atlas-media__client@0.1.1": "0.1.1",
     "npm:@libsql/client@*": "0.18.0",
     "npm:@libsql/client@0.18": "0.18.0",
     "npm:@sveltejs/kit@*": "2.57.1_@sveltejs+vite-plugin-svelte@6.2.4_svelte@5.55.4_typescript@5.9.3_vite@7.3.2_acorn@8.16.0",
@@ -718,6 +719,10 @@
         "@jridgewell/resolve-uri",
         "@jridgewell/sourcemap-codec"
       ]
+    },
+    "@jsr/atlas-media__client@0.1.1": {
+      "integrity": "sha512-kWTDE8lzumSSiq52VW0QbWwSacGYAtyjWt5Cg/A/YTaWAzAox4QDmz8Y27OmxZr5PPP4FQrsbXJLktXnMkAHwA==",
+      "tarball": "https://npm.jsr.io/~/11/@jsr/atlas-media__client/0.1.1.tgz"
     },
     "@libsql/client@0.18.0": {
       "integrity": "sha512-zMCCo58vv7w27j7+cnt/GW+X6/Rih6cHZ86PKi0AxCMOqMfrVgG9OZ5lW2bDMJhSeOjsv2szH2nJF3A9l36UmA==",
@@ -1682,6 +1687,7 @@
         "npm:@editorjs/paragraph@^2.11.7",
         "npm:@editorjs/quote@^2.7.6",
         "npm:@editorjs/table@^2.4.6",
+        "npm:@jsr/atlas-media__client@0.1.1",
         "npm:@libsql/client@0.18",
         "npm:@sveltejs/kit@^2.50.2",
         "npm:@sveltejs/vite-plugin-svelte@^6.2.4",

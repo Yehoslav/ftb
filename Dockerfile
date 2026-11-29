@@ -5,7 +5,7 @@ FROM denoland/deno:${DENO_VERSION} AS build
 
 WORKDIR /app
 
-COPY deno.json deno.lock package.json ./
+COPY .npmrc deno.json deno.lock package.json ./
 RUN deno install --frozen-lockfile
 
 COPY . .

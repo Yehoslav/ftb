@@ -1,6 +1,7 @@
 # Boundaries and migration rules
 
-Status: agreed direction; container deployment baseline is now in progress.
+Status: agreed direction; container baseline is in place and Atlas integration
+is beginning.
 
 This document settles the boundaries for three changes that will happen in stages:
 
@@ -71,7 +72,8 @@ The FTB app owns:
 Rules:
 
 - The Atlas API token stays server-side. Browser uploads must go through an FTB server route unless Atlas upload grants are implemented later.
-- Store Atlas asset IDs, not only generated URLs, in content records.
+- Store Atlas asset IDs, not only generated URLs, in content records and media
+  registry rows.
 - Do not treat a generated URL as the identity of an asset.
 - Do not allow permanent purge of an Atlas asset before checking whether content references it.
 - Keep the Atlas data directory in backups alongside the application database; backing up one without the other is incomplete.
@@ -84,7 +86,8 @@ Atlas; it does not move or delete the WordPress originals.
 
 - Keep an explicit WordPress media ID → Atlas asset ID mapping in FTB so imports
   can be retried and content references can be migrated without relying on
-  filenames or generated URLs.
+  filenames or generated URLs. New Atlas assets have an Atlas ID and no WP ID;
+  imported WP assets retain both IDs during the fallback period.
 - Switch media references and delivery incrementally. Keep the WordPress
   originals and their delivery path available throughout the reliability
   period; do not purge them as part of import or cutover.
@@ -133,7 +136,14 @@ Replacement: local CMS users and credentials. Keep the adapter isolated until th
 - Deletes with `/wp-json/wp/v2/media/{id}?force=true`.
 - Maintains the local `media` registry with `wpId`.
 
-Replacement: a shared Atlas TypeScript client plus a thin FTB server adapter. Alt/caption/reference ownership stays in this app.
+Atlas integration: the published `@atlas-media/client` is used server-side by
+the same FTB adapter. `MEDIA_PROVIDER=wordpress` remains the default; staging
+can explicitly opt into Atlas with server-only credentials. Accepted media is
+uploaded to Atlas and records `atlasId`; types Atlas does not accept use the WP
+fallback, while Atlas outages fail the request rather than silently changing
+providers. Alt text, captions, and editorial titles remain in FTB. Atlas-backed
+deletion is disabled until FTB has a trash/restore flow; existing WP media
+behavior is unchanged.
 
 ### 4. Media reference detection
 
@@ -212,7 +222,11 @@ These are the allowed dependencies between the larger work items:
 
 1. **Boundaries** — this document and the project rules (done).
 2. **Container deployment** — in progress: reproducible image, Compose contract, and health probes are in place; VPS rehearsal remains.
-3. **Atlas client and media transition** — consume the shared client, copy WP media into Atlas, then migrate references while retaining WP originals and fallback.
+3. **Atlas client and media transition** — in progress: the shared client is
+   wired for server-side media uploads and stable Atlas IDs are recorded. Keep
+   WordPress as the default provider until staging is configured; preserve
+   existing WP media and keep WP uploads available as a fallback. Asset
+   import/reference migration is a later slice.
 4. **CMS foundation** — schema, auth, publishing, and shared editor patterns.
 5. **One content type** — migrate and verify one type end to end.
 6. **Remaining content** — migrate types incrementally.
@@ -220,16 +234,15 @@ These are the allowed dependencies between the larger work items:
 
 Do not start a later step by quietly changing an earlier boundary. If a step needs a boundary change, update this document first.
 
-## Out of scope for the boundary-setting step
+## Still out of scope for the initial Atlas integration
 
-This step does not:
+This slice does not:
 
-- add Docker files;
-- extract the Atlas client package;
-- create new database migrations;
-- change the admin UI;
-- rewrite WordPress-dependent modules;
-- rename `WPPost`/`WPPage`;
-- implement Atlas uploads.
+- import the existing WordPress media library;
+- rewrite existing content URLs or public media delivery;
+- propagate Atlas IDs from the media registry into rich-text image blocks,
+  featured images, galleries, and other content references;
+- provide FTB trash/restore management for Atlas assets;
+- retire WordPress media or auth.
 
-Those belong to later steps in the migration plan.
+These require separate, reversible steps before production media cutover.

@@ -1,9 +1,11 @@
 import { eq } from "drizzle-orm";
+import { AtlasClient, isUploadAccepted } from "@atlas-media/client";
 import { db, schema } from "./db";
 import type { NewMediaItem } from "./schema";
 
 export interface UploadedMedia {
-    wpId: number;
+    wpId: number | null;
+    atlasId: string | null;
     url: string;
     filename: string;
     mimeType: string;
@@ -12,6 +14,7 @@ export interface UploadedMedia {
     height: number | null;
     alt: string;
     title: string;
+    caption: string;
 }
 
 function wpUrl(): string {
@@ -39,6 +42,109 @@ function detectType(mimeType: string): NewMediaItem["type"] {
         return "document";
     }
     return "other";
+}
+
+function mediaProvider(): "wordpress" | "atlas" {
+    const provider = process.env.MEDIA_PROVIDER ?? "wordpress";
+    if (provider !== "wordpress" && provider !== "atlas") {
+        throw new Error("MEDIA_PROVIDER must be 'wordpress' or 'atlas'");
+    }
+    return provider;
+}
+
+function createAtlasClient(): AtlasClient {
+    const baseUrl = process.env.ATLAS_API_URL;
+    const token = process.env.ATLAS_API_TOKEN;
+    if (!baseUrl || !token) {
+        throw new Error("ATLAS_API_URL and ATLAS_API_TOKEN must be configured");
+    }
+    return new AtlasClient({
+        baseUrl,
+        token,
+        mediaBaseUrl: process.env.ATLAS_MEDIA_URL ?? "",
+    });
+}
+
+async function uploadAtlasImage(
+    client: AtlasClient,
+    file: File,
+    contentType: string,
+) {
+    const result = await client.uploadAsync("image", file, {
+        filename: file.name,
+        contentType,
+    });
+    if (!isUploadAccepted(result)) return result;
+
+    const deadline = Date.now() + 120_000;
+    let delay = 300;
+    while (Date.now() < deadline) {
+        const job = await client.uploadJob(result.job_id);
+        if (job.state === "ready" && job.asset) return job.asset;
+        if (job.state === "failed") {
+            throw new Error(
+                job.error?.message ?? "Atlas image conversion failed",
+            );
+        }
+        await new Promise((resolve) => setTimeout(resolve, delay));
+        delay = Math.min(delay * 2, 3_000);
+    }
+    throw new Error("Atlas image conversion did not finish within two minutes");
+}
+
+async function uploadToAtlas(
+    file: File,
+    metadata?: { alt?: string; title?: string; caption?: string },
+): Promise<UploadedMedia | null> {
+    const client = createAtlasClient();
+    const readiness = await client.ready();
+    if (!readiness.ok) {
+        throw new Error("Atlas is not ready to accept media");
+    }
+    client.assertCompatible(readiness);
+
+    const contentType = file.type || "application/octet-stream";
+    const kind = contentType.startsWith("image/") ? "image" : "document";
+    const formats = await client.formats();
+    const acceptedTypes = kind === "image"
+        ? formats.images.media_types
+        : formats.documents.media_types;
+
+    // Keep WordPress as the fallback for types this Atlas instance does not
+    // accept. Do not silently fall back when Atlas itself is unavailable.
+    if (!acceptedTypes.includes(contentType)) return null;
+
+    const asset = kind === "image"
+        ? await uploadAtlasImage(client, file, contentType)
+        : await client.upload("document", file, {
+            filename: file.name,
+            contentType,
+        });
+
+    const largestRendition = [...asset.renditions].sort(
+        (a, b) => b.max_width - a.max_width,
+    )[0];
+    const url = kind === "image" && largestRendition
+        ? client.mediaUrl({
+            id: asset.id,
+            width: largestRendition.max_width,
+            generation: asset.generation,
+        })
+        : client.originalUrl(asset.id);
+
+    return {
+        wpId: null,
+        atlasId: asset.id,
+        url,
+        filename: file.name,
+        mimeType: asset.original.content_type || contentType,
+        type: detectType(contentType),
+        width: asset.original.width,
+        height: asset.original.height,
+        alt: metadata?.alt ?? "",
+        title: metadata?.title ?? asset.original.filename ?? file.name,
+        caption: metadata?.caption ?? "",
+    };
 }
 
 interface WPMediaResponse {
@@ -99,6 +205,7 @@ export async function uploadToWP(
 
     return {
         wpId: json.id,
+        atlasId: null,
         url: json.source_url ?? "",
         filename: file.name,
         mimeType,
@@ -107,6 +214,7 @@ export async function uploadToWP(
         height: json.media_details?.height ?? null,
         alt,
         title: metadata?.title ?? json.title?.raw ?? file.name,
+        caption: metadata?.caption ?? "",
     };
 }
 
@@ -115,14 +223,19 @@ export async function uploadMedia(
     uploadedBy: string,
     metadata?: { alt?: string; title?: string; caption?: string },
 ) {
-    const uploaded = await uploadToWP(file, metadata);
+    const uploaded = mediaProvider() === "atlas"
+        ? await uploadToAtlas(file, metadata) ??
+            await uploadToWP(file, metadata)
+        : await uploadToWP(file, metadata);
     const [row] = await db
         .insert(schema.media)
         .values({
             wpId: uploaded.wpId,
+            atlasId: uploaded.atlasId,
             filename: uploaded.filename,
             url: uploaded.url,
             alt: uploaded.alt,
+            caption: uploaded.caption,
             mimeType: uploaded.mimeType,
             type: uploaded.type,
             width: uploaded.width,
@@ -167,6 +280,15 @@ export async function deleteMedia(
         eq(schema.media.id, id),
     );
     if (!row) return { ok: false, status: 404, message: "Fișierul nu există" };
+
+    if (row.atlasId) {
+        return {
+            ok: false,
+            status: 409,
+            message:
+                "Ștergerea activelor Atlas din CMS nu este disponibilă încă; activul nu a fost modificat.",
+        };
+    }
 
     if (row.wpId != null) {
         const wp = await deleteMediaFromWP(row.wpId);
