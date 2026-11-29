@@ -224,8 +224,26 @@ These are the allowed dependencies between the larger work items:
 2. **Container deployment** — in progress: reproducible image, Compose contract, and health probes are in place; VPS rehearsal remains.
 3. **Atlas client and media transition** — in progress: the shared client is
    wired for server-side media uploads and stable Atlas IDs are recorded. An
-   opt-in Compose profile is prepared; staging deployment, backup/restore,
-   public media routing, and production-derived asset verification remain.
+   opt-in Compose profile is prepared.
+
+   Verified locally on 2026-11-29 against Atlas `0.1.0-alpha.4` (API 1) with the
+   shared client `0.1.1`, using a sandbox copy of the content database:
+
+   - a production-derived asset (WordPress media ID 4251,
+     `Paula-Bodlev-scaled-1.jpg`, 2560×1703) uploaded through
+     `/api/admin/media` with `MEDIA_PROVIDER=atlas`, producing Atlas asset
+     `ih7wq4zu4kmx529qty` recorded in `media.atlas_id` beside `wp_id` — the
+     explicit WordPress → Atlas mapping;
+   - renditions at 320/640/960/1280 px in avif, jpeg, jxl, and webp, plus a
+     ready-made srcset, served publicly from the media route;
+   - Atlas-backed deletion refused with a conflict rather than removing the
+     asset;
+   - an unreachable Atlas reported a server error instead of silently falling
+     back to WordPress;
+   - the WordPress original kept serving throughout.
+
+   Still open: staging deployment, the public `/media/` reverse-proxy route,
+   backup/restore on the staging host, and the asset import/reference migration.
    Keep WordPress as the default provider and preserve existing WP media.
    Asset import/reference migration is a later slice.
 4. **CMS foundation** — schema, auth, publishing, and shared editor patterns.
