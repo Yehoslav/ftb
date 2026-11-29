@@ -71,11 +71,16 @@ failing row aborts the run.
 - `EditorJsEditor.svelte` opens a block document and shows a warning instead of
   converting anything if the content does not parse.
 
-## Re-importing from WordPress
+## Importing HTML
 
-`src/scripts/migrate-wp.ts` writes the HTML WordPress returns. Run
-`deno task content:to-blocks` after any re-import; otherwise those rows open as
-empty documents in the editor.
+The old WordPress importer has been removed. If a future import writes HTML into
+`content`, convert it before editing:
+
+```sh
+deno task content:to-blocks --db <database> --apply
+```
+
+Otherwise those rows open as empty documents in the editor.
 
 ## Reference copy
 

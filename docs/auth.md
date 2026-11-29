@@ -90,8 +90,7 @@ scaled out.
 - `AUTH_SECRET` — signs session cookies. Required; no fallback to WordPress.
   (`REVALIDATE_TOKEN` is still accepted as a legacy fallback.)
 - `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` — the account store.
-- `WP_*` — no longer used for login; they remain only for the legacy media
-  upload path.
+- `ATLAS_API_URL`, `ATLAS_MEDIA_URL`, `ATLAS_API_TOKEN` — media storage.
 
 ## Migration notes
 

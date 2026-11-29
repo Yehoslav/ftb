@@ -160,20 +160,18 @@ generate same-origin `/media/...` URLs.
 
 Before enabling Atlas uploads, confirm the Atlas health check is healthy, the
 media route returns public assets, and a backup/restore rehearsal covers both
-the database and files on `atlas-data`. The service profile does not change the
-default media provider; staging must explicitly set `MEDIA_PROVIDER=atlas`.
+the database and files on `atlas-data`.
 
-`MEDIA_PROVIDER=atlas` sends accepted image/document formats to Atlas.
-Unsupported formats use WordPress as a compatibility fallback; a connection,
-readiness, or compatibility failure from Atlas is reported rather than silently
-switching storage providers. Existing WordPress media remains unchanged.
-Atlas-backed deletion through FTB's media library is disabled until the CMS has
-a corresponding trash/restore flow.
+Atlas is the only media provider. Accepted image/document formats are stored in
+Atlas; unsupported formats fail with a clear error instead of falling back to
+another provider. A connection, readiness, or compatibility failure is reported
+rather than silently switching storage. Atlas-backed deletion through the media
+library is disabled until the CMS has a trash/restore flow.
 
-The Atlas migration copies WordPress media into Atlas and records an explicit
-WP media ID → Atlas asset ID mapping. WordPress originals and delivery remain
-available as fallback throughout the migration and reliability period. Do not
-purge WordPress assets during import or reference cutover.
+Existing WordPress media was copied into Atlas and never moved or deleted. The
+`media` registry keeps the WP media ID → Atlas asset ID mapping. WordPress
+originals and delivery remain available as a safety net during the reliability
+period; do not purge them as part of cutover.
 
 Cloudflare in front of the admin area is planned separately; see
 `docs/cloudflare.md` for the ordered steps and the origin-lockdown prerequisite.

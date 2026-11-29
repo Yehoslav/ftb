@@ -1,5 +1,5 @@
 import { db, schema } from "./db";
-import { matchAtlasRegex, matchMediaRegex } from "./mediaMatch";
+import { matchAtlasRegex } from "./mediaMatch";
 
 export type UsageKind = "post" | "page" | "event";
 
@@ -23,19 +23,14 @@ const FIELD_LABELS: Record<string, string> = {
 /**
  * Finds every article / page / event whose content references the media item.
  *
- * Atlas assets are matched by asset ID, so any rendition width or generation
- * counts. Legacy WordPress rows fall back to the filename matcher, which also
- * catches the named size variants (`-300x200`, `-scaled`, …).
+ * Assets are matched by Atlas asset ID, so any rendition width or generation
+ * counts.
  */
 export async function findMediaUsage(
-    media: { atlasId: string | null; url: string | null },
+    media: { atlasId: string | null },
 ): Promise<MediaUsageRef[]> {
-    const re = media.atlasId
-        ? matchAtlasRegex(media.atlasId)
-        : media.url
-        ? matchMediaRegex(media.url)
-        : null;
-    if (!re) return [];
+    if (!media.atlasId) return [];
+    const re = matchAtlasRegex(media.atlasId);
     const byId = new Map<string, MediaUsageRef>();
 
     const push = (

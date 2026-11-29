@@ -9,7 +9,7 @@ import {
 import { getEventsForProject } from "$lib/server/queries/events";
 import { getPostsForProject } from "$lib/server/queries/posts";
 import { getGuidesForProject } from "$lib/server/queries/pages";
-import type { WPPost } from "$lib/types/wp";
+import type { PostView } from "$lib/types/content";
 
 export const load: PageServerLoad = async ({ params }) => {
     const hub = await getPublishedHubBySlug(params.slug);
@@ -21,7 +21,7 @@ export const load: PageServerLoad = async ({ params }) => {
             getCurrentEdition(hub.slug),
             getEventsForProject(hub.slug),
             getPublishedSubprojects(hub.slug),
-            getPostsForProject(hub.slug).catch(() => [] as WPPost[]),
+            getPostsForProject(hub.slug).catch(() => [] as PostView[]),
             getGuidesForProject(hub.slug).catch(() => []),
         ]);
 

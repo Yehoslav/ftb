@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
-	import type { WPPost } from '$lib/types/wp';
+	import type { PostView } from '$lib/types/content';
 	import { stripHtml } from '$lib/utils/html';
 	import PageIntro from '$lib/components/PageIntro.svelte';
 
@@ -11,7 +11,7 @@
 	};
 
 	// svelte-ignore state_referenced_locally — intentional one-time init from server data
-	let allPosts = $state<WPPost[]>($state.snapshot(data.posts));
+	let allPosts = $state<PostView[]>($state.snapshot(data.posts));
 	// svelte-ignore state_referenced_locally — intentional one-time init from server data
 	let pageInfo = $state($state.snapshot(data.pageInfo));
 	let loading = $state(false);

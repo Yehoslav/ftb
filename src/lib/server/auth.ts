@@ -1,7 +1,7 @@
 /**
  * Local CMS authentication.
  *
- * Accounts, passwords and sessions are owned by this app; WordPress is no
+ * Accounts, passwords and sessions are owned by this app; no external CMS is
  * longer consulted. The first admin ("owner") is created either through
  * `/setup` (only while no login-capable admin exists) or with
  * `deno task user:create-owner`, which is the recommended path on a public
@@ -203,7 +203,7 @@ export type OwnerResult =
  * Creates the first admin. Without `force`, the write is guarded in SQL by the
  * absence of a login-capable admin, so two concurrent bootstrap requests can
  * only produce one owner. An existing passwordless account with the same
- * username (a WordPress-era row) is claimed rather than duplicated.
+ * username (a legacy account row) is claimed rather than duplicated.
  */
 export async function createOwner(input: OwnerInput): Promise<OwnerResult> {
     const displayName = input.displayName.trim() || input.username.trim();

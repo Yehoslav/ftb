@@ -158,7 +158,7 @@
 			color: var(--color-text-muted);
 			text-align: center;
 		}
-		:global(.prose .wp-block-gallery) {
+		:global(.prose .gallery) {
 			display: grid;
 			grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
 			gap: 0.5rem;
@@ -166,14 +166,13 @@
 			margin-inline: 0;
 			padding: 0;
 		}
-		:global(.prose .wp-block-gallery .wp-block-image) {
+		:global(.prose .gallery figure) {
 			margin: 0;
 			overflow: hidden;
 			border-radius: 0.75rem;
 			background: var(--color-bg-alt);
 		}
-		:global(.prose .wp-block-gallery.is-cropped .wp-block-image) { aspect-ratio: 4 / 3; }
-		:global(.prose .wp-block-gallery .wp-block-image img) {
+		:global(.prose .gallery figure img) {
 			display: block;
 			width: 100%;
 			height: 100%;
@@ -182,45 +181,13 @@
 			border-radius: 0;
 			transition: filter 0.3s ease;
 		}
-		:global(.prose .wp-block-gallery .wp-block-image:hover img) { filter: brightness(0.92); }
+		:global(.prose .gallery figure:hover img) { filter: brightness(0.92); }
 		:global(.prose iframe) {
 			width: 100%;
 			aspect-ratio: 16 / 9;
 			border: 0;
 			border-radius: 0.75rem;
 			margin-block: 1.5rem;
-		}
-		:global(.prose .wp-block-buttons) {
-			display: flex;
-			flex-wrap: wrap;
-			gap: 0.75rem;
-			margin-top: 1.5rem;
-		}
-		:global(.prose .wp-block-button) { margin: 0; }
-		:global(.prose .wp-block-button__link) {
-			display: inline-flex;
-			align-items: center;
-			gap: 0.5rem;
-			background: var(--color-blue);
-			color: #fff;
-			text-decoration: none;
-			padding: 0.75rem 1.5rem;
-			border-radius: 9999px;
-			font-weight: 500;
-			transition: background-color 0.2s ease;
-		}
-		:global(.prose .wp-block-button__link:hover) {
-			background: var(--color-oxford);
-			color: #fff;
-		}
-		:global(.prose .is-style-outline .wp-block-button__link) {
-			background: transparent;
-			color: var(--color-blue);
-			box-shadow: inset 0 0 0 2px var(--color-blue);
-		}
-		:global(.prose .is-style-outline .wp-block-button__link:hover) {
-			background: var(--color-blue);
-			color: #fff;
 		}
 		:global(.prose code) {
 			font-size: 0.875em;

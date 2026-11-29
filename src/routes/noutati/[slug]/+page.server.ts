@@ -3,7 +3,7 @@ import { error } from "@sveltejs/kit";
 import {
     getPostBySlug,
     getRecentPosts,
-    toWPPost,
+    toPostView,
 } from "$lib/server/queries/posts";
 import { getAuthorForPost } from "$lib/server/queries/people";
 import { getPublishedEvents } from "$lib/server/queries/events";
@@ -57,7 +57,7 @@ export const load: PageServerLoad = async ({ params, url, parent }) => {
     let previewPost = null;
     if (previewToken) {
         const stashed = user ? readPreview(previewToken) : null;
-        if (stashed) previewPost = toWPPost(previewRow(stashed));
+        if (stashed) previewPost = toPostView(previewRow(stashed));
     }
 
     const [savedPost, featuredPost, latest, toateEvenimentele] = await Promise
@@ -96,7 +96,9 @@ export const load: PageServerLoad = async ({ params, url, parent }) => {
     if (user) {
         if (previewPost) {
             const from = Number(url.searchParams.get("from"));
-            if (Number.isInteger(from) && from > 0) editUrl = `/admin/postari/${from}`;
+            if (Number.isInteger(from) && from > 0) {
+                editUrl = `/admin/postari/${from}`;
+            }
         } else if (post.dbId) {
             editUrl = `/admin/postari/${post.dbId}`;
         }

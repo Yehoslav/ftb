@@ -1,4 +1,4 @@
-/** WordPress excerpts arrive wrapped in HTML — strip tags and normalize common entities to plain text. */
+/** Excerpts may contain HTML and entities — strip tags and normalize to plain text. */
 export function stripHtml(html: string): string {
 	return html
 		.replace(/<[^>]*>/g, ' ')

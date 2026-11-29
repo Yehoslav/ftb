@@ -136,7 +136,7 @@
 
     async function remove(item: MediaItem) {
         if (item.atlasId != null) return;
-        const mesaj = `Ștergi definitiv "${item.filename}"?\n\nFișierul va fi eliminat și de pe WordPress.`;
+        const mesaj = `Ștergi definitiv "${item.filename}"?\n\nFișierul va fi eliminat din registrul local.`;
         if (!confirm(mesaj)) return;
         deletingId = item.id;
         error = "";

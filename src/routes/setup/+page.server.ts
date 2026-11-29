@@ -15,7 +15,7 @@ export const load: PageServerLoad = async () => {
         error(404, "Instalarea este deja finalizată.");
     }
 
-    // Prefill the username of a WordPress-era account that has no password yet,
+    // Prefill the username of a legacy account that has no password yet,
     // so the owner claims that row instead of creating a duplicate.
     const candidates = await db
         .select({ username: schema.users.username })

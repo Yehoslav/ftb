@@ -46,6 +46,10 @@ export const POST: RequestHandler = async ({ cookies, request }) => {
         return json(row, { status: 201 });
     } catch (err) {
         console.error("media upload error:", err);
-        error(500, err instanceof Error ? err.message : "Eroare la upload");
+        const status = err && typeof err === "object" && "status" in err &&
+                typeof err.status === "number"
+            ? err.status
+            : 500;
+        error(status, err instanceof Error ? err.message : "Eroare la upload");
     }
 };

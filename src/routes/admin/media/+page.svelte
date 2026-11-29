@@ -10,7 +10,7 @@
 	<header>
 		<h1 class="text-2xl font-bold text-oxford">Bibliotecă media</h1>
 		<p class="mt-1 text-sm text-text-muted">
-			Fișierele sunt găzduite pe WordPress (ftbromania.ro) și pot fi folosite în articole și pagini.
+			Fișierele sunt găzduite în Atlas și pot fi folosite în articole și pagini.
 		</p>
 	</header>
 

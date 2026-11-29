@@ -21,14 +21,13 @@ link cannot be imported and needs its content fixed instead.
 
 ## 2. Import
 
-Start Atlas and the app with Atlas as the provider, using a local copy of the
-content database:
+Start Atlas and the app against a local copy of the content database:
 
 ```sh
 docker compose --profile atlas up -d atlas
 
 TURSO_DATABASE_URL=file:.local-db/<copy>.db TURSO_AUTH_TOKEN= \
-MEDIA_PROVIDER=atlas ATLAS_API_URL=http://127.0.0.1:3001 \
+ATLAS_API_URL=http://127.0.0.1:3001 \
 ATLAS_MEDIA_URL=http://127.0.0.1:3001 ATLAS_API_TOKEN=<token> \
 deno task dev
 ```

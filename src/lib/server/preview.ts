@@ -1,8 +1,8 @@
 /**
- * In-memory stash for unsaved-content previews (WordPress-style "preview"
- * flow): the admin UI POSTs the current form state, gets back a one-time-use
- * token, and the public article route renders the stashed content when the
- * requester has a valid admin session. Entries expire quickly.
+ * In-memory stash for unsaved-content previews: the admin UI POSTs the current
+ * form state, gets back a one-time-use token, and the public article route
+ * renders the stashed content when the requester has a valid admin session.
+ * Entries expire quickly.
  */
 
 interface PreviewEntry {

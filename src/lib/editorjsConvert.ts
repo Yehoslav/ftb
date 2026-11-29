@@ -1,9 +1,9 @@
 /**
  * Rendering for content stored as an Editor.js block document.
  *
- * Every `content` column holds block JSON: the WordPress-era HTML was
- * converted once with `deno task content:to-blocks`, and the editor no longer
- * converts on open. The HTML branch in `contentToRenderHtml` only guards a row
+ * Every `content` column holds block JSON: the legacy HTML was converted once
+ * with `deno task content:to-blocks`, and the editor no longer converts on
+ * open. The HTML branch in `contentToRenderHtml` only guards a row
  * that was never converted, so it still renders instead of disappearing; it is
  * not a supported storage format.
  */

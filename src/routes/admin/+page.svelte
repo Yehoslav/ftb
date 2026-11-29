@@ -13,7 +13,7 @@
 
 	const sections = $derived([
 		{ href: '/admin/postari', label: 'Noutăți', total: data.counts.posts, note: `${data.counts.postsDrafts} schițe` },
-		{ href: '/admin/media', label: 'Bibliotecă media', total: data.counts.media, note: 'fișiere pe WordPress' },
+		{ href: '/admin/media', label: 'Bibliotecă media', total: data.counts.media, note: 'fișiere în Atlas' },
 		{ href: '/admin/ghiduri', label: 'Ghiduri', total: data.counts.pages, note: 'pagini' },
 		{ href: '/admin/proiecte', label: 'Proiecte', total: data.counts.projects, note: 'hub + ediții' },
 		{ href: '/admin/evenimente', label: 'Evenimente', total: data.counts.events, note: 'calendar' },

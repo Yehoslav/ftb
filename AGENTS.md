@@ -2,7 +2,7 @@
 
 ## Project identity
 
-**FTB România** (Federația Tinerilor Basarabeni) is a non-profit NGO website built with SvelteKit. Public content is served from the local database/admin CMS. WordPress remains only as a legacy media provider and one-time migration source; it is being retired incrementally. See `docs/boundaries-and-migration.md`.
+**FTB România** (Federația Tinerilor Basarabeni) is a non-profit NGO website built with SvelteKit. Public content is served from the local database/admin CMS, admin auth is local, and media lives in Atlas. WordPress has been retired from the runtime; migration tooling under `scripts/` is kept for the eventual database rebuild. See `docs/boundaries-and-migration.md`.
 
 Production: https://ftbromania.ro
 Staging (headless WP backend): https://ftbromania.ro/incubator
@@ -20,9 +20,9 @@ Staging (headless WP backend): https://ftbromania.ro/incubator
 | Build | Vite 7 |
 | Adapter | `@deno/svelte-adapter` |
 | VCS | Jujutsu (jj) for the developer — repo is a colocated `jj` working copy (`.jj` + `.git`), so `git` works too and shows `(no branch)` on the working copy; git branches mirror jj bookmarks. The designer (Valeria) uses plain `git` via feature branches. See "Collaboration & Git workflow" below. |
-| Backend | First-party CMS in this app (Turso DB + `/admin`); WordPress is legacy media/migration only |
+| Backend | First-party CMS in this app (Turso DB + `/admin`); no external CMS runtime |
 | Data layer | Turso/SQLite DB is the source of truth for public content; Google Sheets API supplies homepage stats (Info tab) only |
-| Media | WordPress media library today; Atlas will own bytes/renditions while the app owns editorial metadata and references |
+| Media | Atlas owns bytes/renditions and public URLs; the app owns editorial metadata and stable asset references |
 | Contact form | Native frontend stub; message-delivery backend pending |
 
 ## Commands
@@ -89,9 +89,9 @@ git rules below — keep using jj. If you are the **design agent**
   libraries in app code. `Deno.*` APIs belong in scripts, task configuration,
   adapter/deployment files, and isolated runtime modules—not in components,
   routes, types, or ordinary data queries.
-- **Do not add new runtime WordPress dependencies.** New public content must come
-  from local DB queries/admin CMS. WordPress auth, media, and GraphQL migration
-  code are legacy adapters to be replaced, not patterns to extend.
+- **No external CMS runtime dependencies.** New public content must come from
+  local DB queries/admin CMS, and media goes through Atlas. There is no
+  WordPress runtime integration to extend.
 - **Ownership boundary:** the app owns editorial content, metadata, relationships,
   and media references; Atlas owns media bytes and renditions. Keep Atlas tokens
   server-side and reference assets by stable ID, not only by generated URL.
@@ -120,12 +120,12 @@ src/
 │   │   ├── password.ts     # PBKDF2 hashing for local accounts
 │   │   ├── session.ts      # Signed session cookie
 │   │   ├── users.ts        # Admin account management
-│   │   ├── media.ts        # Legacy WP media adapter + local media registry
+│   │   ├── media.ts        # Atlas media adapter + local media registry
 │   │   ├── schema.ts       # Drizzle schema (the CMS source of truth)
 │   │   └── queries/        # DB queries (posts, pages, projects, events, members/team)
 │   └── types/
 │       ├── seo.ts
-│       └── wp.ts
+│       └── content.ts
 ├── routes/
 │   ├── +layout.svelte     # Root layout (Header, Footer, SEO)
 │   ├── layout.css          # Global styles + Tailwind theme
@@ -200,8 +200,8 @@ Always use these semantic color names (`text-oxford`, `bg-cerry`, `border-bg-alt
 - Data passed to page components via `data` prop typed with `PageProps`.
 - Public content comes from DB queries in `src/lib/server/queries/` (posts, pages, projects, events, members, team, people, links).
 - `posts.content` and `pages.content` hold Editor.js block JSON. Block JSON is the only supported format: there is no HTML storage and no on-open conversion. Convert legacy HTML with `deno task content:to-blocks` (see `docs/content-blocks.md`).
-- `WPPost`/`WPPage` in `src/lib/types/wp.ts` are legacy view shapes produced from DB rows; do not add new WordPress runtime reads.
-- WordPress REST/GraphQL usage is limited to legacy media (`src/lib/server/media.ts`) and the one-time import script (`src/scripts/migrate-wp.ts`).
+- `PostView`/`PageView` in `src/lib/types/content.ts` are the view shapes produced from DB rows.
+- No runtime calls leave the app for content, auth or media except Atlas (media) and Google Sheets (homepage stats).
 - Google Sheets API calls in `src/lib/server/googleSheets.ts` (read-only via `GOOGLE_SHEETS_API_KEY`; doar tab-ul `Info` pentru statisticile de pe homepage — echipa/membri au fost retrase din Sheets după importul unic).
 - Static/hardcoded data in `src/lib/data/` is fallback only (team/members); project and event modules hold types and helpers. Do not add new `wp-content/uploads` URLs.
 
@@ -223,7 +223,7 @@ Always use these semantic color names (`text-oxford`, `bg-cerry`, `border-bg-alt
 
 ### 🔴 Security
 - [x] **Auth on `/api/revalidate`** — Bearer token via `REVALIDATE_TOKEN` env var
-- [x] **Local admin auth** — accounts, PBKDF2 passwords, signed sessions and first-run owner creation (`docs/auth.md`); WordPress app passwords are no longer used to sign in
+- [x] **Local admin auth** — accounts, PBKDF2 passwords, signed sessions and first-run owner creation (`docs/auth.md`); no external auth provider
 - [x] **`rel="noopener noreferrer"`** — added to Footer + member org external links
 
 ### 🟠 Performance
@@ -257,7 +257,7 @@ Always use these semantic color names (`text-oxford`, `bg-cerry`, `border-bg-alt
   1. **Turso/SQLite DB via `src/lib/server/queries/`** for public content (the first-party CMS source of truth)
   2. **Google Sheets API** for homepage `Info` stats only (with caching + fallback)
   3. **Hardcoded TypeScript** only as temporary fallback
-- WordPress GraphQL is used only by the one-time import script; there is no runtime WP content client/cache.
+- No external content client or cache exists: public content comes from the DB and media from Atlas.
 - Never commit API keys or secrets. See `docs/boundaries-and-migration.md` before crossing an auth, media, content, or runtime boundary.
 
 ## Project System Plan (two-tier: hub + editions)

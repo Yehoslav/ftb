@@ -4,9 +4,9 @@ import { type Page, pages } from "../schema";
 import { resurseCategorii } from "$lib/data/resurse";
 import { getContentSlugsForFamily } from "./links";
 import { getPublishedProjectFamilySlugs } from "./projects";
-import type { WPPage } from "$lib/types/wp";
+import type { PageView } from "$lib/types/content";
 
-export function toWPPage(row: Page): WPPage {
+export function toPageView(row: Page): PageView {
     return {
         title: row.title,
         slug: row.slug,
@@ -18,12 +18,12 @@ export function toWPPage(row: Page): WPPage {
     };
 }
 
-export async function getPageBySlug(slug: string): Promise<WPPage | null> {
+export async function getPageBySlug(slug: string): Promise<PageView | null> {
     const [row] = await db
         .select()
         .from(pages)
         .where(and(eq(pages.status, "published"), eq(pages.slug, slug)));
-    return row ? toWPPage(row) : null;
+    return row ? toPageView(row) : null;
 }
 
 export interface GuideMeta {
@@ -100,7 +100,9 @@ export async function getGuideGroups(): Promise<GuideGroup[]> {
     return groups;
 }
 
-export async function getGuidesForProject(hubSlug: string): Promise<GuideMeta[]> {
+export async function getGuidesForProject(
+    hubSlug: string,
+): Promise<GuideMeta[]> {
     const familySlugs = await getPublishedProjectFamilySlugs(hubSlug);
     const slugs = await getContentSlugsForFamily(familySlugs, "page");
     if (slugs.length === 0) return [];

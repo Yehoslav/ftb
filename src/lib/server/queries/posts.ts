@@ -1,11 +1,11 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { db } from "../db";
 import { type Post, posts } from "../schema";
-import type { WPPost } from "$lib/types/wp";
+import type { PostView } from "$lib/types/content";
 import { getContentSlugsForFamily } from "./links";
 import { getPublishedProjectFamilySlugs } from "./projects";
 
-export function toWPPost(row: Post): WPPost {
+export function toPostView(row: Post): PostView {
     const mediaDetails =
         row.featuredImageWidth != null && row.featuredImageHeight != null
             ? { width: row.featuredImageWidth, height: row.featuredImageHeight }
@@ -32,7 +32,7 @@ export function toWPPost(row: Post): WPPost {
 }
 
 export interface PostsPage {
-    nodes: WPPost[];
+    nodes: PostView[];
     pageInfo: { hasNextPage: boolean; endCursor: string | null };
 }
 
@@ -68,7 +68,7 @@ export async function getPublishedPosts(
     const pageRows = rows.slice(0, limit);
 
     return {
-        nodes: pageRows.map(toWPPost),
+        nodes: pageRows.map(toPostView),
         pageInfo: {
             hasNextPage,
             endCursor: hasNextPage ? encodeCursor(offset + limit) : null,
@@ -76,32 +76,32 @@ export async function getPublishedPosts(
     };
 }
 
-export async function getRecentPosts(limit: number): Promise<WPPost[]> {
+export async function getRecentPosts(limit: number): Promise<PostView[]> {
     const rows = await db
         .select()
         .from(posts)
         .where(eq(posts.status, "published"))
         .orderBy(desc(posts.date))
         .limit(limit);
-    return rows.map(toWPPost);
+    return rows.map(toPostView);
 }
 
-export async function getPostBySlug(slug: string): Promise<WPPost | null> {
+export async function getPostBySlug(slug: string): Promise<PostView | null> {
     const [row] = await db
         .select()
         .from(posts)
         .where(and(eq(posts.status, "published"), eq(posts.slug, slug)));
-    return row ? toWPPost(row) : null;
+    return row ? toPostView(row) : null;
 }
 
-export async function getPostsBySlugs(slugs: string[]): Promise<WPPost[]> {
+export async function getPostsBySlugs(slugs: string[]): Promise<PostView[]> {
     if (slugs.length === 0) return [];
     const rows = await db
         .select()
         .from(posts)
         .where(and(eq(posts.status, "published"), inArray(posts.slug, slugs)));
-    const bySlug = new Map(rows.map((r) => [r.slug, toWPPost(r)]));
-    return slugs.map((s) => bySlug.get(s)).filter((p): p is WPPost =>
+    const bySlug = new Map(rows.map((r) => [r.slug, toPostView(r)]));
+    return slugs.map((s) => bySlug.get(s)).filter((p): p is PostView =>
         p !== undefined
     );
 }
@@ -121,7 +121,7 @@ export async function getPublishedPostSlugs(
     }));
 }
 
-export async function getPostsForProject(hubSlug: string): Promise<WPPost[]> {
+export async function getPostsForProject(hubSlug: string): Promise<PostView[]> {
     const familySlugs = await getPublishedProjectFamilySlugs(hubSlug);
     const slugs = await getContentSlugsForFamily(familySlugs, "post");
     if (slugs.length === 0) return [];
@@ -130,5 +130,5 @@ export async function getPostsForProject(hubSlug: string): Promise<WPPost[]> {
         .from(posts)
         .where(and(eq(posts.status, "published"), inArray(posts.slug, slugs)))
         .orderBy(desc(posts.date));
-    return rows.map(toWPPost);
+    return rows.map(toPostView);
 }

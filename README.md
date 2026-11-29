@@ -2,8 +2,8 @@
 
 SvelteKit frontend and first-party CMS for the Federația Tinerilor Basarabeni.
 Public content is served from the Turso database through
-`src/lib/server/queries/`; WordPress remains only as a legacy auth/media
-provider and a one-time migration source.
+`src/lib/server/queries/`; admin auth is local and media is stored in Atlas.
+WordPress has been retired from the runtime.
 
 ## Requirements
 

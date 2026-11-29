@@ -85,7 +85,7 @@
 	$effect(() => {
 		if (!proseEl) return;
 		images = Array.from(proseEl.querySelectorAll('img')).map((el) => {
-			if (el.closest('.wp-block-gallery, .gallery')) {
+			if (el.closest('.gallery')) {
 				// Gallery images get keyboard-accessible zoom (Enter/Space)
 				el.setAttribute('tabindex', '0');
 				el.setAttribute('role', 'button');
