@@ -2,20 +2,31 @@
   description = "FTB România website dev environment";
 
   inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-25.11";
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
   };
 
-  outputs = { self, nixpkgs }: let
+  outputs = {
+    self,
+    nixpkgs,
+  }: let
     system = "x86_64-linux";
     pkgs = import nixpkgs {
-        inherit system;
+      inherit system;
     };
   in {
+    devShells.${system}.default = pkgs.mkShell {
+      buildInputs = with pkgs; [
+        alejandra
+        deno
+        nodejs
+        svelte-language-server
+      ];
 
-      devShells.${system} = {
-          default = import ./shell.nix {inherit pkgs;};
-      };
+      shellHook = ''
+        export PATH="$PWD/node_modules/.bin/:$PATH"
+      '';
+    };
 
-      formatter.${system} = pkgs.alejandra;
+    formatter.${system} = pkgs.alejandra;
   };
 }

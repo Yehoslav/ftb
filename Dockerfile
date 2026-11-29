@@ -1,4 +1,7 @@
-FROM denoland/deno:2.9.8 AS build
+# Deno is pinned in .dvmrc, which CI and `deno task check:versions` read.
+ARG DENO_VERSION=2.9.8
+
+FROM denoland/deno:${DENO_VERSION} AS build
 
 WORKDIR /app
 
@@ -10,7 +13,7 @@ ARG PUBLIC_DEMO=0
 ENV PUBLIC_DEMO=${PUBLIC_DEMO}
 RUN deno task build
 
-FROM denoland/deno:2.9.8
+FROM denoland/deno:${DENO_VERSION}
 
 WORKDIR /app
 

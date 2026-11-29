@@ -3,13 +3,17 @@
 	"private": true,
 	"version": "0.0.1",
 	"type": "module",
+	"engines": {
+		"node": ">=24"
+	},
 	"scripts": {
-		"dev": "vite dev",
-		"build": "vite build",
-		"preview": "vite preview",
-		"prepare": "svelte-kit sync || echo ''",
-		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
-		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch"
+		"dev": "deno task dev",
+		"build": "deno task build",
+		"preview": "deno task preview",
+		"prepare": "deno task prepare",
+		"check": "deno task check",
+		"check:watch": "deno task check:watch",
+		"check:versions": "deno task check:versions"
 	},
 	"dependencies": {
 		"@editorjs/code": "^2.9.4",

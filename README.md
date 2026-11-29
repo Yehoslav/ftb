@@ -1,42 +1,43 @@
-# sv
+# FTB România
 
-Everything you need to build a Svelte project, powered by [`sv`](https://github.com/sveltejs/cli).
+SvelteKit frontend and first-party CMS for the Federația Tinerilor Basarabeni.
+Public content is served from the Turso database through
+`src/lib/server/queries/`; WordPress remains only as a legacy auth/media
+provider and a one-time migration source.
 
-## Creating a project
+## Requirements
 
-If you're seeing this, you've probably already done this step. Congrats!
+- [Nix](https://nixos.org) with flakes enabled. `nix develop` provides Deno,
+  Node, the Svelte language server, and `alejandra`.
+- The Deno version is pinned in [`.dvmrc`](.dvmrc) and used by CI and the
+  container build. `deno task check:versions` verifies they agree.
 
-```sh
-# create a new project
-npx sv create my-app
-```
-
-To recreate this project with the same configuration:
-
-```sh
-# recreate this project
-deno run npm:sv create --template minimal --types ts --add prettier tailwindcss="plugins:none" sveltekit-adapter="adapter:node" --install deno ftb-wp-headless
-```
-
-## Developing
-
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
+## Setup
 
 ```sh
-npm run dev
-
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
+nix develop
+cp .env.example .env      # fill in credentials
+deno task db:migrate      # local SQLite via TURSO_DATABASE_URL="file:local.db"
+deno task dev
 ```
 
-## Building
+## Commands
 
-To create a production version of your app:
+| Command | What it does |
+| --- | --- |
+| `deno task dev` | Development server, with `.env` loaded |
+| `deno task build` | Production build |
+| `deno task preview` | Preview the production build |
+| `deno task check` | `svelte-check` type checking |
+| `deno task check:versions` | Toolchain version consistency |
+| `deno task db:*` | Migrations, seeds, and one-time imports |
 
-```sh
-npm run build
-```
+`package.json` scripts delegate to the same tasks, so `npm run dev` behaves
+identically; `deno task` is the documented entry point.
 
-You can preview the production build with `npm run preview`.
+## Deployment
 
-> To deploy your app, you may need to install an [adapter](https://svelte.dev/docs/kit/adapters) for your target environment.
+See [docs/deployment.md](docs/deployment.md) for the container baseline and
+[docs/boundaries-and-migration.md](docs/boundaries-and-migration.md) for the
+runtime, media, and CMS boundaries. Contributor conventions are in
+[AGENTS.md](AGENTS.md).

@@ -34,6 +34,30 @@ content database, otherwise it returns a generic `503` without exposing
 database details. The Compose healthcheck uses liveness; Deployd can use
 `/api/health` as its release gate.
 
+## Toolchain versions
+
+`.dvmrc` is the single source of truth for the Deno version:
+
+- CI installs it with `denoland/setup-deno`'s `deno-version-file: .dvmrc`.
+- The Dockerfile defaults `ARG DENO_VERSION` to the same value, and CI passes
+  `DENO_VERSION` as a build argument, so the image is built with the exact
+  version CI type-checked.
+- `nix develop` provides Deno from the locked `nixpkgs` input.
+
+`deno task check:versions` fails when those disagree, including when the Deno
+running the task is not the pinned one — which is how a `nixpkgs` bump that
+moves Deno shows up. Run it after changing `.dvmrc`, the Dockerfile, or
+`flake.lock`. Bump `.dvmrc` and the Dockerfile together, then run
+`nix flake update` and confirm `nix develop` reports the same version.
+
+Node is not used to build or serve the app; Deno resolves npm packages itself.
+The dev shell keeps Node (and `package.json` declares `engines.node`) only for
+`node_modules/.bin` scripts run by hand.
+
+CI installs the upstream Deno binary and the dev shell uses the nixpkgs build of
+the same version. They are separate artifacts, so `check:versions` is what keeps
+them aligned; run `nix flake check` too when `flake.nix` changes.
+
 ## VPS layout and secrets
 
 Keep the checkout/Compose project directory stable, for example

@@ -30,6 +30,8 @@ Staging (headless WP backend): https://ftbromania.ro/incubator
 - `deno task dev` — start dev server
 - `deno task build` — production build
 - `deno task check` — run `svelte-check` for type-checking (uses `tsconfig.json` — do not change)
+- `deno task check:versions` — assert `.dvmrc`, the Dockerfile, and CI agree on the Deno version
+- `nix flake check` — evaluate the dev shell and formatter after changing `flake.nix`
 - `deno task preview` — preview production build
 
 ## Collaboration & Git workflow
