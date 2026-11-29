@@ -174,3 +174,6 @@ The Atlas migration copies WordPress media into Atlas and records an explicit
 WP media ID → Atlas asset ID mapping. WordPress originals and delivery remain
 available as fallback throughout the migration and reliability period. Do not
 purge WordPress assets during import or reference cutover.
+
+Cloudflare in front of the admin area is planned separately; see
+`docs/cloudflare.md` for the ordered steps and the origin-lockdown prerequisite.
