@@ -88,8 +88,10 @@ deno task media:rewrite --db .local-db/<copy>.db --table events --apply
 Swaps stored WordPress URLs for the Atlas asset of the same file, mapping each
 WordPress size variant to the nearest rendition width. Covers the structured
 columns: post cover and its `srcset`, project cover and gallery, event cover and
-gallery, guide image, and team/people photos. It reports unmapped URLs instead
-of guessing, and refuses to run against anything but a local file.
+gallery, guide image, team/people photos, and the image URLs inside the
+Editor.js block documents in `posts.content` and `pages.content`. It reports
+unmapped URLs instead of guessing, and refuses to run against anything but a
+local file.
 
 The media base comes from the registry rows unless `--media-base` is given. Use
 `--media-base ""` for same-origin `/media/...` delivery, which is what a
@@ -100,8 +102,10 @@ team/people.
 
 ## Not covered yet
 
-- Inline images inside `posts.content` (19 rows) and `pages.content` (4 rows).
-  Their `srcset` attributes carry width descriptors, so they need a
-  srcset-aware pass rather than URL substitution.
-- The hardcoded WordPress URLs in `src/lib/data/` and the homepage, which are
+- The two SVG logos in `platforme-digitale` (`be-live.svg`, `streamyard.svg`).
+  Atlas rejects `image/svg+xml`, so the rewrite can't map them; they should
+  point at `static/legacy-media/` until Atlas gains SVG support.
+- The 21 hardcoded WordPress URLs in `src/lib/data/` and the homepage, which are
   code changes rather than database rows.
+- External media (`igi.mai.gov.ro` PDFs, Google-hosted images) is intentionally
+  left alone; it is not ours to migrate.

@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount } from "svelte";
-    import { htmlToBlocks, parseBlocks, type EditorjsData } from "$lib/editorjsConvert";
+    import { parseBlocks, type EditorjsData } from "$lib/editorjsConvert";
     import type { ToolConstructable } from "@editorjs/editorjs";
     import type { TunesMenuConfigItem } from "@editorjs/editorjs/types/tools";
     import GalleryTool from "./EditorJsGallery";
@@ -316,12 +316,15 @@ function liveIsEmpty(live: { blocks?: Array<{ data?: { text?: unknown } }> }): b
                     }
                 };
 
-                const initial = parseBlocks(html) ?? htmlToBlocks(html ?? "");
-                console.info(
-                    `[EditorJs] html ${html?.length ?? 0} chars → ${initial.blocks.length} blocks`,
-                );
-                if ((html ?? "") && initial.blocks.length === 0) {
-                    console.warn("[EditorJs] non-empty html produced zero blocks", html?.slice(0, 200));
+                const parsed = parseBlocks(html);
+                const initial: EditorjsData = parsed ?? { blocks: [] };
+                if (!parsed && (html ?? "").trim().length > 0) {
+                    // Content is stored as a block document; anything else is a
+                    // data problem, not something to convert on the fly.
+                    console.warn(
+                        "[EditorJs] content is not an Editor.js document; opening empty",
+                        html?.slice(0, 120),
+                    );
                 }
                 let mountedFallback = false;
 
@@ -450,7 +453,8 @@ function liveIsEmpty(live: { blocks?: Array<{ data?: { text?: unknown } }> }): b
                 const api = editor as EditorJsApi;
                 const live = (await api.save()) as { blocks?: Array<{ data?: { text?: unknown } }> };
                 if (liveIsEmpty(live)) {
-                    const data = parseBlocks(current) ?? htmlToBlocks(current);
+                    const data = parseBlocks(current);
+                    if (!data) return;
                     if (data.blocks.length > 0) {
                         await api.blocks.render(data);
                         try {

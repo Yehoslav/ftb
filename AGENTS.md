@@ -193,6 +193,7 @@ Always use these semantic color names (`text-oxford`, `bg-cerry`, `border-bg-alt
 - Server load functions in `+page.server.ts` / `+layout.server.ts`.
 - Data passed to page components via `data` prop typed with `PageProps`.
 - Public content comes from DB queries in `src/lib/server/queries/` (posts, pages, projects, events, members, team, people, links).
+- `posts.content` and `pages.content` hold Editor.js block JSON. Block JSON is the only supported format: there is no HTML storage and no on-open conversion. Convert legacy HTML with `deno task content:to-blocks` (see `docs/content-blocks.md`).
 - `WPPost`/`WPPage` in `src/lib/types/wp.ts` are legacy view shapes produced from DB rows; do not add new WordPress runtime reads.
 - WordPress REST/GraphQL usage is limited to legacy auth (`src/lib/server/auth.ts`), legacy media (`src/lib/server/media.ts`), and the one-time import script (`src/scripts/migrate-wp.ts`).
 - Google Sheets API calls in `src/lib/server/googleSheets.ts` (read-only via `GOOGLE_SHEETS_API_KEY`; doar tab-ul `Info` pentru statisticile de pe homepage — echipa/membri au fost retrase din Sheets după importul unic).

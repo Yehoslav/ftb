@@ -32,6 +32,7 @@
 		"media:inventory": "deno run -A scripts/media-inventory.ts",
 		"media:import": "deno run -A scripts/import-media.ts",
 		"media:rewrite": "deno run -A scripts/rewrite-media-references.ts",
+		"content:to-blocks": "deno run -A scripts/convert-content-to-blocks.ts",
 		"db:seed": "deno run -A --env-file src/scripts/seed.ts",
 		"db:seed:wp": "deno run -A --env-file src/scripts/migrate-wp.ts",
 		"db:seed:data": "deno run -A --env-file src/scripts/migrate-data.ts",

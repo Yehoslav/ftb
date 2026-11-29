@@ -1,3 +1,11 @@
+// One-time WordPress import (legacy). Writes the HTML WordPress returns into
+// posts.content and pages.content, which the editor expects to be Editor.js
+// block JSON. After running this, convert the imported rows:
+//
+//   deno task content:to-blocks --db <database> --apply
+//
+// See docs/content-blocks.md.
+
 import { db, schema } from "../lib/server/db.ts";
 import {
     type NewPage,

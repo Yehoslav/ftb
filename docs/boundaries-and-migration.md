@@ -118,6 +118,17 @@ Rules:
 
 Status: build/import-time only. Not part of public rendering.
 
+The importer writes HTML as WordPress returns it, so a re-import must be
+followed by `deno task content:to-blocks` before those rows can be edited. See
+`docs/content-blocks.md`.
+
+### 1a. Content storage format
+
+`posts.content` and `pages.content` hold Editor.js block JSON. The WordPress-era
+HTML was converted once with `deno task content:to-blocks`; the editor opens
+block documents only and no longer converts markup on open. Treat block JSON as
+the only supported format: new content, imports, and scripts must write blocks.
+
 ### 2. Admin authentication
 
 - `src/lib/server/auth.ts`
@@ -156,10 +167,13 @@ Replacement: treat this as legacy normalization. Move toward explicit asset-ID r
 ### 5. Legacy WordPress formatting
 
 - `src/lib/components/Article.svelte` styles `.wp-block-*` markup.
-- `src/lib/editorjsConvert.ts` understands WordPress gallery markup.
+- `src/lib/editorjsConvert.ts` renders block JSON to HTML; it no longer converts
+  WordPress markup into blocks.
 - `src/lib/utils/html.ts` normalizes WP excerpts.
 
-Replacement: keep until legacy HTML is converted. New authored content should use the CMS editor and non-WordPress markup.
+Replacement: keep the remaining CSS/excerpt normalization until the last
+WordPress-flavoured markup is gone. The on-open HTML → blocks conversion was
+removed with the one-time content conversion.
 
 ### 6. Legacy hardcoded media URLs
 

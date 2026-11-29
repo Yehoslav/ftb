@@ -38,12 +38,13 @@ interface Manifest {
 interface Target {
     table: string;
     column: string;
-    kind: "url" | "json-array" | "srcset";
+    kind: "url" | "json-array" | "srcset" | "content-json";
     width: number;
 }
 
-// Columns that hold one image URL, a JSON array of image URLs, or a srcset that
-// must be rebuilt from the mapped asset.
+// Columns that hold one image URL, a JSON array of image URLs, a srcset that
+// must be rebuilt from the mapped asset, or an Editor.js document whose blocks
+// carry image URLs.
 const TARGETS: Target[] = [
     { table: "posts", column: "featured_image_url", kind: "url", width: 1280 },
     {
@@ -52,7 +53,9 @@ const TARGETS: Target[] = [
         kind: "srcset",
         width: 1280,
     },
+    { table: "posts", column: "content", kind: "content-json", width: 1280 },
     { table: "pages", column: "image", kind: "url", width: 1280 },
+    { table: "pages", column: "content", kind: "content-json", width: 1280 },
     { table: "projects", column: "imagine", kind: "url", width: 1280 },
     { table: "projects", column: "galerie", kind: "json-array", width: 1280 },
     { table: "events", column: "image", kind: "url", width: 1280 },
@@ -63,11 +66,9 @@ const TARGETS: Target[] = [
 
 // Content columns still holding WordPress URLs after the rewrite; reported so
 // the gap is visible rather than silently ignored.
-const DEFERRED: { table: string; column: string }[] = [
-    { table: "posts", column: "content" },
-    { table: "pages", column: "content" },
-];
+const DEFERRED: { table: string; column: string }[] = [];
 
+const UPLOADS_FRAGMENT = "/wp-content/uploads/";
 const URL_PATTERN =
     /(?:https?:)?\/\/[^\s"'<>()]*?\/wp-content\/uploads\/[^\s"'<>(),]+/g;
 const SIZE_VARIANT_PATTERN = /-(\d+)x(\d+)(\.[A-Za-z0-9]+)$/;
@@ -257,7 +258,82 @@ interface Stats {
     unmapped: string[];
 }
 
+function rewriteHtmlString(
+    value: string,
+    target: Target,
+    stats: Stats,
+): string {
+    // Rebuild srcset attributes from the mapped asset first: keeping the
+    // WordPress width descriptors after substituting URLs would make the
+    // browser pick a rendition of the wrong width.
+    let result = value.replace(/srcset="([^"]*)"/g, (match, inner: string) => {
+        const first = inner.match(URL_PATTERN)?.[0];
+        if (!first) return match;
+        const atlasId = atlasByUrl.get(groupingKey(first));
+        if (!atlasId) {
+            stats.unmapped.push(first);
+            return match;
+        }
+        stats.urlsReplaced++;
+        return `srcset="${atlasSrcset(atlasId)}"`;
+    });
+
+    for (const raw of new Set(result.match(URL_PATTERN) ?? [])) {
+        const atlasId = atlasByUrl.get(groupingKey(raw));
+        if (!atlasId) {
+            stats.unmapped.push(raw);
+            continue;
+        }
+        const replacement = atlasUrl(
+            atlasId,
+            renditionWidthFor(variantWidth(raw), target.width),
+        );
+        result = result.split(raw).join(replacement);
+        stats.urlsReplaced++;
+    }
+    return result;
+}
+
+function rewriteEditorDocument(
+    value: string,
+    target: Target,
+    stats: Stats,
+): string {
+    let document: unknown;
+    try {
+        document = JSON.parse(value);
+    } catch {
+        // Not an Editor.js document; treat it as HTML so nothing is skipped.
+        return rewriteHtmlString(value, target, stats);
+    }
+
+    let changed = false;
+    const walk = (node: unknown): unknown => {
+        if (typeof node === "string") {
+            if (!node.includes(UPLOADS_FRAGMENT)) return node;
+            const next = rewriteHtmlString(node, target, stats);
+            if (next !== node) changed = true;
+            return next;
+        }
+        if (Array.isArray(node)) return node.map(walk);
+        if (node && typeof node === "object") {
+            const out: Record<string, unknown> = {};
+            for (const [key, item] of Object.entries(node)) {
+                out[key] = walk(item);
+            }
+            return out;
+        }
+        return node;
+    };
+
+    const next = walk(document);
+    return changed ? JSON.stringify(next) : value;
+}
+
 function rewriteValue(value: string, target: Target, stats: Stats): string {
+    if (target.kind === "content-json") {
+        return rewriteEditorDocument(value, target, stats);
+    }
     if (target.kind === "json-array") {
         let parsed: unknown;
         try {
@@ -384,16 +460,20 @@ for (const target of tables) {
     }
 }
 
-console.log("\nDeferred (inline HTML needs a srcset-aware pass):");
-for (const item of DEFERRED) {
-    if (options.table && options.table !== item.table) continue;
-    const rows = await runSqlite(
-        options.db,
-        `SELECT count(*) AS n FROM "${item.table}" WHERE "${item.column}" LIKE '%wp-content/uploads%';`,
-    );
-    console.log(
-        `  ${item.table}.${item.column}: ${Number(rows[0]?.n ?? 0)} row(s)`,
-    );
+const deferred = DEFERRED.filter((item) =>
+    !options.table || options.table === item.table
+);
+if (deferred.length > 0) {
+    console.log("\nDeferred (inline HTML needs a srcset-aware pass):");
+    for (const item of deferred) {
+        const rows = await runSqlite(
+            options.db,
+            `SELECT count(*) AS n FROM "${item.table}" WHERE "${item.column}" LIKE '%wp-content/uploads%';`,
+        );
+        console.log(
+            `  ${item.table}.${item.column}: ${Number(rows[0]?.n ?? 0)} row(s)`,
+        );
+    }
 }
 
 console.log(
