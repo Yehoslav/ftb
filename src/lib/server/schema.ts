@@ -306,6 +306,8 @@ export const users = sqliteTable("users", {
     username: text("username").notNull().unique(),
     displayName: text("display_name").notNull().default(""),
     email: text("email"),
+    passwordHash: text("password_hash"),
+    tokenVersion: integer("token_version").notNull().default(0),
     role: text("role", { enum: ["admin", "editor"] })
         .notNull()
         .default("editor"),

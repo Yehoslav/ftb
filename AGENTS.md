@@ -2,7 +2,7 @@
 
 ## Project identity
 
-**FTB România** (Federația Tinerilor Basarabeni) is a non-profit NGO website built with SvelteKit. Public content is served from the local database/admin CMS. WordPress remains only as a legacy auth/media provider and one-time migration source; it is being retired incrementally. See `docs/boundaries-and-migration.md`.
+**FTB România** (Federația Tinerilor Basarabeni) is a non-profit NGO website built with SvelteKit. Public content is served from the local database/admin CMS. WordPress remains only as a legacy media provider and one-time migration source; it is being retired incrementally. See `docs/boundaries-and-migration.md`.
 
 Production: https://ftbromania.ro
 Staging (headless WP backend): https://ftbromania.ro/incubator
@@ -20,7 +20,7 @@ Staging (headless WP backend): https://ftbromania.ro/incubator
 | Build | Vite 7 |
 | Adapter | `@deno/svelte-adapter` |
 | VCS | Jujutsu (jj) for the developer — repo is a colocated `jj` working copy (`.jj` + `.git`), so `git` works too and shows `(no branch)` on the working copy; git branches mirror jj bookmarks. The designer (Valeria) uses plain `git` via feature branches. See "Collaboration & Git workflow" below. |
-| Backend | First-party CMS in this app (Turso DB + `/admin`); WordPress is legacy auth/media/migration only |
+| Backend | First-party CMS in this app (Turso DB + `/admin`); WordPress is legacy media/migration only |
 | Data layer | Turso/SQLite DB is the source of truth for public content; Google Sheets API supplies homepage stats (Info tab) only |
 | Media | WordPress media library today; Atlas will own bytes/renditions while the app owns editorial metadata and references |
 | Contact form | Native frontend stub; message-delivery backend pending |
@@ -30,6 +30,8 @@ Staging (headless WP backend): https://ftbromania.ro/incubator
 - `deno task dev` — start dev server
 - `deno task build` — production build
 - `deno task check` — run `svelte-check` for type-checking (uses `tsconfig.json` — do not change)
+- `deno task test` — run the unit tests (password hashing, session tokens)
+- `deno task user:create-owner` — create the first admin account (see `docs/auth.md`)
 - `deno task check:versions` — assert `.dvmrc`, the Dockerfile, and CI agree on the Deno version
 - `nix flake check` — evaluate the dev shell and formatter after changing `flake.nix`
 - `deno task preview` — preview production build
@@ -113,7 +115,10 @@ src/
 │   │   └── proiecte.ts
 │   ├── server/
 │   │   ├── googleSheets.ts # Google Sheets API client (doar tab-ul "Info" — statistici homepage, cu cache)
-│   │   ├── auth.ts         # Local sessions; WP credential validation is a legacy adapter
+│   │   ├── auth.ts         # Local accounts, login and session checks
+│   │   ├── password.ts     # PBKDF2 hashing for local accounts
+│   │   ├── session.ts      # Signed session cookie
+│   │   ├── users.ts        # Admin account management
 │   │   ├── media.ts        # Legacy WP media adapter + local media registry
 │   │   ├── schema.ts       # Drizzle schema (the CMS source of truth)
 │   │   └── queries/        # DB queries (posts, pages, projects, events, members/team)
@@ -195,7 +200,7 @@ Always use these semantic color names (`text-oxford`, `bg-cerry`, `border-bg-alt
 - Public content comes from DB queries in `src/lib/server/queries/` (posts, pages, projects, events, members, team, people, links).
 - `posts.content` and `pages.content` hold Editor.js block JSON. Block JSON is the only supported format: there is no HTML storage and no on-open conversion. Convert legacy HTML with `deno task content:to-blocks` (see `docs/content-blocks.md`).
 - `WPPost`/`WPPage` in `src/lib/types/wp.ts` are legacy view shapes produced from DB rows; do not add new WordPress runtime reads.
-- WordPress REST/GraphQL usage is limited to legacy auth (`src/lib/server/auth.ts`), legacy media (`src/lib/server/media.ts`), and the one-time import script (`src/scripts/migrate-wp.ts`).
+- WordPress REST/GraphQL usage is limited to legacy media (`src/lib/server/media.ts`) and the one-time import script (`src/scripts/migrate-wp.ts`).
 - Google Sheets API calls in `src/lib/server/googleSheets.ts` (read-only via `GOOGLE_SHEETS_API_KEY`; doar tab-ul `Info` pentru statisticile de pe homepage — echipa/membri au fost retrase din Sheets după importul unic).
 - Static/hardcoded data in `src/lib/data/` (fallback only). Do not add new `wp-content/uploads` URLs.
 
@@ -217,6 +222,7 @@ Always use these semantic color names (`text-oxford`, `bg-cerry`, `border-bg-alt
 
 ### 🔴 Security
 - [x] **Auth on `/api/revalidate`** — Bearer token via `REVALIDATE_TOKEN` env var
+- [x] **Local admin auth** — accounts, PBKDF2 passwords, signed sessions and first-run owner creation (`docs/auth.md`); WordPress app passwords are no longer used to sign in
 - [x] **`rel="noopener noreferrer"`** — added to Footer + member org external links
 
 ### 🟠 Performance

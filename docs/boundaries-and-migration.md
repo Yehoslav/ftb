@@ -131,13 +131,18 @@ the only supported format: new content, imports, and scripts must write blocks.
 
 ### 2. Admin authentication
 
-- `src/lib/server/auth.ts`
-- Uses `WP_URL`, `WP_USER`, and `WP_APP_PASSWORD`.
-- Calls `/wp-json/wp/v2/users/me?context=edit`.
-- Stores/mirrors users in the `users` table with `wpUserId`.
-- Issues a local HMAC session cookie.
+Local, no WordPress call.
 
-Replacement: local CMS users and credentials. Keep the adapter isolated until then.
+- `src/lib/server/auth.ts` — login, sessions, owner bootstrap.
+- `src/lib/server/password.ts` — PBKDF2 password hashing.
+- `src/lib/server/session.ts` — signed cookie.
+- `src/lib/server/users.ts` — admin account management.
+
+Accounts live in `users` (`password_hash`, `token_version`). The first admin is
+created with `deno task user:create-owner` or, while no admin can log in, at
+`/setup`. See `docs/auth.md`.
+
+`wp_user_id` remains on existing rows as provenance but is no longer read.
 
 ### 3. Media library
 
@@ -198,7 +203,7 @@ These contain direct `wp-content/uploads` URLs. Do not add new ones. Migrate the
 Runtime/import variables still referencing WordPress:
 
 - `WP_GRAPHQL_ENDPOINT` — one-time migration script only.
-- `WP_URL`, `WP_USER`, `WP_APP_PASSWORD` — auth and media adapters.
+- `WP_URL`, `WP_USER`, `WP_APP_PASSWORD` — legacy media upload adapter only.
 - `AUTH_SECRET` / `REVALIDATE_TOKEN` — local signed sessions and revalidation.
 - `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` — local database.
 - `GOOGLE_SHEETS_API_KEY`, `GOOGLE_SHEETS_ID` — homepage stats/imports only.

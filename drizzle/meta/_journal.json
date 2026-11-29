@@ -50,6 +50,13 @@
       "when": 1795963808793,
       "tag": "0006_complex_kulan_gath",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1795981821920,
+      "tag": "0007_local_auth",
+      "breakpoints": true
     }
   ]
 }

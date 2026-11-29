@@ -5,23 +5,23 @@
 	let { data, children }: LayoutProps = $props();
 
 	const navItems = [
-		{ href: '/admin', label: 'Panou principal', exact: true },
-		{ href: '/admin/postari', label: 'Noutăți', exact: false },
-		{ href: '/admin/ghiduri', label: 'Ghiduri', exact: false },
-		{ href: '/admin/proiecte', label: 'Proiecte', exact: false },
-		{ href: '/admin/evenimente', label: 'Evenimente', exact: false },
-		{ href: '/admin/echipa', label: 'Echipă', exact: false },
-		{ href: '/admin/membri', label: 'Organizații membre', exact: false },
-		{ href: '/admin/media', label: 'Bibliotecă media', exact: false }
+		{ href: '/admin', label: 'Panou principal', exact: true, adminOnly: false },
+		{ href: '/admin/postari', label: 'Noutăți', exact: false, adminOnly: false },
+		{ href: '/admin/ghiduri', label: 'Ghiduri', exact: false, adminOnly: false },
+		{ href: '/admin/proiecte', label: 'Proiecte', exact: false, adminOnly: false },
+		{ href: '/admin/evenimente', label: 'Evenimente', exact: false, adminOnly: false },
+		{ href: '/admin/echipa', label: 'Echipă', exact: false, adminOnly: false },
+		{ href: '/admin/membri', label: 'Organizații membre', exact: false, adminOnly: false },
+		{ href: '/admin/media', label: 'Bibliotecă media', exact: false, adminOnly: false },
+		{ href: '/admin/utilizatori', label: 'Utilizatori', exact: false, adminOnly: true }
 	];
+
+	const visibleNavItems = $derived(
+		navItems.filter((item) => !item.adminOnly || data.user?.role === 'admin')
+	);
 
 	const isActive = (href: string, exact: boolean) =>
 		exact ? page.url.pathname === href : page.url.pathname.startsWith(href);
-
-	async function logout() {
-		await fetch('/api/admin/auth/logout', { method: 'POST' });
-		window.location.href = '/admin/login';
-	}
 </script>
 
 {#if data.user}
@@ -44,7 +44,7 @@
 
 			<nav class="flex-1 px-3 py-4">
 				<ul class="space-y-1" role="list">
-					{#each navItems as item}
+					{#each visibleNavItems as item (item.href)}
 						<li>
 							<a
 								href={item.href}
@@ -70,13 +70,20 @@
 				<p class="text-xs text-text-muted">
 					{data.user.role === 'admin' ? 'Administrator' : 'Editor'}
 				</p>
-				<button
-					type="button"
-					class="mt-3 w-full rounded-lg border border-bg-alt px-3 py-1.5 text-xs font-medium text-text transition-colors hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue"
-					onclick={logout}
+				<form method="POST" action="/logout" class="mt-3">
+					<button
+						type="submit"
+						class="w-full rounded-lg border border-bg-alt px-3 py-1.5 text-xs font-medium text-text transition-colors hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue"
+					>
+						Deconectare
+					</button>
+				</form>
+				<a
+					href="/admin/parola"
+					class="mt-2 block text-center text-xs text-text-muted no-underline hover:text-oxford focus-visible:ring-2 focus-visible:ring-blue"
 				>
-					Deconectare
-				</button>
+					Schimbă parola
+				</a>
 				<a
 					href="/"
 					class="mt-2 block text-center text-xs text-text-muted no-underline hover:text-oxford focus-visible:ring-2 focus-visible:ring-blue"
