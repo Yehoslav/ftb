@@ -17,8 +17,8 @@ export const DELETE: RequestHandler = async ({ cookies, params, url }) => {
 
     // Report references before deleting: media used in articles/pages/events
     // would silently break those pages if the file were removed.
-    if (!force && item.url) {
-        const usage = await findMediaUsage(item.url);
+    if (!force) {
+        const usage = await findMediaUsage(item);
         if (usage.length > 0) {
             return json(
                 {

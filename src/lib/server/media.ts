@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { AtlasClient, isUploadAccepted } from "@atlas-media/client";
 import { db, schema } from "./db";
 import type { NewMediaItem } from "./schema";
@@ -258,7 +258,12 @@ export async function uploadMedia(
 export async function importMediaFromUrl(
     sourceUrl: string,
     uploadedBy: string,
-    metadata?: { alt?: string; title?: string; filename?: string; wpId?: number },
+    metadata?: {
+        alt?: string;
+        title?: string;
+        filename?: string;
+        wpId?: number;
+    },
 ) {
     if (mediaProvider() !== "atlas") {
         throw new Error(
@@ -311,6 +316,31 @@ export async function importMediaFromUrl(
     );
     if (existing) {
         return { row: existing, reused: true };
+    }
+
+    // A WordPress-era row for the same file may already exist without an asset.
+    // Fill it in rather than leaving a duplicate entry in the media library.
+    const [existingByName] = await db.select().from(schema.media).where(
+        and(
+            eq(schema.media.filename, filename),
+            isNull(schema.media.atlasId),
+        ),
+    );
+    if (existingByName) {
+        const [updated] = await db.update(schema.media).set({
+            wpId: metadata?.wpId ?? existingByName.wpId,
+            atlasId: uploaded.atlasId,
+            filename: uploaded.filename,
+            url: uploaded.url,
+            alt: uploaded.alt,
+            caption: uploaded.caption,
+            mimeType: uploaded.mimeType,
+            type: uploaded.type,
+            width: uploaded.width,
+            height: uploaded.height,
+            uploadedBy,
+        }).where(eq(schema.media.id, existingByName.id)).returning();
+        return { row: updated, reused: false };
     }
 
     const [row] = await db.insert(schema.media).values({

@@ -61,6 +61,8 @@ carries the error; the command exits non-zero when anything failed.
 - Repeat imports are cheap. Atlas identifies an asset by its bytes and returns
   the existing asset, and the registry refuses to insert a second row for the
   same Atlas ID.
+- A WordPress-era registry row for the same filename is filled in rather than
+  duplicated, so the media library keeps one entry per file.
 - Imported rows carry the Atlas ID and, when it could be resolved, the WordPress
   ID. WordPress originals are never deleted or modified.
 
@@ -93,6 +95,13 @@ Editor.js block documents in `posts.content` and `pages.content`. It reports
 unmapped URLs instead of guessing, and refuses to run against anything but a
 local file.
 
+Two exceptions are built in:
+
+- The two SVGs Atlas cannot accept are mapped to `/legacy-media/be-live.svg` and
+  `/legacy-media/streamyard.svg`, so the page keeps working without WordPress.
+- URLs on other hosts (`igi.mai.gov.ro`, Google-hosted images) are skipped
+  instead of being reported as unmapped.
+
 The media base comes from the registry rows unless `--media-base` is given. Use
 `--media-base ""` for same-origin `/media/...` delivery, which is what a
 deployed instance uses with `ATLAS_MEDIA_URL=""`.
@@ -102,10 +111,8 @@ team/people.
 
 ## Not covered yet
 
-- The two SVG logos in `platforme-digitale` (`be-live.svg`, `streamyard.svg`).
-  Atlas rejects `image/svg+xml`, so the rewrite can't map them; they should
-  point at `static/legacy-media/` until Atlas gains SVG support.
-- The 21 hardcoded WordPress URLs in `src/lib/data/` and the homepage, which are
-  code changes rather than database rows.
+- Atlas SVG support: the rewrite maps the two known SVGs to `/legacy-media/`,
+  and the guide now references the local files. Moving them into Atlas still
+  needs a `SourceFormat::Svg` (see the AGENTS TODO).
 - External media (`igi.mai.gov.ro` PDFs, Google-hosted images) is intentionally
   left alone; it is not ours to migrate.

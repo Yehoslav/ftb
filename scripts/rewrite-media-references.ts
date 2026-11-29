@@ -71,6 +71,35 @@ const DEFERRED: { table: string; column: string }[] = [];
 const UPLOADS_FRAGMENT = "/wp-content/uploads/";
 const URL_PATTERN =
     /(?:https?:)?\/\/[^\s"'<>()]*?\/wp-content\/uploads\/[^\s"'<>(),]+/g;
+
+/**
+ * Files Atlas does not accept yet (image/svg+xml). They are served from the
+ * repo so the page keeps working without WordPress; move them to Atlas once it
+ * gains SVG support.
+ */
+const LEGACY_MEDIA: Record<string, string> = {
+    "logo.da9d8e65.svg": "/legacy-media/be-live.svg",
+    "f739273059f1900ec6794924439f4257.svg": "/legacy-media/streamyard.svg",
+};
+
+const OUR_HOSTS = new Set(["ftbromania.ro", "www.ftbromania.ro"]);
+
+function legacyReplacement(url: string): string | null {
+    const clean = url.split("?")[0].split("#")[0];
+    const base = clean.slice(clean.lastIndexOf("/") + 1);
+    return LEGACY_MEDIA[base] ?? null;
+}
+
+/** External media (another site's uploads) is not ours to rewrite. */
+function isOurMedia(url: string): boolean {
+    if (url.startsWith("/")) return true;
+    try {
+        const host = new URL(url, "https://placeholder.invalid").hostname;
+        return OUR_HOSTS.has(host);
+    } catch {
+        return false;
+    }
+}
 const SIZE_VARIANT_PATTERN = /-(\d+)x(\d+)(\.[A-Za-z0-9]+)$/;
 
 function usage(message?: string): never {
@@ -255,6 +284,7 @@ function atlasSrcset(atlasId: string): string {
 interface Stats {
     rowsTouched: number;
     urlsReplaced: number;
+    legacy: number;
     unmapped: string[];
 }
 
@@ -269,6 +299,7 @@ function rewriteHtmlString(
     let result = value.replace(/srcset="([^"]*)"/g, (match, inner: string) => {
         const first = inner.match(URL_PATTERN)?.[0];
         if (!first) return match;
+        if (!isOurMedia(first)) return match;
         const atlasId = atlasByUrl.get(groupingKey(first));
         if (!atlasId) {
             stats.unmapped.push(first);
@@ -279,6 +310,14 @@ function rewriteHtmlString(
     });
 
     for (const raw of new Set(result.match(URL_PATTERN) ?? [])) {
+        const legacy = legacyReplacement(raw);
+        if (legacy) {
+            result = result.split(raw).join(legacy);
+            stats.urlsReplaced++;
+            stats.legacy++;
+            continue;
+        }
+        if (!isOurMedia(raw)) continue;
         const atlasId = atlasByUrl.get(groupingKey(raw));
         if (!atlasId) {
             stats.unmapped.push(raw);
@@ -345,6 +384,14 @@ function rewriteValue(value: string, target: Target, stats: Stats): string {
             let changed = false;
             const next = parsed.map((item) => {
                 if (typeof item !== "string") return item;
+                const legacy = legacyReplacement(item);
+                if (legacy) {
+                    changed = true;
+                    stats.urlsReplaced++;
+                    stats.legacy++;
+                    return legacy;
+                }
+                if (!isOurMedia(item)) return item;
                 const atlasId = atlasByUrl.get(groupingKey(item));
                 if (!atlasId) {
                     stats.unmapped.push(item);
@@ -363,7 +410,7 @@ function rewriteValue(value: string, target: Target, stats: Stats): string {
 
     if (target.kind === "srcset") {
         const first = value.match(URL_PATTERN)?.[0];
-        if (!first) return value;
+        if (!first || !isOurMedia(first)) return value;
         const atlasId = atlasByUrl.get(groupingKey(first));
         if (!atlasId) {
             stats.unmapped.push(first);
@@ -375,6 +422,14 @@ function rewriteValue(value: string, target: Target, stats: Stats): string {
 
     let result = value;
     for (const raw of new Set(value.match(URL_PATTERN) ?? [])) {
+        const legacy = legacyReplacement(raw);
+        if (legacy) {
+            result = result.split(raw).join(legacy);
+            stats.urlsReplaced++;
+            stats.legacy++;
+            continue;
+        }
+        if (!isOurMedia(raw)) continue;
         const atlasId = atlasByUrl.get(groupingKey(raw));
         if (!atlasId) {
             stats.unmapped.push(raw);
@@ -421,7 +476,12 @@ for (const target of tables) {
         `SELECT rowid AS id, "${target.column}" AS value FROM "${target.table}" WHERE "${target.column}" LIKE '%wp-content/uploads%';`,
     );
 
-    const stats: Stats = { rowsTouched: 0, urlsReplaced: 0, unmapped: [] };
+    const stats: Stats = {
+        rowsTouched: 0,
+        urlsReplaced: 0,
+        legacy: 0,
+        unmapped: [],
+    };
     const rowUpdates: string[] = [];
 
     for (const row of rows) {
@@ -442,6 +502,7 @@ for (const target of tables) {
     console.log(
         `\n${target.table}.${target.column}: ${stats.rowsTouched} row(s), ` +
             `${stats.urlsReplaced} URL(s) replaced` +
+            (stats.legacy > 0 ? ` (${stats.legacy} legacy)` : "") +
             (unmappedUnique.length > 0
                 ? `, ${unmappedUnique.length} unmapped`
                 : ""),

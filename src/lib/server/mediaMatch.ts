@@ -30,3 +30,15 @@ export function matchMediaRegex(url: string): RegExp {
         "i",
     );
 }
+
+/**
+ * Builds a matcher for references to an Atlas asset.
+ *
+ * Atlas URLs are `/media/<id>/w<width>?g=<generation>`, with or without an
+ * origin. Matching on the asset ID alone catches every rendition width and
+ * generation, while the boundary after the ID avoids matching a longer ID that
+ * merely starts with the same characters.
+ */
+export function matchAtlasRegex(atlasId: string): RegExp {
+    return new RegExp(`/media/${escapeRegExp(atlasId)}(?:[/?#]|$)`, "i");
+}
