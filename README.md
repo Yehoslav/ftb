@@ -34,7 +34,9 @@ TURSO_DATABASE_URL=file:.local-db/test-a.db TURSO_AUTH_TOKEN= deno task dev
 
 Create another independent copy with a different name (for example `test-b`).
 Copies live under ignored `.local-db/`, are permission-restricted, and are never
-overwritten by the helper. Details and local migration commands are in
+overwritten by the helper. Each copy arrives with its migration journal
+baselined, so `deno task db:migrate` applies only what is still pending. Details
+and local migration commands are in
 [docs/local-database.md](docs/local-database.md).
 
 ## Commands

@@ -128,8 +128,22 @@ curl -fsS http://127.0.0.1:3001/readyz
 Before deploying an app image that includes the Atlas registry column, apply
 Drizzle migration `0006_complex_kulan_gath` to the **staging** Turso database.
 The app writes `atlas_id` in the media registry even when WordPress remains the
-selected provider. Back up the target database first, explicitly verify the
-staging database URL, then run:
+selected provider. Back up the target database first and explicitly verify the
+staging database URL.
+
+The staging database already contains the earlier migrations, but its
+`__drizzle_migrations` journal is empty, so `drizzle-kit migrate` would replay
+them and fail. Record the newest migration already reflected in the schema
+before migrating. Check the journal first; this insert must run once:
+
+```sh
+turso db shell <staging-db> "select count(*) from __drizzle_migrations;"
+turso db shell <staging-db> \
+  "insert into __drizzle_migrations (id, hash, created_at) values (1, '$(sha256sum drizzle/0005_messy_toad.sql | cut -d' ' -f1)', 1789039690281);"
+turso db shell <staging-db> "select count(*) from __drizzle_migrations;"
+```
+
+Then apply the pending migration:
 
 ```sh
 deno run -A --env-file=.env.staging npm:drizzle-kit migrate

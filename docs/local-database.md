@@ -20,6 +20,15 @@ The helper runs Turso's read-only `.dump` command and streams it into SQLite.
 It checks `PRAGMA integrity_check` and `PRAGMA foreign_key_check` before
 publishing the completed copy. It refuses to overwrite an existing name.
 
+The helper also baselines the copied migration journal. The remote database
+already contains schema changes that were never recorded in
+`__drizzle_migrations`, so the copied journal is empty and `drizzle-kit migrate`
+would replay every migration and fail. When the copied journal is empty, the
+helper probes each migration against the copy inside a rolled-back transaction,
+records the newest one already reflected in the schema, and reports what remains
+pending. A copy that already has journal rows, or that has no schema at all, is
+left unchanged.
+
 Copies are written to `.local-db/<name>.db`. The directory is ignored by Git
 and restricted to the current user (`0700`); each database file is restricted
 to the current user (`0600`). The copy includes CMS content and user/account
@@ -46,6 +55,14 @@ The shell environment takes precedence over `.env`, preventing the remote URL
 or token in that file from being used by these commands. Verify the selected
 path before running any migration. Do not run `deno task db:migrate` without
 these overrides when `.env` points at Turso.
+
+Because the copy arrives baselined, `deno task db:migrate` applies only the
+migrations that are still pending. Confirm the target first:
+
+```sh
+sqlite3 -readonly .local-db/migration-test.db \
+  "select count(*) from __drizzle_migrations;"
+```
 
 This isolates database changes only. Other integrations still use their
 configured credentials: for example, WordPress authentication and media
