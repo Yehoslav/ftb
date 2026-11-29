@@ -4,6 +4,7 @@
 	"small_model": "opencode/big-pickle",
 	"default_agent": "build",
 	"instructions": ["AGENTS.md"],
+	"plugins": ["@sveltejs/opencode"],
 	"agent": {
 		"ui": {
 			"description": "Svelte 5 UI development with Tailwind CSS v4, WCAG accessibility, responsive design",
