@@ -246,6 +246,90 @@ export async function uploadMedia(
     return row;
 }
 
+/**
+ * Import one asset from a public URL into the configured provider and the media
+ * registry. Used by the WordPress-to-Atlas migration.
+ *
+ * Import never writes to WordPress: it requires the Atlas provider and refuses
+ * file types Atlas does not accept instead of falling back. Repeat runs are
+ * cheap because Atlas identifies an asset by its bytes, so an existing asset is
+ * reused rather than stored twice.
+ */
+export async function importMediaFromUrl(
+    sourceUrl: string,
+    uploadedBy: string,
+    metadata?: { alt?: string; title?: string; filename?: string; wpId?: number },
+) {
+    if (mediaProvider() !== "atlas") {
+        throw new Error(
+            "Importul necesită MEDIA_PROVIDER=atlas; nu se scriu fișiere în WordPress.",
+        );
+    }
+
+    const response = await fetch(sourceUrl, {
+        redirect: "follow",
+        signal: AbortSignal.timeout(60_000),
+    });
+    if (!response.ok) {
+        throw new Error(
+            `Descărcarea a eșuat (${response.status}) pentru ${sourceUrl}`,
+        );
+    }
+
+    const mimeType = (response.headers.get("content-type") ?? "")
+        .split(";")[0].trim() || "application/octet-stream";
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (bytes.byteLength === 0) {
+        throw new Error(`Fișier gol pentru ${sourceUrl}`);
+    }
+    if (bytes.byteLength > 40 * 1024 * 1024) {
+        throw new Error(
+            `Fișier prea mare (${bytes.byteLength} bytes) pentru ${sourceUrl}`,
+        );
+    }
+
+    const fromUrl = decodeURIComponent(
+        sourceUrl.split("/").pop() ?? "media",
+    );
+    const filename = metadata?.filename ?? fromUrl;
+
+    const uploaded = await uploadToAtlas(
+        new File([bytes], filename, { type: mimeType }),
+        metadata,
+    );
+    if (!uploaded) {
+        throw new Error(
+            `Atlas nu acceptă tipul ${mimeType} (${filename}); fișierul nu a fost importat.`,
+        );
+    }
+    if (!uploaded.atlasId) {
+        throw new Error(`Atlas nu a returnat un ID pentru ${filename}`);
+    }
+
+    const [existing] = await db.select().from(schema.media).where(
+        eq(schema.media.atlasId, uploaded.atlasId),
+    );
+    if (existing) {
+        return { row: existing, reused: true };
+    }
+
+    const [row] = await db.insert(schema.media).values({
+        wpId: metadata?.wpId ?? null,
+        atlasId: uploaded.atlasId,
+        filename: uploaded.filename,
+        url: uploaded.url,
+        alt: uploaded.alt,
+        caption: uploaded.caption,
+        mimeType: uploaded.mimeType,
+        type: uploaded.type,
+        width: uploaded.width,
+        height: uploaded.height,
+        uploadedBy,
+    }).returning();
+
+    return { row, reused: false };
+}
+
 export async function deleteMediaRecord(id: number): Promise<boolean> {
     const rows = await db.delete(schema.media).where(eq(schema.media.id, id))
         .returning();

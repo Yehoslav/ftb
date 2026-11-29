@@ -272,7 +272,7 @@ Order of work:
 
 1. **Inventory** — a read-only tool that groups size variants, lists every
    referencing table and column, and flags dead links and Atlas-ineligible
-   types.
+   types. Documented in [media-import.md](media-import.md).
 2. **Import** — resumable and idempotent, writing `atlas_id` beside `wp_id` in
    `media`; WordPress originals are never deleted.
 3. **Reference rewrite** — per content type, smallest first, using Atlas asset
