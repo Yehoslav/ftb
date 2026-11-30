@@ -817,7 +817,7 @@
 					<li>
 						<span
 							class="block select-none rounded-lg border border-bg-alt bg-bg px-4 py-2 text-sm font-semibold text-text-muted"
-							title="Logo {{partner}} — de înlocuit"
+							title="Logo {partner} — de înlocuit"
 						>
 							{partner}
 						</span>
