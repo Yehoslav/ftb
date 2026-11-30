@@ -2,6 +2,7 @@
 	import type { PageProps } from './$types';
 	import type { PostView } from '$lib/types/content';
 	import { stripHtml } from '$lib/utils/html';
+	import logoLong from '$lib/assets/FTB_logo_long_default-2_1.png';
 
 	const POSTS_PER_PAGE = 12;
 
@@ -301,4 +302,69 @@
 			</button>
 		{/if}
 	</nav>
+
+	<section data-testid="newsletter" class="relative mt-14 overflow-hidden rounded-3xl border border-bg-alt bg-white px-6 py-10 md:px-10 md:py-12">
+		<div
+			class="pointer-events-none absolute inset-0 opacity-40"
+			style:background-size="28px 28px"
+			style:background-image="radial-gradient(circle, rgba(47,55,141,0.14) 1px, transparent 1px)"
+		></div>
+		<img
+			src={logoLong}
+			alt=""
+			aria-hidden="true"
+			class="pointer-events-none absolute -bottom-8 -right-8 w-64 opacity-[0.06] md:-bottom-12 md:-right-12 md:w-80"
+		/>
+
+		<div class="relative grid gap-8 lg:grid-cols-[1fr_0.9fr] lg:items-center">
+			<div>
+				<div class="flex flex-wrap items-center gap-3">
+					<img src={logoLong} alt="FTB România" class="h-8 w-auto" />
+					<span class="inline-flex items-center rounded-full border border-orange/30 bg-orange/10 px-3 py-1 text-xs font-semibold text-cerry-dark">
+						Newsletter · În pregătire
+					</span>
+				</div>
+				<h2 class="mt-5 text-3xl font-bold tracking-tight text-text md:text-4xl">
+					Rămâi aproape de activitatea noastră.
+				</h2>
+				<p class="mt-3 max-w-xl text-sm leading-relaxed text-text-muted md:text-base">
+					Un loc pentru noutăți despre ce facem, povești din comunitate și
+					lucruri la care merită să fii atent. Fără program fix — doar ce avem
+					de spus.
+				</p>
+			</div>
+
+			<form aria-describedby="newsletter-note">
+				<fieldset disabled class="opacity-90">
+					<legend class="sr-only">Înscriere la newsletter</legend>
+					<label for="newsletter-email" class="block text-sm font-medium text-text">
+						E-mail
+					</label>
+					<div class="mt-2 flex flex-col gap-3 sm:flex-row lg:flex-col xl:flex-row">
+						<input
+							id="newsletter-email"
+							name="email"
+							type="email"
+							autocomplete="email"
+							placeholder="tu@exemplu.com"
+							class="min-w-0 flex-1 rounded-lg border border-bg-alt bg-bg px-4 py-3 text-text placeholder:text-text-muted/70 disabled:cursor-not-allowed"
+						/>
+						<button
+							type="submit"
+							class="inline-flex items-center justify-center gap-2 rounded-lg bg-oxford px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-oxford-light disabled:cursor-not-allowed disabled:opacity-60"
+						>
+							Anunță-mă
+							<i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
+						</button>
+					</div>
+				</fieldset>
+				<p id="newsletter-note" class="mt-3 text-xs leading-relaxed text-text-muted">
+					Formularul este în pregătire. Până îl activăm, ne poți scrie la
+					<a href="mailto:contact@ftbromania.ro" class="text-blue no-underline hover:text-oxford">
+						contact@ftbromania.ro
+					</a>.
+				</p>
+			</form>
+		</div>
+	</section>
 </div>
