@@ -11,6 +11,11 @@ services:
       ATLAS_API_URL: http://atlas:3000
     ports:
       - "127.0.0.1:3000:8000"
+    volumes:
+      # Host directory for a local-file database (test/staging without Turso).
+      # Point TURSO_DATABASE_URL at file:/data/ftb.sqlite3 to use it; when the
+      # app uses Turso this mount stays unused. Must be writable by UID 1993.
+      - ./data:/data
     healthcheck:
       test:
         - CMD

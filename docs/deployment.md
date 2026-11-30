@@ -173,5 +173,92 @@ Existing WordPress media was copied into Atlas and never moved or deleted. The
 originals and delivery remain available as a safety net during the reliability
 period; do not purge them as part of cutover.
 
+## Backing up Atlas and the app database
+
+Atlas owns media bytes; the app database owns the `media` registry that points
+at Atlas asset IDs. A useful backup therefore pairs both halves from the same
+moment. `scripts/atlas-backup.py` (Python 3 standard library only) drives
+Atlas's first-party backup API and snapshots the local SQLite database into one
+transferable backup set:
+
+```
+backups/atlas-backup-<utc>/
+├── atlas.tar        # Atlas bundle: atlas.sqlite3 + assets/ + trash/
+├── app-db.sqlite3   # consistent VACUUM-style snapshot of the app database
+├── manifest.json    # sizes, SHA-256, timestamps for both halves
+└── SHA256SUMS       # verify with: sha256sum -c SHA256SUMS
+```
+
+The database is snapshotted **before** Atlas, so the bundle can only contain
+extra assets, never miss one the database references. On restore, Atlas is
+applied first, then the database is installed, so every `atlas_id` resolves.
+Atlas preserves asset IDs, so public `/media/...` URLs stay stable.
+
+The token and URL come from `--token`/`--url`, then `ATLAS_API_TOKEN`/
+`ATLAS_API_URL`, then the nearest `atlas.env`. The default URL is
+`http://127.0.0.1:3001`.
+
+### Dev machine → test server
+
+On the source machine, create the set (full bundle by default):
+
+```sh
+./scripts/atlas-backup.py backup
+# optional: a smaller set without renditions
+./scripts/atlas-backup.py backup --shallow
+```
+
+Atlas stores a bundle inside its own volume while it is created; the script
+deletes that stored copy after a verified download unless `--keep-remote` is
+given. Transfer the **whole set directory** with Transfer Kitty (or any
+transfer tool), then on the test server, with the app stopped so nothing holds
+the database open:
+
+```sh
+docker compose stop app
+./scripts/atlas-backup.py restore backups/atlas-backup-<utc> \
+  --db /srv/ftb/data/ftb.sqlite3
+docker compose start app
+```
+
+`restore` verifies the checksums and the SQLite integrity, uploads and
+validates the Atlas bundle without changing anything, and only applies after
+the interactive `restore` confirmation (or `--yes`). Use `--validate-only` to
+stop before the swap and keep the upload ID for a later `apply`.
+
+The Compose stack mounts `./data` at `/data` in the app container, so a test
+server that is not on Turso uses that host directory as its database. Set:
+
+```sh
+# .env on the test server
+TURSO_DATABASE_URL="file:/data/ftb.sqlite3"
+TURSO_AUTH_TOKEN=""
+```
+
+and restore to the matching host path `/srv/ftb/data/ftb.sqlite3` (Compose is
+run from `/srv/ftb`). Create `data/` once and give it to the container user:
+
+```sh
+mkdir -p /srv/ftb/data
+sudo chown 1993:1993 /srv/ftb/data
+```
+
+The app container runs as the `deno` user (UID/GID `1993`), so the database
+file must be readable and writable by that user. After a restore on the host:
+
+```sh
+sudo chown 1993:1993 /srv/ftb/data/ftb.sqlite3
+```
+
+The script refuses to overwrite a database whose `-wal` file is non-empty,
+because that usually means the app is still running; `--force` overrides it
+only when you are certain. `--skip-db` restores Atlas alone, `--db-only`
+replaces only the database, and `--atlas-only` on `backup` skips the database
+entirely. A remote `libsql://`/Turso URL is rejected: back up Turso with its own
+tooling and do not mix it with a local-file restore.
+
+Run `./scripts/atlas-backup.py status` to check readiness and stored bundles,
+and `list` / `delete <id>` to manage bundles Atlas still holds.
+
 Cloudflare in front of the admin area is planned separately; see
 `docs/cloudflare.md` for the ordered steps and the origin-lockdown prerequisite.

@@ -26,6 +26,16 @@ local.db-*
 .local-db/
 .migration/
 
+# Atlas / app backup sets (large, machine-local)
+backups/
+
+# Host-mounted app data (local-file database on the test server)
+/data/
+
+# Python bytecode from scripts/
+__pycache__/
+*.pyc
+
 # Vite
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
