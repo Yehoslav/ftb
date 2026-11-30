@@ -38,6 +38,11 @@ function previewRow(stashed: Record<string, unknown>): Post {
         category: typeof stashed.category === "string"
             ? stashed.category
             : "actualitati",
+        tags: Array.isArray(stashed.tags)
+            ? stashed.tags.filter((tag): tag is string =>
+                typeof tag === "string"
+            )
+            : [],
         authorId: null,
         authorPersonId: null,
         date,

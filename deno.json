@@ -35,6 +35,7 @@
 		"content:to-blocks": "deno run -A scripts/convert-content-to-blocks.ts",
 		"db:seed:people": "deno run -A --env-file src/scripts/backfill-people.ts",
 		"db:seed:mock-events": "deno run -A --env-file src/scripts/seed-mock-events.ts",
+		"db:seed:taxonomy": "deno run -A --env-file src/scripts/backfill-post-taxonomy.ts",
 		"db:import:sheets": "deno run -A --env-file src/scripts/import-sheets.ts",
 		"user:create-owner": "deno run -A --env-file src/scripts/create-owner.ts",
 		"test": "deno test -A tests/"

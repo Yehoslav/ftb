@@ -14,6 +14,8 @@ export function toPostView(row: Post): PostView {
         excerpt: row.excerpt,
         content: row.content,
         date: row.date.toISOString(),
+        category: row.category,
+        tags: row.tags,
         dbId: row.id,
         modified: (row.updatedAt ?? row.date).toISOString(),
         featuredImage: row.featuredImageUrl

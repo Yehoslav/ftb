@@ -32,6 +32,7 @@ Staging (headless WP backend): https://ftbromania.ro/incubator
 - `deno task check` — run `svelte-check` for type-checking (uses `tsconfig.json` — do not change)
 - `deno task test` — run the unit tests (password hashing, session tokens)
 - `deno task db:seed:mock-events` — seed future mock events into a **local file** database only (refuses remote URLs)
+- `deno task db:seed:taxonomy` — apply the editorial categories and tags to posts in a **local file** database only
 - `deno task user:create-owner` — create the first admin account (see `docs/auth.md`)
 - `deno task check:versions` — assert `.dvmrc`, the Dockerfile, and CI agree on the Deno version
 - `nix flake check` — evaluate the dev shell and formatter after changing `flake.nix`
@@ -199,6 +200,7 @@ Always use these semantic color names (`text-oxford`, `bg-cerry`, `border-bg-alt
 - Public content comes from DB queries in `src/lib/server/queries/` (posts, pages, events, members, team, people).
 - `posts.content` and `pages.content` hold Editor.js block JSON. Block JSON is the only supported format: there is no HTML storage and no on-open conversion. Convert legacy HTML with `deno task content:to-blocks` (see `docs/content-blocks.md`).
 - `PostView`/`PageView` in `src/lib/types/content.ts` are the view shapes produced from DB rows.
+- News taxonomy lives on `posts.category` and `posts.tags` (JSON array, 1–3 tags); category labels and order are in `src/lib/data/postCategories.ts`.
 - No runtime calls leave the app for content, auth or media except Atlas (media) and Google Sheets (homepage stats).
 - Google Sheets API calls in `src/lib/server/googleSheets.ts` (read-only via `GOOGLE_SHEETS_API_KEY`; doar tab-ul `Info` pentru statisticile de pe homepage — echipa/membri au fost retrase din Sheets după importul unic).
 - Static/hardcoded data in `src/lib/data/` is fallback only (team/members); the event module holds types and helpers. Do not add new `wp-content/uploads` URLs.
@@ -213,7 +215,8 @@ Always use these semantic color names (`text-oxford`, `bg-cerry`, `border-bg-alt
 - [x] **Homepage stats** — Google Sheets "Info" tab (migrat din Grist; fallback hardcoded în `googleSheets.ts`)
 - [x] **Team data** — DB (Turso), administrate în `/admin/echipa`. O persoană = un rând, cu mai multe **funcții** `functii: Array<{ functie, categorie: 'birou' \| 'extinsa' }>` (o persoană poate fi Vicepreședinte + Coordonator imagine). Import unic din Sheets face merge pe `nume` și șterge rândurile duplicate (funcții helper: `areFunctieIn`, `functiiDin`, `listaFunctii` în `src/lib/data/echipa.ts`; fallback în `drizzle` migrat cu 0001)
 - [x] **Event listing/detail** — DB-driven `/evenimente/` (timeline listing + `[slug]` detail) and article sidebar
-- [x] **Pagination** — "older articles" + "newer articles" buttons on noutati
+- [x] **News taxonomy** — low-cardinality categories plus 1–3 tags per post; backfill via `deno task db:seed:taxonomy`
+- [x] **Pagination** — "Încarcă X articole" batching on noutati, with loaded/total count
 - [ ] **Favicon** — currently the default Svelte logo; replace with FTB brand favicon
 - [ ] **Contact form backend** — native page stub implemented; connect message delivery when the backend approach is chosen
 - [ ] **Atlas SVG support** — the two decorative logos in the `platforme-digitale` guide (Be.Live, StreamYard) are served from `static/legacy-media/` because Atlas answers `415` for `image/svg+xml` on both collections. Move them to Atlas once it gains an SVG `SourceFormat`, then delete that directory

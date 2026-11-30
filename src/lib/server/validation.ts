@@ -17,6 +17,7 @@ export const postCreateSchema = z.object({
     excerpt: z.string().default(""),
     status: statusEnum.default("draft"),
     category: z.string().default("actualitati"),
+    tags: z.array(z.string().min(1).max(80)).max(3).default([]),
     authorId: z.string().nullish(),
     authorPersonId: z.number().int().nullish(),
     featuredImageUrl: z.string().url().nullish(),

@@ -26,6 +26,8 @@ export interface PostView {
     excerpt: string;
     content: string;
     date: string;
+    category: string;
+    tags: string[];
     /** Local DB row id (absent on preview posts). */
     dbId?: number;
     modified?: string | null;

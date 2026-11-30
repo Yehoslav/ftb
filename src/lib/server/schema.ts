@@ -35,6 +35,10 @@ export const posts = sqliteTable(
             .notNull()
             .default("draft"),
         category: text("category").notNull().default("actualitati"),
+        tags: text("tags", { mode: "json" })
+            .$type<string[]>()
+            .notNull()
+            .default([]),
         authorId: text("author_id"),
         authorPersonId: integer("author_person_id").references(
             (): AnySQLiteColumn => people.id,
