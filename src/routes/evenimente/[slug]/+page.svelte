@@ -5,8 +5,7 @@
 
 	let { data }: PageProps = $props();
 	const ev = $derived(data.event!);
-	const proiect = $derived(data.proiect);
-	const siblingEvents = $derived(data.siblingEvents);
+	const otherEvents = $derived(data.otherEvents);
 	const locale = 'ro';
 	const monthOpts: Intl.DateTimeFormatOptions = { month: 'long' };
 	const dayOpts: Intl.DateTimeFormatOptions = { day: 'numeric' };
@@ -374,12 +373,12 @@
 		</aside>
 	</div>
 
-	{#if proiect && siblingEvents.length > 0}
+	{#if otherEvents.length > 0}
 		<div class="anim-gallery mt-16 pt-8 border-t border-bg-alt">
 			<div class="flex flex-wrap items-baseline justify-between gap-2 mb-6">
-				<h2 class="text-xl font-bold text-text tracking-tight">Toate evenimentele — {proiect.titlu}</h2>
-				<a href="/proiecte/{proiect.slug}" class="text-sm text-blue hover:text-oxford transition-colors no-underline inline-flex items-center gap-1.5">
-					Vezi proiectul
+				<h2 class="text-xl font-bold text-text tracking-tight">Alte evenimente care urmează</h2>
+				<a href="/evenimente" class="text-sm text-blue hover:text-oxford transition-colors no-underline inline-flex items-center gap-1.5">
+					Toate evenimentele
 					<i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
 				</a>
 			</div>
@@ -387,7 +386,7 @@
 			<ol class="relative max-w-3xl">
 				<div class="absolute left-[5px] top-1 bottom-1 w-0.5 bg-bg-alt" aria-hidden="true"></div>
 
-				{#each siblingEvents as sibling}
+				{#each otherEvents as sibling}
 					<li class="relative pl-12 pb-5 last:pb-0">
 						<span class="absolute left-[5px] top-6 w-3 h-3 rounded-full bg-blue -translate-x-1/2 ring-4 ring-bg" aria-hidden="true"></span>
 

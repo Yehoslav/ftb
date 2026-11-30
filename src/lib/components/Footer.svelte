@@ -3,7 +3,7 @@
 
 	const quickLinks = [
 		{ href: '/admitere', label: 'Admitere' },
-		{ href: '/proiecte', label: 'Proiecte' },
+		{ href: '/evenimente', label: 'Evenimente' },
 		{ href: '/organizatii-studentesti', label: 'Organizații studențești' },
 		{ href: '/org', label: 'Organizație' },
 		{ href: '/org/transparenta', label: 'Transparență' },

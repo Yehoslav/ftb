@@ -88,8 +88,8 @@ deno task media:rewrite --db .local-db/<copy>.db --table events --apply
 
 Swaps stored WordPress URLs for the Atlas asset of the same file, mapping each
 WordPress size variant to the nearest rendition width. Covers the structured
-columns: post cover and its `srcset`, project cover and gallery, event cover and
-gallery, guide image, team/people photos, and the image URLs inside the
+columns: post cover and its `srcset`, event cover and gallery, guide image,
+team/people photos, and the image URLs inside the
 Editor.js block documents in `posts.content` and `pages.content`. It reports
 unmapped URLs instead of guessing, and refuses to run against anything but a
 local file.
@@ -105,8 +105,7 @@ The media base comes from the registry rows unless `--media-base` is given. Use
 `--media-base ""` for same-origin `/media/...` delivery, which is what a
 deployed instance uses with `ATLAS_MEDIA_URL=""`.
 
-Dry run first, then apply per table, smallest first: events, projects, posts,
-team/people.
+Dry run first, then apply per table, smallest first: events, posts, team/people.
 
 ## Not covered yet
 

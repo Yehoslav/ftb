@@ -3,10 +3,6 @@
 
 	let { data }: PageProps = $props();
 
-	// svelte-ignore state_referenced_locally — one-time init din datele serverului
-	const hub = data.hub ?? undefined;
-	// svelte-ignore state_referenced_locally — one-time init din datele serverului
-	const editie = data.editie ?? undefined;
 	const resurse = $derived(data.resurse);
 
 	const pasi = [
@@ -14,8 +10,8 @@
 			nr: '01',
 			titlu: 'Alege unde vrei să studiezi',
 			desc: 'Orientare în oferta educațională a universităților din România — la Târgul Universităților sau online.',
-			href: '/proiecte/targul-universitatilor',
-			cta: 'Explorează ofertele',
+			href: '/evenimente',
+			cta: 'Vezi târgurile și evenimentele',
 			icon: 'fa-solid fa-graduation-cap'
 		},
 		{
@@ -153,20 +149,6 @@
 		</div>
 	</section>
 
-	<!-- Period + status -->
-	{#if editie}
-		<section class="border-b border-bg-alt bg-bg">
-			<div class="mx-auto flex max-w-4xl flex-wrap items-center justify-center gap-3 px-6 py-4 text-center">
-				<span
-					class="inline-flex items-center gap-2 rounded-full bg-white border border-bg-alt px-4 py-1.5 text-sm font-medium text-text"
-				>
-					<i class="fa-solid fa-calendar-plus text-blue" aria-hidden="true"></i>
-					{editie.titlu} • {editie.perioada}
-				</span>
-			</div>
-		</section>
-	{/if}
-
 	<!-- Steps -->
 	<section class="anim-section bg-white py-16 md:py-20">
 		<div class="mx-auto max-w-6xl px-6">
@@ -252,58 +234,28 @@
 		</div>
 	</section>
 
-	<!-- How FTB helps -->
-	{#if hub && editie}
-		<section class="anim-section bg-white py-16 md:py-20">
-			<div class="mx-auto max-w-6xl px-6">
-				<div class="grid gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-14 items-start">
-					<div>
-						<span class="inline-block rounded-full bg-blue-light px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-blue">
-							Campania AdmiteRO
-						</span>
-						<h2 class="mt-4 text-3xl lg:text-4xl font-bold tracking-tight text-text">
-							Hai să te ducem până la capăt
-						</h2>
-						<p class="mt-5 text-base text-text-muted leading-relaxed">
-							{hub.descriere}
-						</p>
-						<p class="mt-4 text-base text-text-muted leading-relaxed">
-							{editie.descriere}
-						</p>
-						<div class="mt-7 flex flex-wrap gap-4">
-							<a
-								href="/proiecte/admiteri/admitere-{editie.an}"
-								class="inline-flex items-center gap-2 rounded-lg bg-oxford px-6 py-3 text-sm font-semibold text-white no-underline transition-all duration-200 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-oxford"
-							>
-								Vezi ediția curentă
-								<i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
-							</a>
-							<a
-								href="/proiecte/admiteri"
-								class="inline-flex items-center rounded-lg border border-bg-alt px-6 py-3 text-sm font-medium text-oxford no-underline transition-colors hover:bg-bg-alt focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-oxford"
-							>
-								Despre AdmiteRO
-							</a>
-						</div>
-					</div>
-
-					{#if editie.statistici.length > 0}
-						<dl class="rounded-2xl border border-bg-alt bg-bg p-7 md:p-9">
-							<h3 class="text-sm font-semibold uppercase tracking-widest text-text-muted mb-5">
-								Echipa ediției curente, în cifre
-							</h3>
-							{#each editie.statistici as stat}
-								<div class="flex items-baseline justify-between gap-6 border-b border-bg-alt py-3.5 last:border-b-0 last:pb-0">
-									<dt class="text-sm text-text-muted leading-snug">{stat.label}</dt>
-									<dd class="text-lg font-bold text-oxford tabular-nums whitespace-nowrap">{stat.value}</dd>
-								</div>
-							{/each}
-						</dl>
-					{/if}
-				</div>
-			</div>
-		</section>
-	{/if}
+	<!-- Events pointer -->
+	<section class="anim-section bg-white py-16 md:py-20">
+		<div class="mx-auto max-w-3xl px-6 text-center">
+			<span class="inline-block rounded-full bg-blue-light px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-blue">
+				Evenimente
+			</span>
+			<h2 class="mt-4 text-3xl lg:text-4xl font-bold tracking-tight text-text">
+				Ne vedem la târguri și ateliere
+			</h2>
+			<p class="mx-auto mt-5 max-w-xl text-base text-text-muted leading-relaxed">
+				Urmărește evenimentele FTB pentru târguri universitare, ateliere de
+				orientare și întâlniri cu comunitatea basarabeană din România.
+			</p>
+			<a
+				href="/evenimente"
+				class="mt-7 inline-flex items-center gap-2 rounded-lg bg-oxford px-6 py-3 text-sm font-semibold text-white no-underline transition-all duration-200 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-oxford"
+			>
+				Vezi evenimentele
+				<i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
+			</a>
+		</div>
+	</section>
 
 	<!-- CTA -->
 	<section class="bg-oxford py-16 md:py-20 text-white">

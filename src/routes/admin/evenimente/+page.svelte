@@ -47,7 +47,7 @@
 	}
 
 	async function remove(id: number) {
-		if (!confirm('Sigur ștergi acest eveniment? Legăturile cu proiectele vor fi șterse și ele. Acțiunea este definitivă.')) return;
+		if (!confirm('Sigur ștergi acest eveniment? Acțiunea este definitivă.')) return;
 		deleting = id;
 		try {
 			const resp = await fetch(`/api/admin/content/events/${id}`, { method: 'DELETE' });

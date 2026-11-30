@@ -3,6 +3,9 @@
 Reference snapshot taken before simplifying the public information architecture.
 Commit at capture time: `4b9cd266` (`refactor: retire the wordpress runtime`).
 
+> **Superseded later on 2026-11-30:** project routes, admin screens, queries and
+> the `projects` / `project_links` tables were removed by migration `0008`.
+
 ## Purpose
 
 This file records what the site contains today so the removed or deferred pieces

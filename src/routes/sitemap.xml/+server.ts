@@ -1,17 +1,12 @@
 import { getPublishedPostSlugs } from "$lib/server/queries/posts";
 import { getPublishedGuides } from "$lib/server/queries/pages";
 import { getPublishedEvents } from "$lib/server/queries/events";
-import {
-    getPublishedEditions,
-    getPublishedHubs,
-} from "$lib/server/queries/projects";
 
 export async function GET() {
     const staticPages = [
         { loc: "/", priority: "1.0" },
         { loc: "/admitere", priority: "0.9" },
         { loc: "/student-in-romania", priority: "0.7" },
-        { loc: "/proiecte", priority: "0.8" },
         { loc: "/organizatii-studentesti", priority: "0.8" },
         { loc: "/org", priority: "0.8" },
         { loc: "/org/structura-organizatie", priority: "0.7" },
@@ -36,41 +31,12 @@ export async function GET() {
         }),
     );
 
-    const [evenimente, huburi, editii] = await Promise.all([
-        getPublishedEvents(),
-        getPublishedHubs(),
-        getPublishedEditions(),
-    ]);
+    const evenimente = await getPublishedEvents();
 
     const evenimentePages = evenimente.map((ev) => ({
         loc: `/evenimente/${ev.slug}`,
         priority: "0.6",
     }));
-
-    const editiiPeProiect = new Map<string, number>();
-    for (const editie of editii) {
-        editiiPeProiect.set(
-            editie.proiectSlug,
-            (editiiPeProiect.get(editie.proiectSlug) ?? 0) + 1,
-        );
-    }
-
-    const proiectePages = [
-        ...huburi.map((hub) => ({
-            loc: `/proiecte/${hub.slug}`,
-            priority: "0.6",
-        })),
-        ...editii.map((editie) => ({
-            loc: `/proiecte/${editie.proiectSlug}/${editie.slug}`,
-            priority: "0.5",
-        })),
-        ...huburi
-            .filter((hub) => (editiiPeProiect.get(hub.slug) ?? 0) > 1)
-            .map((hub) => ({
-                loc: `/proiecte/${hub.slug}/arhiva`,
-                priority: "0.4",
-            })),
-    ];
 
     let newsPages: Array<{ loc: string; priority: string; lastmod?: string }> =
         [];
@@ -90,7 +56,6 @@ export async function GET() {
         ...manualPages,
         ...ghiduriPages,
         ...evenimentePages,
-        ...proiectePages,
         ...newsPages,
     ]
         .map(

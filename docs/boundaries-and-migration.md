@@ -41,9 +41,7 @@ The database owns:
 
 - posts (`posts`) and published article content;
 - guides/pages (`pages`);
-- projects and editions (`projects`), including hub/edition relationships;
 - events (`events`);
-- project-to-content links (`project_links`);
 - member organisations (`members`) and team/people data (`team`, `people`,
   `people_roles`);
 - the media registry (`media`);
@@ -171,7 +169,6 @@ The admin screens are the first-party CMS:
 - `/admin/postari`
 - `/admin/ghiduri`
 - `/admin/evenimente`
-- `/admin/proiecte`
 - `/admin/echipa`
 - `/admin/membri`
 - `/admin/media`
@@ -207,6 +204,9 @@ What happened, in order:
 6. **Auth decoupling** — local accounts, first-run owner, user management.
 7. **WordPress retirement** — runtime code, configuration and dependencies
    removed.
+8. **Projects retirement** — project routes, admin screens, content links,
+   queries, and the `projects` / `project_links` tables removed by migration
+   `0008`.
 
 Verified locally on 2026-11-29 against Atlas `0.1.0-alpha.4` (API 1) with the
 shared client `0.1.1`, using a sandbox copy of the content database:

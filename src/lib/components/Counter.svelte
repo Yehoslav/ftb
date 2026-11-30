@@ -59,5 +59,5 @@ function getRandomInt(min: number, max: number): number {
 	<div class="flex flex-col items-center">{counterResult.organizatii} <span>organizații membre</span></div>
 	<div class="flex flex-col items-center"><span>{counterResult.voluntari}+</span> <span>voluntari</span></div>
 	<div class="flex flex-col items-center">{counterResult.parteneri} <span>parteneri</span></div>
-	<div class="flex flex-col items-center">{counterResult.proiecte} <span>evenimente anuale</span></div>
+	<div class="flex flex-col items-center">{counterResult.evenimente} <span>evenimente anuale</span></div>
 </div>

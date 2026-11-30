@@ -4,7 +4,6 @@
 	import ImagePicker from './ImagePicker.svelte';
 	import MediaLibrary from './MediaLibrary.svelte';
 	import PersonPicker from './PersonPicker.svelte';
-	import ProjectPicker from './ProjectPicker.svelte';
 	import { slugify } from '$lib/utils/slugify';
 
 	interface PostData {
@@ -56,7 +55,6 @@
 	let previewing = $state(false);
 	let mediaModalOpen = $state(false);
 	let pendingInsert: ((url: string, alt?: string) => void) | undefined;
-	let selectedProjects = $state<string[]>([]);
 	// svelte-ignore state_referenced_locally — one-time init din datele articolului
 	let selectedAuthor = $state<number | null>(post?.authorPersonId ?? null);
 
@@ -139,17 +137,6 @@
 			}
 
 			const row = (await resp.json()) as { id: number; slug: string };
-
-			// sincronizează legăturile cu proiectele (folosește slug-ul final din răspuns)
-			await fetch('/api/admin/content/links', {
-				method: 'PUT',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({
-					contentType: 'post',
-					contentSlug: row.slug,
-					projectSlugs: selectedProjects
-				})
-			});
 
 			if (isNew) {
 				await goto(`/admin/postari/${row.id}`, { replaceState: true });
@@ -296,12 +283,6 @@
 						class="w-full rounded-lg border border-bg-alt px-3 py-2 font-mono text-sm focus:border-oxford focus:outline-2 focus:outline-oxford"
 						placeholder={slugPreview || 'se generează din titlu'}
 				/>
-			</div>
-
-			<div aria-hidden="true" class="border-t border-bg-alt"></div>
-
-			<div class="rounded-xl border border-bg-alt bg-bg p-3">
-				<ProjectPicker contentType="post" contentSlug={post?.slug ?? ''} bind:selected={selectedProjects} />
 			</div>
 
 			<div aria-hidden="true" class="border-t border-bg-alt"></div>

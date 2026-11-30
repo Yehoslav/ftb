@@ -1,9 +1,7 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "../db";
 import { type Page, pages } from "../schema";
 import { resurseCategorii } from "$lib/data/resurse";
-import { getContentSlugsForFamily } from "./links";
-import { getPublishedProjectFamilySlugs } from "./projects";
 import type { PageView } from "$lib/types/content";
 
 export function toPageView(row: Page): PageView {
@@ -100,16 +98,3 @@ export async function getGuideGroups(): Promise<GuideGroup[]> {
     return groups;
 }
 
-export async function getGuidesForProject(
-    hubSlug: string,
-): Promise<GuideMeta[]> {
-    const familySlugs = await getPublishedProjectFamilySlugs(hubSlug);
-    const slugs = await getContentSlugsForFamily(familySlugs, "page");
-    if (slugs.length === 0) return [];
-    const rows = await db
-        .select()
-        .from(pages)
-        .where(and(eq(pages.status, "published"), inArray(pages.slug, slugs)))
-        .orderBy(pages.menuOrder);
-    return rows.map(toGuideMeta);
-}

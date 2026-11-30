@@ -20,7 +20,7 @@
 	const deCeParteneri = [
 		'Acces la rețeaua de asociații studențești basarabene din toată România',
 		'Implicare directă în procesul de admitere și integrare a tinerilor din Republica Moldova',
-		'Proiecte educaționale, culturale și civice cu beneficiari reali'
+		'Evenimente educaționale, culturale și civice cu beneficiari reali'
 	];
 
 	const exempleImpact = $derived([
@@ -170,7 +170,7 @@
 			</h2>
 			<p class="mt-4 max-w-2xl text-base text-text-muted leading-relaxed">
 				Rezultatele agregate ale activității noastre — raportate pe perioade, pe
-				proiecte și cu metodologia. Mai jos vezi doar exemplul de structură.
+				evenimente și cu metodologia. Mai jos vezi doar exemplul de structură.
 			</p>
 
 			<Placeholder
@@ -198,10 +198,10 @@
 
 			<div class="mt-8 flex flex-wrap gap-4">
 				<a
-					href="/proiecte"
+					href="/evenimente"
 					class="inline-flex items-center gap-2 rounded-lg bg-oxford px-6 py-3 text-sm font-semibold text-white no-underline transition-all duration-200 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-oxford"
 				>
-					Vezi proiectele
+					Vezi evenimentele
 					<i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
 				</a>
 			</div>

@@ -8,7 +8,6 @@
 		{ href: '/admin', label: 'Panou principal', exact: true, adminOnly: false },
 		{ href: '/admin/postari', label: 'Noutăți', exact: false, adminOnly: false },
 		{ href: '/admin/ghiduri', label: 'Ghiduri', exact: false, adminOnly: false },
-		{ href: '/admin/proiecte', label: 'Proiecte', exact: false, adminOnly: false },
 		{ href: '/admin/evenimente', label: 'Evenimente', exact: false, adminOnly: false },
 		{ href: '/admin/echipa', label: 'Echipă', exact: false, adminOnly: false },
 		{ href: '/admin/membri', label: 'Organizații membre', exact: false, adminOnly: false },

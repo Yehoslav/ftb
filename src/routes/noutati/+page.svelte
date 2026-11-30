@@ -83,7 +83,7 @@
 <div class="mx-auto w-full max-w-screen-xl px-6 py-16">
 	<PageIntro
 		title="Noutăți FTB"
-		lede="Ultimele articole și anunțuri de la Federația Tinerilor Basarabeni — povești din proiecte, experiențe ale voluntarilor și noutăți din comunitate."
+		lede="Ultimele articole și anunțuri de la Federația Tinerilor Basarabeni — povești din evenimente, experiențe ale voluntarilor și noutăți din comunitate."
 		class="mb-12"
 	/>
 

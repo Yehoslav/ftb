@@ -3,7 +3,6 @@
 	import EditorJsEditor from './EditorJsEditor.svelte';
 	import ImagePicker from './ImagePicker.svelte';
 	import MediaLibrary from './MediaLibrary.svelte';
-	import ProjectPicker from './ProjectPicker.svelte';
 	import { slugify } from '$lib/utils/slugify';
 	import { resurseCategorii } from '$lib/data/resurse';
 
@@ -54,7 +53,6 @@
 	let saved = $state(false);
 	let mediaModalOpen = $state(false);
 	let pendingPick: ((url: string, alt?: string) => void) | undefined;
-	let selectedProjects = $state<string[]>([]);
 
 	const categorieLabel = $derived(
 		(categorie: string) =>
@@ -134,17 +132,6 @@
 			}
 
 			const row = (await resp.json()) as { id: number; slug: string };
-
-			// sincronizează legăturile cu proiectele (folosește slug-ul final din răspuns)
-			await fetch('/api/admin/content/links', {
-				method: 'PUT',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({
-					contentType: 'page',
-					contentSlug: row.slug,
-					projectSlugs: selectedProjects
-				})
-			});
 
 			if (isNew) {
 				await goto(`/admin/ghiduri/${row.id}`, { replaceState: true });
@@ -282,10 +269,6 @@
 				</div>
 
 				<div aria-hidden="true" class="border-t border-bg-alt"></div>
-
-				<div class="rounded-xl border border-bg-alt bg-bg p-3">
-					<ProjectPicker contentType="page" contentSlug={page?.slug ?? ''} bind:selected={selectedProjects} />
-				</div>
 
 				<div class="flex flex-wrap gap-2">
 					<a

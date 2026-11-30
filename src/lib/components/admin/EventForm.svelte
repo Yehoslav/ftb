@@ -5,7 +5,6 @@
 	import ImagePicker from './ImagePicker.svelte';
 	import MediaLibrary from './MediaLibrary.svelte';
 	import LabelValueListEditor from './LabelValueListEditor.svelte';
-	import ProjectPicker from './ProjectPicker.svelte';
 	import StringListEditor from './StringListEditor.svelte';
 	import { slugify } from '$lib/utils/slugify';
 
@@ -77,8 +76,6 @@
 	let registrationUrl = $state(event?.registrationUrl ?? '');
 	// svelte-ignore state_referenced_locally — one-time init din datele evenimentului
 	let status = $state<'draft' | 'published'>(event?.status ?? 'published');
-
-	let selectedProjects = $state<string[]>([]);
 
 	let saving = $state(false);
 	let error = $state('');
@@ -179,17 +176,6 @@
 				return;
 			}
 			const row = (await resp.json()) as { id: number; slug: string };
-
-			// sincronizează legăturile cu proiectele (folosește slug-ul final din răspuns)
-			await fetch('/api/admin/content/links', {
-				method: 'PUT',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({
-					contentType: 'event',
-					contentSlug: row.slug,
-					projectSlugs: selectedProjects
-				})
-			});
 
 			if (isNew) {
 				await goto(`/admin/evenimente/${row.id}`, { replaceState: true });
@@ -333,11 +319,6 @@
 					<input id="ev-registration" type="url" bind:value={registrationUrl} class={inputClass} placeholder="https://…" />
 				</div>
 
-				<div aria-hidden="true" class="border-t border-bg-alt"></div>
-
-				<div class="rounded-xl border border-bg-alt bg-bg p-3">
-					<ProjectPicker contentType="event" contentSlug={event?.slug ?? ''} bind:selected={selectedProjects} />
-				</div>
 			</div>
 
 			<div class="space-y-4 rounded-xl border border-bg-alt bg-white p-4">

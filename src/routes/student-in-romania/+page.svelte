@@ -216,14 +216,14 @@
 						Implică-te
 					</h2>
 					<p class="text-text-muted text-sm font-light mt-2">
-						Proiecte și evenimente la care poți participa ca student.
+						Evenimente la care poți participa ca student.
 					</p>
 				</div>
 				<a
-					href="/proiecte"
+					href="/evenimente"
 					class="inline-flex items-center gap-1.5 text-sm font-medium text-blue no-underline hover:text-oxford transition-colors"
 				>
-					Toate proiectele
+					Toate evenimentele
 					<i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
 				</a>
 			</div>
@@ -241,7 +241,7 @@
 							</span>
 						</div>
 						<h3 class="mt-3 text-lg font-bold tracking-tight text-text">
-							Voluntar într-un proiect FTB (exemplu)
+							Voluntar într-un eveniment FTB (exemplu)
 						</h3>
 						<dl class="mt-4 space-y-2.5 text-sm">
 							<div class="flex items-start justify-between gap-4 border-b border-bg-alt pb-2.5">

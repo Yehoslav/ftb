@@ -2,8 +2,6 @@ import { and, desc, eq, inArray } from "drizzle-orm";
 import { db } from "../db";
 import { type Post, posts } from "../schema";
 import type { PostView } from "$lib/types/content";
-import { getContentSlugsForFamily } from "./links";
-import { getPublishedProjectFamilySlugs } from "./projects";
 
 export function toPostView(row: Post): PostView {
     const mediaDetails =
@@ -121,14 +119,3 @@ export async function getPublishedPostSlugs(
     }));
 }
 
-export async function getPostsForProject(hubSlug: string): Promise<PostView[]> {
-    const familySlugs = await getPublishedProjectFamilySlugs(hubSlug);
-    const slugs = await getContentSlugsForFamily(familySlugs, "post");
-    if (slugs.length === 0) return [];
-    const rows = await db
-        .select()
-        .from(posts)
-        .where(and(eq(posts.status, "published"), inArray(posts.slug, slugs)))
-        .orderBy(desc(posts.date));
-    return rows.map(toPostView);
-}

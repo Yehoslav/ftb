@@ -13,19 +13,11 @@ import {
     personUpdateSchema,
     postCreateSchema,
     postUpdateSchema,
-    projectCreateSchema,
-    projectUpdateSchema,
     roleSchema,
     teamCreateSchema,
     teamUpdateSchema,
 } from "./validation";
 import { slugify } from "$lib/utils/slugify";
-import {
-    deleteLinksForContent,
-    deleteLinksForProject,
-    renameContentSlugLinks,
-    renameProjectSlugLinks,
-} from "./queries/links";
 
 export interface ListOptions {
     status?: "draft" | "published";
@@ -47,7 +39,7 @@ export interface ContentHandler {
 }
 
 async function uniqueSlug(
-    table: "posts" | "pages" | "projects" | "events" | "people",
+    table: "posts" | "pages" | "events" | "people",
     base: string,
     excludeId?: number,
 ): Promise<string> {
@@ -121,25 +113,18 @@ const postsHandler: ContentHandler = {
     },
     async update(id, data) {
         const input = postUpdateSchema.parse(data);
-        const [existing] = await db.select({ slug: schema.posts.slug }).from(
-            schema.posts,
-        ).where(eq(schema.posts.id, id));
         if (input.slug) input.slug = await uniqueSlug("posts", input.slug, id);
         const [row] = await db
             .update(schema.posts)
             .set({ ...patchFrom(input as Record<string, unknown>, data), updatedAt: new Date() })
             .where(eq(schema.posts.id, id))
             .returning();
-        if (row && existing && row.slug !== existing.slug) {
-            await renameContentSlugLinks("post", existing.slug, row.slug);
-        }
         return row ?? null;
     },
     async remove(id) {
         const rows = await db.delete(schema.posts).where(
             eq(schema.posts.id, id),
         ).returning();
-        if (rows.length > 0) await deleteLinksForContent("post", rows[0].slug);
         return rows.length > 0;
     },
 };
@@ -177,85 +162,18 @@ const pagesHandler: ContentHandler = {
     },
     async update(id, data) {
         const input = pageUpdateSchema.parse(data);
-        const [existing] = await db.select({ slug: schema.pages.slug }).from(
-            schema.pages,
-        ).where(eq(schema.pages.id, id));
         if (input.slug) input.slug = await uniqueSlug("pages", input.slug, id);
         const [row] = await db
             .update(schema.pages)
             .set({ ...patchFrom(input as Record<string, unknown>, data), updatedAt: new Date() })
             .where(eq(schema.pages.id, id))
             .returning();
-        if (row && existing && row.slug !== existing.slug) {
-            await renameContentSlugLinks("page", existing.slug, row.slug);
-        }
         return row ?? null;
     },
     async remove(id) {
         const rows = await db.delete(schema.pages).where(
             eq(schema.pages.id, id),
         ).returning();
-        if (rows.length > 0) await deleteLinksForContent("page", rows[0].slug);
-        return rows.length > 0;
-    },
-};
-
-const projectsHandler: ContentHandler = {
-    async list({ status, page, limit }) {
-        const where: SQL | undefined = status
-            ? eq(schema.projects.status, status)
-            : undefined;
-        const [{ value: total }] = await db.select({ value: count() }).from(
-            schema.projects,
-        ).where(where);
-        const { limit: l, offset } = paginate({ page, limit });
-        const items = await db
-            .select()
-            .from(schema.projects)
-            .where(where)
-            .orderBy(schema.projects.type, schema.projects.titlu)
-            .limit(l)
-            .offset(offset);
-        return { items, total };
-    },
-    async get(id) {
-        const [row] = await db.select().from(schema.projects).where(
-            eq(schema.projects.id, id),
-        );
-        return row ?? null;
-    },
-    async create(data) {
-        const input = projectCreateSchema.parse(data);
-        const slug = await uniqueSlug("projects", input.slug ?? input.titlu);
-        const [row] = await db.insert(schema.projects).values({
-            ...input,
-            slug,
-        }).returning();
-        return row;
-    },
-    async update(id, data) {
-        const input = projectUpdateSchema.parse(data);
-        const [existing] = await db.select({ slug: schema.projects.slug }).from(
-            schema.projects,
-        ).where(eq(schema.projects.id, id));
-        if (input.slug) {
-            input.slug = await uniqueSlug("projects", input.slug, id);
-        }
-        const [row] = await db
-            .update(schema.projects)
-            .set({ ...patchFrom(input as Record<string, unknown>, data), updatedAt: new Date() })
-            .where(eq(schema.projects.id, id))
-            .returning();
-        if (row && existing && row.slug !== existing.slug) {
-            await renameProjectSlugLinks(existing.slug, row.slug);
-        }
-        return row ?? null;
-    },
-    async remove(id) {
-        const rows = await db.delete(schema.projects).where(
-            eq(schema.projects.id, id),
-        ).returning();
-        if (rows.length > 0) await deleteLinksForProject(rows[0].slug);
         return rows.length > 0;
     },
 };
@@ -293,25 +211,18 @@ const eventsHandler: ContentHandler = {
     },
     async update(id, data) {
         const input = eventUpdateSchema.parse(data);
-        const [existing] = await db.select({ slug: schema.events.slug }).from(
-            schema.events,
-        ).where(eq(schema.events.id, id));
         if (input.slug) input.slug = await uniqueSlug("events", input.slug, id);
         const [row] = await db
             .update(schema.events)
             .set({ ...patchFrom(input as Record<string, unknown>, data), updatedAt: new Date() })
             .where(eq(schema.events.id, id))
             .returning();
-        if (row && existing && row.slug !== existing.slug) {
-            await renameContentSlugLinks("event", existing.slug, row.slug);
-        }
         return row ?? null;
     },
     async remove(id) {
         const rows = await db.delete(schema.events).where(
             eq(schema.events.id, id),
         ).returning();
-        if (rows.length > 0) await deleteLinksForContent("event", rows[0].slug);
         return rows.length > 0;
     },
 };
@@ -504,7 +415,6 @@ const personsHandler: ContentHandler = {
 const handlers: Record<ContentType, ContentHandler> = {
     posts: postsHandler,
     pages: pagesHandler,
-    projects: projectsHandler,
     events: eventsHandler,
     members: membersHandler,
     team: teamHandler,

@@ -78,63 +78,6 @@ export const pages = sqliteTable(
     (t) => [index("pages_categorie_idx").on(t.categorie)],
 );
 
-export const projects = sqliteTable(
-    "projects",
-    {
-        id: integer("id").primaryKey({ autoIncrement: true }),
-        slug: text("slug").notNull().unique(),
-        type: text("type", { enum: ["hub", "edition"] }).notNull(),
-        titlu: text("titlu").notNull(),
-        categorie: text("categorie", { enum: ["anuale", "singulare"] }),
-        descriere: text("descriere").notNull().default(""),
-        imagine: text("imagine"),
-        culoare: text("culoare"),
-        domenii: text("domenii", { mode: "json" })
-            .$type<string[]>()
-            .notNull()
-            .default([]),
-        website: text("website"),
-        proiectSlug: text("proiect_slug"),
-        proiectParinteSlug: text("proiect_parinte_slug"),
-        an: integer("an"),
-        perioada: text("perioada"),
-        finantator: text("finantator"),
-        activitati: text("activitati", { mode: "json" })
-            .$type<string[]>()
-            .notNull()
-            .default([]),
-        beneficiari: text("beneficiari"),
-        voluntari: text("voluntari"),
-        parteneri: text("parteneri"),
-        galerie: text("galerie", { mode: "json" })
-            .$type<string[]>()
-            .notNull()
-            .default([]),
-        statistici: text("statistici", { mode: "json" })
-            .$type<Array<{ label: string; value: string }>>()
-            .notNull()
-            .default([]),
-        materiale: text("materiale", { mode: "json" })
-            .$type<Array<{ label: string; url: string }>>()
-            .notNull()
-            .default([]),
-        stare: text("stare", {
-            enum: ["planificat", "in-desfasurare", "finalizat"],
-        }),
-        registrationUrl: text("registration_url"),
-        status: text("status", { enum: ["draft", "published"] })
-            .notNull()
-            .default("published"),
-        ...timestamps,
-    },
-    (
-        t,
-    ) => [
-        index("projects_type_idx").on(t.type),
-        index("projects_proiect_slug_idx").on(t.proiectSlug),
-    ],
-);
-
 export const events = sqliteTable(
     "events",
     {
@@ -171,27 +114,6 @@ export const events = sqliteTable(
         ...timestamps,
     },
     (t) => [index("events_date_idx").on(t.date)],
-);
-
-export const projectLinks = sqliteTable(
-    "project_links",
-    {
-        id: integer("id").primaryKey({ autoIncrement: true }),
-        projectSlug: text("project_slug").notNull(),
-        contentType: text("content_type", {
-            enum: ["post", "page", "event"],
-        }).notNull(),
-        contentSlug: text("content_slug").notNull(),
-        ...timestamps,
-    },
-    (t) => [
-        uniqueIndex("project_links_unique_idx").on(
-            t.projectSlug,
-            t.contentType,
-            t.contentSlug,
-        ),
-        index("project_links_content_idx").on(t.contentType, t.contentSlug),
-    ],
 );
 
 export const members = sqliteTable("members", {
@@ -319,12 +241,8 @@ export type Post = typeof posts.$inferSelect;
 export type NewPost = typeof posts.$inferInsert;
 export type Page = typeof pages.$inferSelect;
 export type NewPage = typeof pages.$inferInsert;
-export type Project = typeof projects.$inferSelect;
-export type NewProject = typeof projects.$inferInsert;
 export type Event = typeof events.$inferSelect;
 export type NewEvent = typeof events.$inferInsert;
-export type ProjectLink = typeof projectLinks.$inferSelect;
-export type NewProjectLink = typeof projectLinks.$inferInsert;
 export type Member = typeof members.$inferSelect;
 export type NewMember = typeof members.$inferInsert;
 export type TeamMember = typeof team.$inferSelect;

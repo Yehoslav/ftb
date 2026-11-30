@@ -46,37 +46,6 @@ export const pageCreateSchema = z.object({
 
 export const pageUpdateSchema = pageCreateSchema.partial();
 
-export const projectCreateSchema = z.object({
-    slug: slugSchema.optional(),
-    type: z.enum(["hub", "edition"]),
-    titlu: z.string().min(1).max(300),
-    categorie: z.enum(["anuale", "singulare"]).nullish(),
-    descriere: z.string().default(""),
-    imagine: z.string().url().nullish(),
-    culoare: z.string().nullish(),
-    domenii: z.array(z.string()).default([]),
-    website: z.string().url().nullish(),
-    proiectSlug: slugSchema.nullish(),
-    proiectParinteSlug: slugSchema.nullish(),
-    an: z.number().int().nullish(),
-    perioada: z.string().nullish(),
-    finantator: z.string().nullish(),
-    activitati: z.array(z.string()).default([]),
-    beneficiari: z.string().nullish(),
-    voluntari: z.string().nullish(),
-    parteneri: z.string().nullish(),
-    galerie: z.array(z.string().url()).default([]),
-    statistici: z.array(z.object({ label: z.string(), value: z.string() }))
-        .default([]),
-    materiale: z.array(z.object({ label: z.string(), url: z.string().url() }))
-        .default([]),
-    stare: z.enum(["planificat", "in-desfasurare", "finalizat"]).nullish(),
-    registrationUrl: z.string().url().nullish(),
-    status: statusEnum.default("published"),
-});
-
-export const projectUpdateSchema = projectCreateSchema.partial();
-
 export const eventCreateSchema = z.object({
     slug: slugSchema.optional(),
     title: z.string().min(1).max(300),
@@ -86,8 +55,6 @@ export const eventCreateSchema = z.object({
     description: z.string().default(""),
     content: z.string().nullish(),
     image: z.string().url().nullish(),
-    proiectSlug: slugSchema.nullish(),
-    proiectEditieSlug: slugSchema.nullish(),
     duration: z.string().nullish(),
     financedByLabel: z.string().nullish(),
     financedByUrl: z.string().url().nullish(),
@@ -167,7 +134,6 @@ export const personUpdateSchema = personCreateSchema.partial();
 export const contentTypes = [
     "posts",
     "pages",
-    "projects",
     "events",
     "members",
     "team",

@@ -1,7 +1,6 @@
 export interface Connection {
 	nextStep?: { href: string; label: string };
 	relatedGuides?: string[];
-	relatedProject?: { slug: string; label: string };
 	relatedEvents?: { slug: string; label: string };
 	external?: Array<{ label: string; url: string }>;
 }

@@ -31,6 +31,7 @@ Staging (headless WP backend): https://ftbromania.ro/incubator
 - `deno task build` — production build
 - `deno task check` — run `svelte-check` for type-checking (uses `tsconfig.json` — do not change)
 - `deno task test` — run the unit tests (password hashing, session tokens)
+- `deno task db:seed:mock-events` — seed future mock events into a **local file** database only (refuses remote URLs)
 - `deno task user:create-owner` — create the first admin account (see `docs/auth.md`)
 - `deno task check:versions` — assert `.dvmrc`, the Dockerfile, and CI agree on the Deno version
 - `nix flake check` — evaluate the dev shell and formatter after changing `flake.nix`
@@ -112,7 +113,6 @@ src/
 │   ├── data/             # Types, helpers and remaining fallbacks
 │   │   ├── echipa.ts      # Team types + helpers, fallback for the "Echipa" tab
 │   │   ├── membre.ts      # Member types + fallback for the "Membri" tab
-│   │   ├── proiecte.ts    # Project/edition types + helpers (data lives in the DB)
 │   │   └── evenimente.ts  # Event types + sorting helpers (data lives in the DB)
 │   ├── server/
 │   │   ├── googleSheets.ts # Google Sheets API client (doar tab-ul "Info" — statistici homepage, cu cache)
@@ -122,7 +122,7 @@ src/
 │   │   ├── users.ts        # Admin account management
 │   │   ├── media.ts        # Atlas media adapter + local media registry
 │   │   ├── schema.ts       # Drizzle schema (the CMS source of truth)
-│   │   └── queries/        # DB queries (posts, pages, projects, events, members/team)
+│   │   └── queries/        # DB queries (posts, pages, events, members/team)
 │   └── types/
 │       ├── seo.ts
 │       └── content.ts
@@ -135,7 +135,6 @@ src/
 │   ├── membre/             → now at /organizatii-membre
 │   ├── noutati/            # News listing + [slug] article view
 │   ├── evenimente/         # Events listing + [slug] detail
-│   ├── proiecte/
 │   ├── admin/              # CMS admin (auth): postari, echipa, membri, media, login
 │   ├── api/                # API routes (posts, cache revalidate, admin content/media/auth)
 │   └── sitemap.xml/
@@ -197,19 +196,18 @@ Always use these semantic color names (`text-oxford`, `bg-cerry`, `border-bg-alt
 ### Data flow
 - Server load functions in `+page.server.ts` / `+layout.server.ts`.
 - Data passed to page components via `data` prop typed with `PageProps`.
-- Public content comes from DB queries in `src/lib/server/queries/` (posts, pages, projects, events, members, team, people, links).
+- Public content comes from DB queries in `src/lib/server/queries/` (posts, pages, events, members, team, people).
 - `posts.content` and `pages.content` hold Editor.js block JSON. Block JSON is the only supported format: there is no HTML storage and no on-open conversion. Convert legacy HTML with `deno task content:to-blocks` (see `docs/content-blocks.md`).
 - `PostView`/`PageView` in `src/lib/types/content.ts` are the view shapes produced from DB rows.
 - No runtime calls leave the app for content, auth or media except Atlas (media) and Google Sheets (homepage stats).
 - Google Sheets API calls in `src/lib/server/googleSheets.ts` (read-only via `GOOGLE_SHEETS_API_KEY`; doar tab-ul `Info` pentru statisticile de pe homepage — echipa/membri au fost retrase din Sheets după importul unic).
-- Static/hardcoded data in `src/lib/data/` is fallback only (team/members); project and event modules hold types and helpers. Do not add new `wp-content/uploads` URLs.
+- Static/hardcoded data in `src/lib/data/` is fallback only (team/members); the event module holds types and helpers. Do not add new `wp-content/uploads` URLs.
 
 ## Current status / known TODOs
 
 - [x] **Team photos** — `foto` column în foaia "Echipa"; placeholder initials dacă lipsește
 - [x] **Despre Noi** — removed; `/org` is the single organisation entry point
-- [x] **Projects data** — two-tier model (hub + editions) in DB with `/admin/proiecte`; no WordPress ACF migration planned
-- [x] **Project pages** — hub `/proiecte/[slug]`, edition `/proiecte/[slug]/[editieSlug]`, archive `/proiecte/[slug]/arhiva`, filtering on `/proiecte`, subprojects via `proiectParinteSlug` (e.g. Târgul Universităților → AdmiteRO; parent hub aggregates subproject events/posts) (Phases 1–5)
+- [x] **Projects removed** — public routes, admin screens, project links and the `projects` / `project_links` tables were removed; migration `0008` drops them
 - [x] **Member orgs data** — DB (Turso), administrate în `/admin/membri` (import unic din Sheets `deno task db:import:sheets`; fallback în `src/lib/data/membre.ts`)
 - [ ] **Student-friendly orgs page** — `/organizatii-membre` e focusată pe structura internă a federației (fondatori/activi/candidați). Mută conținutul ei pe `/structura-organizatie` și face un `/organizatii-membre` orientat pe beneficiul studentului (descoperire pe oraș). Această nouă pagină ar trebui să includă și organizații care NU sunt membre FTB dar pot ajuta studenții care aleg anumite orașe (date de confirmat cu colegii)
 - [x] **Homepage stats** — Google Sheets "Info" tab (migrat din Grist; fallback hardcoded în `googleSheets.ts`)
@@ -244,12 +242,6 @@ Always use these semantic color names (`text-oxford`, `bg-cerry`, `border-bg-alt
 - [x] **Listing & layout DB-driven** — `/ghiduri` + sidebar + `[slug]` article vin din `getPublishedGuides`/`getGuideBySlug`/`getGuideGroups` (queries în `src/lib/server/queries/pages.ts`); `src/lib/data/resurse.ts` redus la categorii + tipul `Volatility`
 - [x] **`/admitere`, `/student-in-romania`, sitemap** — consumă ghidurile din DB (nu mai e hardcodat)
 
-### 🔗 Proiecte ↔ conținut (junction)
-- [x] **`project_links` junction (migrations `0003`+`0004`)** — many-to-many proiect (hub sau ediție) ↔ conținut (`post`/`page`/`event`); coloanele `events.proiect_slug`/`proiect_editie_slug` au fost migrate și șterse; backfill: `deno task db:seed:links` (idempotent)
-- [x] **Agregare publică pe familie** — `getPostsForProject`/`getGuidesForProject`/`getEventsForProject` (queries) folosesc slug-urile familiei de proiecte; hub afișează „Din noutăți”, „Ghiduri utile” și evenimente; homepage featured projects din DB
-- [x] **Atribuire bidirecțională în CMS** — API `/api/admin/content/links` (GET/POST/PUT/DELETE, `requireUser`); `ProjectPicker.svelte` (chips multi-select) în `PostForm`/`GuideForm`/`EventForm`; `ProjectContentManager.svelte` pe `/admin/proiecte/[id]` (asociază/detasează articole, ghiduri, evenimente)
-- [x] **Panouri CMS `/admin/proiecte` + `/admin/evenimente`** — `ProjectForm.svelte` (hub/ediție, statistici/materiale/activități/galerie), `EventForm.svelte`; ștergerea/slug-change propagă în junction (vezi `content.ts`)
-
 ## QA notes
 
 - When creating new features, keep the data strategy in mind:
@@ -258,72 +250,3 @@ Always use these semantic color names (`text-oxford`, `bg-cerry`, `border-bg-alt
   3. **Hardcoded TypeScript** only as temporary fallback
 - No external content client or cache exists: public content comes from the DB and media from Atlas.
 - Never commit API keys or secrets. See `docs/boundaries-and-migration.md` before crossing an auth, media, content, or runtime boundary.
-
-## Project System Plan (two-tier: hub + editions)
-
-### Data model
-
-**`ProiectHub`** — umbrella/parent (e.g., "Admiteri")
-| Field | Type | Notes |
-|---|---|---|
-| `slug` | `string` | URL: `/proiecte/admiteri` |
-| `titlu` | `string` | |
-| `categorie` | `"anuale" \| "singulare"` | |
-| `descriere` | `string` | Evergreen text |
-| `imagine` | `string` | Hero image URL |
-| `culoare` | `string` | Brand color (e.g. `#BA1818`) |
-| `domenii` | `string[]` | Thematic tags (educație, cultură, civic) |
-| `website` | `string` (optional) | External link |
-| `proiectParinteSlug` | `string` (optional) | Parent hub slug for subprojects (e.g. Târgul Universităților → `admiteri`). Events/posts of a parent aggregate its subprojects' content. |
-
-**`ProiectEditie`** — one per year (e.g., "Admitere 2026")
-| Field | Type | Notes |
-|---|---|---|
-| `slug` | `string` | URL: `/proiecte/admiteri/admitere-2026` |
-| `titlu` | `string` | "Admitere 2026" |
-| `an` | `number` | 2026 |
-| `proiectSlug` | `string` | Reference to parent hub |
-| `perioada` | `string` | "Mai — Octombrie 2026" |
-| `descriere` | `string` | Year-specific vision |
-| `finantator` | `string` (optional) | |
-| `activitati` | `string[]` | |
-| `beneficiari` | `string` (optional) | |
-| `voluntari` | `string` (optional) | |
-| `parteneri` | `string` (optional) | |
-| `imagine` | `string` | Cover image for this edition |
-| `galerie` | `string[]` | Photo gallery |
-| `statistici` | `Array<{ label, value }>` | Structured stats |
-| `materiale` | `Array<{ label, url }>` | PDFs, brochures, PR kit |
-| `stare` | `"planificat" \| "in-desfasurare" \| "finalizat"` | |
-| `registrationUrl` | `string` (optional) | CTA link |
-
-### URL structure
-
-```
-/proiecte                              → Listing (categorii: anuale, singulare)
-/proiecte/[slug]                       → Hub page (/proiecte/admiteri)
-/proiecte/[slug]/[editieSlug]          → Edition page (/proiecte/admiteri/admitere-2026)
-/proiecte/[slug]/arhiva                → Archive of past editions
-```
-
-### Content relationships (news + events)
-
-- **Current:** `project_links` is the many-to-many junction between a project family (hub/edition) and posts, guides/pages, and events.
-- **Do not reintroduce:** WordPress taxonomies, ACF CPTs, or hardcoded post/event slug maps. The first-party CMS owns these relationships.
-
-### First-party CMS schema (current)
-
-- `projects` — hub/edition rows with `type`, `proiectSlug`, `proiectParinteSlug`, statistics, materials, gallery, and status.
-- `project_links` — project ↔ content links for `post`, `page`, and `event`.
-- `/api/admin/content/links` and `ProjectPicker.svelte` — bidirectional assignment in the CMS.
-
-### Implementation phases
-
-| Phase | What | Depends on | Status |
-|---|---|---|---|
-| **1** | Expand TypeScript types (`ProiectHub`, `ProiectEditie`), restructure `proiecte.ts` | — | ✅ done |
-| **2** | Route `[slug]/` — hub page: hero, description, current edition, related posts & events | Phase 1 | ✅ done |
-| **3** | Route `[slug]/[editieSlug]` — edition page: gallery, stats, materials, team, CTA | Phase 2 | ✅ done |
-| **4** | Route `[slug]/arhiva` — archive of past editions by year | Phase 3 | ✅ done |
-| **5** | Filtering on listing page (`/proiecte`) — by category, year, status, domenii | Phase 4 | ✅ done |
-| **6** | WP/ACF migration — retired; the first-party CMS schema/admin is the replacement | — | ❌ superseded by `docs/boundaries-and-migration.md` |

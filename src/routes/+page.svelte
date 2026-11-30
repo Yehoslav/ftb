@@ -9,11 +9,6 @@
 		romaniaJudete,
 		type JudetId,
 	} from "$lib/data/romaniaJudete";
-	import {
-		etichetaStare,
-		type ProiectHub,
-		type ProiectEditie,
-	} from "$lib/data/proiecte";
 	import { areFunctieIn, listaFunctii, type MembruEchipa } from "$lib/data/echipa";
 
 	let { data }: PageProps = $props();
@@ -23,6 +18,18 @@
 		day: "numeric",
 		year: "numeric",
 	};
+
+	function formatEventDate(date: string): string {
+		return new Date(date).toLocaleString("ro", dateOpts);
+	}
+
+	function eventDay(date: string): string {
+		return new Date(date).toLocaleString("ro", { day: "numeric" });
+	}
+
+	function eventMonth(date: string): string {
+		return new Date(date).toLocaleString("ro", { month: "short" });
+	}
 
 	function toWebp(srcSet: string | null | undefined): string | undefined {
 		return srcSet?.replace(/\.(jpe?g|png)(\s|,)/gi, ".webp$2");
@@ -37,11 +44,10 @@
 		"Fundacja / ONG partener",
 	];
 
-	/* Featured project — the flagship, currently AdmiteRO during admission season (din DB) */
-	const featuredProject = $derived(data.featuredProject);
-
-	/* Momentum — the other projects currently in progress or next up (din DB) */
-	const otherProjects = $derived(data.otherProjects);
+	/* Upcoming events — what is happening next (din DB) */
+	const upcomingEvents = $derived(data.upcomingEvents);
+	const featuredEvent = $derived(upcomingEvents[0] ?? null);
+	const otherEvents = $derived(upcomingEvents.slice(1));
 
 	/* Seasonal spotlight — hardcoded rotation, see $lib/config/homepage */
 	const spotlight = $derived(getSpotlight());
@@ -89,7 +95,7 @@
 	/* Mission content for the "about" region */
 	const mission = {
 		lede: "Federația Tinerilor Basarabeni reunește asociațiile studențești și de tineret basarabene active în România, oferindu-le sprijin, resurse și o voce comună în societatea românească.",
-		body: "Din 2021 construim o comunitate care-i ajută pe tinerii basarabeni să studieze, să se integreze și să se implice — de la primii pași ai admisiei până la proiecte cu impact civic.",
+		body: "Din 2021 construim o comunitate care-i ajută pe tinerii basarabeni să studieze, să se integreze și să se implice — de la primii pași ai admisiei până la evenimente cu impact civic.",
 	} as const;
 
 	/* Județe cu organizații membre — pentru harta României (unirea orașelor → județe) */
@@ -370,7 +376,7 @@
 				</a>
 
 				<a
-					href="/proiecte"
+					href="/evenimente"
 					class="card-hover group flex flex-col rounded-2xl border border-bg-alt bg-bg p-5 no-underline"
 				>
 					<div class="mb-4 flex h-11 w-11 items-center justify-center rounded-lg bg-bg-alt text-cerry">
@@ -378,10 +384,10 @@
 					</div>
 					<h3 class="font-semibold text-text leading-snug">Vreau să mă implic</h3>
 					<p class="mt-1.5 flex-1 text-sm text-text-muted leading-relaxed">
-						Ca voluntar sau ca tânăr care vrea să participe la proiecte.
+						Ca voluntar sau ca tânăr care vrea să participe la evenimente.
 					</p>
 					<span class="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-blue">
-						Vezi proiectele
+						Vezi evenimentele
 						<i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
 					</span>
 				</a>
@@ -407,11 +413,11 @@
 	</section>
 
 
-	<!-- 5. Projects — featured + what's in progress -->
+	<!-- 5. Events — the next things happening -->
 	<section class="anim-section bg-white py-16 md:py-20">
 		{@render sectionLabel(
 			"06",
-			"Projects — the flagship campaign of the season + what's running or coming next; the dark panel is a call to get involved"
+			"Events — what is coming next; the featured card links to the next event and the list keeps the calendar visible"
 		)}
 		<div class="mx-auto max-w-6xl px-6">
 			<div class="flex items-end justify-between mb-12">
@@ -420,26 +426,26 @@
 						Ce facem
 					</h2>
 					<p class="text-text-muted text-sm font-light mt-2">
-						Programe anuale și inițiative pentru studenții basarabeni.
+						Evenimentele care urmează — târguri, ateliere și întâlniri cu comunitatea.
 					</p>
 				</div>
 				<a
-					href="/proiecte"
+					href="/evenimente"
 					class="hidden sm:inline-flex items-center gap-1.5 text-sm font-medium text-blue no-underline hover:text-oxford transition-colors"
 				>
-					Toate proiectele
+					Toate evenimentele
 					<i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
 				</a>
 			</div>
 
-			{#if featuredProject}
-				{@const href = `/proiecte/${featuredProject.editie.proiectSlug}/${featuredProject.editie.slug}`}
+			{#if featuredEvent}
+				{@const href = `/evenimente/${featuredEvent.slug}`}
 				<article
 					class="group relative overflow-hidden rounded-3xl bg-oxford-dark text-white"
 				>
-					{#if featuredProject.imagine}
+					{#if featuredEvent.image}
 						<img
-							src={featuredProject.imagine}
+							src={featuredEvent.image}
 							alt=""
 							class="absolute inset-0 h-full w-full object-cover opacity-40 transition-transform duration-700 group-hover:scale-105"
 							loading="eager"
@@ -459,12 +465,15 @@
 									<span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-oxford opacity-60"></span>
 									<span class="relative inline-flex h-2 w-2 rounded-full bg-oxford"></span>
 								</span>
-								{etichetaStare(featuredProject.editie.stare)}
+								Urmează
 							</span>
 							<span
 								class="inline-flex rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white backdrop-blur-sm"
 							>
-								{featuredProject.editie.perioada}
+								{formatEventDate(featuredEvent.date)}
+								{#if featuredEvent.dateEnd}
+									– {formatEventDate(featuredEvent.dateEnd)}
+								{/if}
 							</span>
 						</div>
 
@@ -473,44 +482,45 @@
 								href={href}
 								class="no-underline hover:text-sunglow transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
 							>
-								{featuredProject.hub.titlu}
+								{featuredEvent.title}
 							</a>
 						</h2>
 
-						<p class="mt-4 max-w-2xl text-base lg:text-lg text-white/80 leading-relaxed">
-							{featuredProject.editie.descriere}
-						</p>
+						{#if featuredEvent.location}
+							<p class="mt-4 flex items-center gap-2 text-sm text-white/75">
+								<i class="fa-solid fa-location-dot text-sunglow" aria-hidden="true"></i>
+								{featuredEvent.location}
+							</p>
+						{/if}
 
-						<div class="mt-6 flex flex-wrap gap-1.5">
-							{#each featuredProject.hub.domenii as domeniu}
-								<span
-									class="text-xs text-white/80 bg-white/10 border border-white/15 px-2.5 py-0.5 rounded-full"
-								>
-									{domeniu}
-								</span>
-							{/each}
-						</div>
+						<p class="mt-4 max-w-2xl text-base lg:text-lg text-white/80 leading-relaxed">
+							{featuredEvent.description}
+						</p>
 
 						<div class="mt-8 flex flex-wrap gap-3">
 							<a
 								href={href}
 								class="inline-flex items-center gap-2 rounded-lg bg-sunglow px-6 py-3 text-sm font-semibold text-oxford no-underline transition-all duration-200 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
 							>
-								Vezi ediția curentă
+								Vezi evenimentul
 								<i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
 							</a>
-							<a
-								href="/proiecte/{featuredProject.hub.slug}"
-								class="inline-flex items-center rounded-lg border border-white/30 px-6 py-3 text-sm font-medium text-white no-underline transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-							>
-								Despre {featuredProject.hub.titlu}
-							</a>
+							{#if featuredEvent.registrationUrl}
+								<a
+									href={featuredEvent.registrationUrl}
+									target="_blank"
+									rel="noopener noreferrer"
+									class="inline-flex items-center rounded-lg border border-white/30 px-6 py-3 text-sm font-medium text-white no-underline transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+								>
+									Înscrie-te
+								</a>
+							{/if}
 						</div>
 					</div>
 				</article>
 			{/if}
 
-			{#if otherProjects.length > 0}
+			{#if otherEvents.length > 0}
 				<div class="mt-8 overflow-hidden rounded-2xl bg-oxford-dark text-white">
 					<div class="grid min-w-0 md:grid-cols-[1fr_2fr]">
 						<div class="flex min-w-0 flex-col justify-center gap-1 bg-oxford p-6 md:p-8">
@@ -522,39 +532,31 @@
 								Acum & urmează
 							</span>
 							<h3 class="mt-3 text-2xl lg:text-3xl font-bold tracking-tight">
-								Ce e în lucru
+								Calendarul următor
 							</h3>
 							<p class="mt-2 text-sm text-white/70 leading-relaxed">
-								Și pe acestea le ridicăm acum — hai să te implici.
+								Următoarele întâlniri din comunitate.
 							</p>
 						</div>
 
 						<div class="min-w-0 divide-y divide-white/10">
-							{#each otherProjects as { editie, hub }}
-							<a
-								href="/proiecte/{editie.proiectSlug}/{editie.slug}"
-								class="flex items-center gap-3 px-4 py-5 transition-colors hover:bg-white/5 no-underline sm:gap-4 sm:px-6"
-							>
-									<span
-										class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-white"
-										style={`background-color: ${hub.culoare}`}
-									>
-										<i class="fa-solid fa-calendar-plus text-lg" aria-hidden="true"></i>
+							{#each otherEvents as event}
+								<a
+									href={`/evenimente/${event.slug}`}
+									class="flex items-center gap-3 px-4 py-5 transition-colors hover:bg-white/5 no-underline sm:gap-4 sm:px-6"
+								>
+									<span class="inline-flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-lg bg-white/10 text-white">
+										<span class="text-sm font-bold">{eventDay(event.date)}</span>
+										<span class="text-[10px] font-semibold uppercase text-white/70">{eventMonth(event.date)}</span>
 									</span>
 									<span class="min-w-0 flex-1">
 										<span class="block truncate font-semibold text-white">
-											{hub.titlu}
+											{event.title}
 										</span>
 										<span class="block truncate text-sm text-white/60">
-											{editie.perioada}
+											{event.location || formatEventDate(event.date)}
 										</span>
 									</span>
-								<span
-									class="inline-flex shrink-0 rounded-full px-3 py-1 text-xs font-semibold
-										{editie.stare === 'in-desfasurare' ? 'bg-sunglow text-oxford' : 'bg-white/15 text-white'}"
-								>
-									{etichetaStare(editie.stare)}
-								</span>
 									<i class="fa-solid fa-arrow-right text-sm text-white/50" aria-hidden="true"></i>
 								</a>
 							{/each}
@@ -563,12 +565,22 @@
 				</div>
 			{/if}
 
+			{#if !featuredEvent}
+				<div class="rounded-2xl border border-bg-alt bg-bg p-8 text-center">
+					<p class="text-text-muted">Nu există evenimente viitoare programate momentan.</p>
+					<a href="/evenimente" class="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-blue no-underline hover:text-oxford transition-colors">
+						Vezi toate evenimentele
+						<i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
+					</a>
+				</div>
+			{/if}
+
 			<div class="mt-12 text-center sm:hidden">
 				<a
-					href="/proiecte"
+					href="/evenimente"
 					class="inline-flex items-center gap-1.5 text-sm font-medium text-blue no-underline"
 				>
-					Toate proiectele
+					Toate evenimentele
 					<i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
 				</a>
 			</div>
@@ -938,10 +950,10 @@
 					<i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
 				</a>
 				<a
-					href="/proiecte"
+					href="/evenimente"
 					class="inline-flex items-center rounded-lg border border-white/30 px-7 py-3.5 text-sm font-medium text-white no-underline transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
 				>
-					Vezi proiectele
+					Vezi evenimentele
 				</a>
 				{#if homepageConfig.showDonate}
 					<a
