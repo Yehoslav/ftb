@@ -927,43 +927,80 @@
 	{/if}
 
 	<!-- 10. CTA — get involved -->
-	<section class="anim-section bg-oxford py-16 md:py-20 text-white">
+	<section class="anim-section bg-white py-16 md:py-20">
 		{@render sectionLabel(
 			"11",
 			"Closing CTA — get in touch or get involved; the donation button appears here once available",
-			"dark"
+			"default"
 		)}
-		<div class="mx-auto max-w-2xl px-6 text-center">
-			<h2 class="text-3xl lg:text-4xl font-bold tracking-tight mb-4">
-				Vrei să te implici?
-			</h2>
-			<p class="mx-auto max-w-md text-base font-light text-white/70 leading-relaxed mb-8">
-				Fie că ești student basarabean în România sau vrei să susții cauza
-				noastră, suntem deschiși colaborărilor.
-			</p>
-			<div class="flex flex-wrap justify-center gap-4">
-				<a
-					href="/contact"
-					class="inline-flex items-center gap-2 rounded-lg bg-sunglow px-7 py-3.5 text-sm font-semibold text-oxford no-underline transition-all duration-200 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-				>
-					Contactează-ne
-					<i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
-				</a>
-				<a
-					href="/evenimente"
-					class="inline-flex items-center rounded-lg border border-white/30 px-7 py-3.5 text-sm font-medium text-white no-underline transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-				>
-					Vezi evenimentele
-				</a>
-				{#if homepageConfig.showDonate}
-					<a
-						href="/contact"
-						class="inline-flex items-center gap-2 rounded-lg border border-white/60 px-7 py-3.5 text-sm font-medium text-white no-underline transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-					>
-						Donează
-						<i class="fa-solid fa-handshake text-xs" aria-hidden="true"></i>
-					</a>
-				{/if}
+		<div class="mx-auto max-w-6xl px-6">
+			<div
+				data-testid="home-cta"
+				class="relative overflow-hidden rounded-3xl border border-bg-alt bg-white px-6 py-10 md:px-10 md:py-12"
+			>
+				<div
+					class="pointer-events-none absolute inset-0 opacity-40"
+					style:background-size="28px 28px"
+					style:background-image="radial-gradient(circle, rgba(47,55,141,0.14) 1px, transparent 1px)"
+				></div>
+				<img
+					src={logoIcon}
+					alt=""
+					aria-hidden="true"
+					class="pointer-events-none absolute -bottom-8 -right-8 w-64 opacity-[0.06] md:-bottom-12 md:-right-12 md:w-80"
+				/>
+
+				<div class="relative grid gap-8 lg:grid-cols-[1fr_0.9fr] lg:items-center">
+					<div>
+						<div class="flex flex-wrap items-center gap-3">
+							<img src={logoIcon} alt="FTB România" class="h-8 w-auto" />
+							<span
+								class="inline-flex items-center rounded-full border border-blue/30 bg-blue/10 px-3 py-1 text-xs font-semibold text-oxford"
+							>
+								Implică-te
+							</span>
+						</div>
+						<h2 class="mt-5 text-3xl font-bold tracking-tight text-text md:text-4xl">
+							Vrei să te implici?
+						</h2>
+						<p class="mt-3 max-w-xl text-sm leading-relaxed text-text-muted md:text-base">
+							Fie că ești student basarabean în România sau vrei să susții cauza
+							noastră, suntem deschiși colaborărilor.
+						</p>
+					</div>
+
+					<div class="flex flex-col gap-3">
+						<a
+							href="/contact"
+							class="inline-flex items-center justify-center gap-2 rounded-lg bg-oxford px-6 py-3.5 text-sm font-semibold text-white no-underline transition-colors hover:bg-oxford-light focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-oxford"
+						>
+							Contactează-ne
+							<i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
+						</a>
+						<a
+							href="/evenimente"
+							class="inline-flex items-center justify-center gap-2 rounded-lg border border-bg-alt bg-bg px-6 py-3.5 text-sm font-semibold text-text no-underline transition-colors hover:border-oxford/30 hover:bg-bg-alt focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-oxford"
+						>
+							Vezi evenimentele
+							<i class="fa-solid fa-calendar text-xs text-blue" aria-hidden="true"></i>
+						</a>
+						{#if homepageConfig.showDonate}
+							<a
+								href="/contact"
+								class="inline-flex items-center justify-center gap-2 rounded-lg border border-bg-alt px-6 py-3.5 text-sm font-medium text-text-muted no-underline transition-colors hover:border-oxford/30 hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-oxford"
+							>
+								Donează
+								<i class="fa-solid fa-handshake text-xs" aria-hidden="true"></i>
+							</a>
+						{/if}
+						<p class="mt-1 text-xs leading-relaxed text-text-muted">
+							Sau scrie-ne direct la
+							<a href="mailto:contact@ftbromania.ro" class="text-blue no-underline hover:text-oxford">
+								contact@ftbromania.ro
+							</a>.
+						</p>
+					</div>
+				</div>
 			</div>
 		</div>
 	</section>
