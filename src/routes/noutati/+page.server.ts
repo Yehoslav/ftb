@@ -1,13 +1,14 @@
 import type { PageServerLoad } from "./$types";
 import { getPublishedPosts } from "$lib/server/queries/posts";
 
-const POSTS_PER_PAGE = 10;
+const INITIAL_POSTS = 6;
 
 export const load: PageServerLoad = async () => {
-    const data = await getPublishedPosts(POSTS_PER_PAGE);
+    const data = await getPublishedPosts(INITIAL_POSTS);
 
     return {
         posts: data.nodes,
+        total: data.total,
         pageInfo: data.pageInfo,
         seo: {
             title: "Noutăți",

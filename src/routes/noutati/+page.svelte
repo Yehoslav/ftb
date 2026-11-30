@@ -2,17 +2,11 @@
 	import type { PageProps } from './$types';
 	import type { PostView } from '$lib/types/content';
 	import { stripHtml } from '$lib/utils/html';
-	import PageIntro from '$lib/components/PageIntro.svelte';
+
+	const POSTS_PER_PAGE = 12;
 
 	let { data }: PageProps = $props();
 
-	function eventDay(date: string): string {
-		return new Date(date).toLocaleString("ro", { day: "numeric" });
-	}
-
-	function eventMonth(date: string): string {
-		return new Date(date).toLocaleString("ro", { month: "short" });
-	}
 	const dateOptions: Intl.DateTimeFormatOptions = {
 		month: 'long', day: 'numeric', year: 'numeric'
 	};
@@ -21,13 +15,24 @@
 	let allPosts = $state<PostView[]>($state.snapshot(data.posts));
 	// svelte-ignore state_referenced_locally — intentional one-time init from server data
 	let pageInfo = $state($state.snapshot(data.pageInfo));
+	// svelte-ignore state_referenced_locally — intentional one-time init from server data
+	let total = $state(data.total);
 	let loading = $state(false);
-	let hasOlder = $state(false);
 
 	const featured = $derived(allPosts[0]);
 	const rest = $derived(allPosts.slice(1));
 	const sidebarPosts = $derived(rest.slice(0, 4));
-	const gridPosts = $derived(rest.slice(4));
+	const gridPosts = $derived(allPosts);
+	const remaining = $derived(Math.max(total - allPosts.length, 0));
+	const nextBatch = $derived(Math.min(POSTS_PER_PAGE, remaining));
+	const loadLabel = $derived(
+		nextBatch === 1 ? 'Încarcă 1 articol' : `Încarcă ${nextBatch} articole`
+	);
+	const loadedLabel = $derived(
+		`${allPosts.length} din ${total} ${
+			total === 1 ? 'articol încărcat' : 'articole încărcate'
+		}`
+	);
 
 	function toWebp(srcSet: string | null | undefined): string | undefined {
 		return srcSet?.replace(/\.(jpe?g|png)(\s|,)/gi, '.webp$2');
@@ -43,23 +48,9 @@
 		try {
 			const res = await fetch(`/api/posts?after=${pageInfo.endCursor}`);
 			const json = await res.json();
-			hasOlder = true;
 			allPosts = [...allPosts, ...json.posts];
 			pageInfo = json.pageInfo;
-		} finally {
-			loading = false;
-		}
-	}
-
-	async function loadNewer() {
-		if (!hasOlder || loading) return;
-		loading = true;
-		try {
-			const res = await fetch('/api/posts');
-			const json = await res.json();
-			hasOlder = false;
-			allPosts = json.posts;
-			pageInfo = json.pageInfo;
+			total = json.total;
 		} finally {
 			loading = false;
 		}
@@ -90,7 +81,19 @@
 </svelte:head>
 
 <div class="mx-auto w-full max-w-screen-xl px-6 py-16">
-    <!-- <PageIntro title="Noutăți FTB" class="mb-12" /> -->
+	<header class="mx-auto mb-10 max-w-3xl text-center md:mb-14">
+		<span class="inline-flex items-center gap-2 rounded-full border border-oxford/10 bg-white/70 px-3 py-1 text-xs font-semibold uppercase tracking-[0.22em] text-oxford">
+			Noutăți FTB
+		</span>
+		<h1 class="mt-5 text-4xl font-bold tracking-tight text-text md:text-5xl">
+			Povești din <span class="italic text-oxford">comunitatea</span> noastră
+		</h1>
+		<p class="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-text-muted md:text-lg">
+			Ce se întâmplă prin federație: oameni care se implică, evenimente care
+			prind contur și mici victorii de organizație. Fără jargon — doar ce
+			facem și de ce contează.
+		</p>
+	</header>
 
 	<p class="sr-only" aria-live="polite">{loading ? 'Se încarcă articolele…' : ''}</p>
 
@@ -282,24 +285,18 @@
 		{/each}
 	</div>
 
-	<nav class="mt-12 flex flex-wrap justify-center gap-3" aria-label="Paginare articole">
-		{#if hasOlder}
-			<button
-				onclick={loadNewer}
-				disabled={loading}
-				class="inline-flex items-center gap-2 rounded-full border border-blue px-6 py-3 text-sm font-medium tracking-wide text-blue transition-all duration-300 hover:bg-blue hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
-			>
-				<i class="fa-solid fa-chevron-up text-xs" aria-hidden="true"></i>
-				{loading ? 'Se încarcă…' : 'Articole mai noi'}
-			</button>
+	<nav class="mt-12 flex flex-col items-center gap-3" aria-label="Paginare articole">
+		{#if total > 0}
+			<p class="text-sm text-text-muted" aria-live="polite">{loadedLabel}</p>
 		{/if}
 		{#if pageInfo?.hasNextPage}
 			<button
 				onclick={loadMore}
 				disabled={loading}
+				aria-controls="noutati-list"
 				class="inline-flex items-center gap-2 rounded-full border border-blue px-6 py-3 text-sm font-medium tracking-wide text-blue transition-all duration-300 hover:bg-blue hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
 			>
-				{loading ? 'Se încarcă…' : 'Articole mai vechi'}
+				{loading ? 'Se încarcă…' : loadLabel}
 				<i class="fa-solid fa-chevron-down text-xs" aria-hidden="true"></i>
 			</button>
 		{/if}

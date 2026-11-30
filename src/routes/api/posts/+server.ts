@@ -1,7 +1,7 @@
 import { json } from "@sveltejs/kit";
 import { decodeCursor, getPublishedPosts } from "$lib/server/queries/posts";
 
-const POSTS_PER_PAGE = 10;
+const POSTS_PER_PAGE = 12;
 
 export async function GET({ url }) {
     const after = url.searchParams.get("after");
@@ -11,6 +11,7 @@ export async function GET({ url }) {
 
     return json({
         posts: data.nodes,
+        total: data.total,
         pageInfo: data.pageInfo,
     });
 }

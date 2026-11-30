@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, count, desc, eq, inArray } from "drizzle-orm";
 import { db } from "../db";
 import { type Post, posts } from "../schema";
 import type { PostView } from "$lib/types/content";
@@ -31,6 +31,7 @@ export function toPostView(row: Post): PostView {
 
 export interface PostsPage {
     nodes: PostView[];
+    total: number;
     pageInfo: { hasNextPage: boolean; endCursor: string | null };
 }
 
@@ -54,19 +55,25 @@ export async function getPublishedPosts(
     limit: number,
     offset = 0,
 ): Promise<PostsPage> {
-    const rows = await db
-        .select()
-        .from(posts)
-        .where(eq(posts.status, "published"))
-        .orderBy(desc(posts.date))
-        .limit(limit + 1)
-        .offset(offset);
+    const [[{ value: total }], rows] = await Promise.all([
+        db.select({ value: count() }).from(posts).where(
+            eq(posts.status, "published"),
+        ),
+        db
+            .select()
+            .from(posts)
+            .where(eq(posts.status, "published"))
+            .orderBy(desc(posts.date))
+            .limit(limit + 1)
+            .offset(offset),
+    ]);
 
     const hasNextPage = rows.length > limit;
     const pageRows = rows.slice(0, limit);
 
     return {
         nodes: pageRows.map(toPostView),
+        total,
         pageInfo: {
             hasNextPage,
             endCursor: hasNextPage ? encodeCursor(offset + limit) : null,
