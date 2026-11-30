@@ -60,4 +60,29 @@
 		</div>
 	</section>
 {/each}
+
+	<section class="anim-section">
+		<div class="mb-6 flex flex-wrap items-center gap-3">
+			<h2 class="text-xl font-bold tracking-tight text-text">Manual</h2>
+			<span class="rounded-full bg-sunglow/20 px-3 py-1 text-xs font-semibold text-oxford">
+				Prototip · așteptăm feedback
+			</span>
+		</div>
+		<a
+			href="/org/manual"
+			class="group card-hover block max-w-2xl rounded-xl border border-bg-alt bg-white p-5 no-underline"
+		>
+			<h3 class="font-semibold text-text transition-colors group-hover:text-oxford">
+				Manual pentru membri și voluntari
+			</h3>
+			<p class="mt-2 text-sm leading-relaxed text-text-muted">
+				Proceduri, roluri și șabloane pentru echipă. Deocamdată un prototip —
+				spune-ne dacă merită dezvoltat ca ghid public.
+			</p>
+			<span class="mt-3 inline-flex items-center gap-1 text-xs font-medium text-blue transition-all group-hover:gap-1.5">
+				Vezi manualul
+				<i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
+			</span>
+		</a>
+	</section>
 </div>

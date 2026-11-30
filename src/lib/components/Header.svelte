@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { resurseCategorii } from '$lib/data/resurse';
 	import logoLong from '$lib/assets/FTB_logo_long_default-2_1.png';
 
 	interface DropdownItem {
@@ -13,41 +12,25 @@
 		items: DropdownItem[];
 	}
 
+	const directLinks: DropdownItem[] = [
+		{ href: '/', label: 'Acasă' },
+		{ href: '/org', label: 'Organizație' },
+		{ href: '/noutati', label: 'Noutăți' }
+	];
+
+	const contactLink: DropdownItem = { href: '/contact', label: 'Contact' };
+
 	const groups: DropdownGroup[] = [
-		{
-			label: 'Organizație',
-			items: [
-				{ href: '/despre-noi', label: 'Despre noi' },
-				{ href: '/org', label: 'Organizație' },
-				{ href: '/org/structura-organizatie', label: 'Structura organizației' },
-				{ href: '/org/transparenta', label: 'Transparență' },
-				{ href: '/organizatii-studentesti', label: 'Organizații studențești' },
-			]
-		},
-		{
-			label: 'Activități',
-			items: [
-				{ href: '/proiecte', label: 'Proiecte' },
-				{ href: '/noutati', label: 'Noutăți' },
-				{ href: '/evenimente', label: 'Evenimente' }
-			]
-		},
 		{
 			label: 'Resurse',
 			items: [
+				{ href: '/ghiduri', label: 'Ghiduri' },
 				{ href: '/admitere', label: 'Admitere' },
 				{ href: '/student-in-romania', label: 'Student în România' },
-				...resurseCategorii.map((c) => ({
-					href: `/ghiduri#${c.id}`,
-					label: c.label
-				}))
+				{ href: '/organizatii-studentesti', label: 'Organizații studențești' },
+				{ href: '/evenimente', label: 'Evenimente' }
 			]
 		}
-	];
-
-	const directLinks: DropdownItem[] = [
-		{ href: '/', label: 'Acasă' },
-		{ href: '/contact', label: 'Contact' }
 	];
 
 	let { headerHeight = $bindable(0) } = $props();
@@ -63,18 +46,11 @@
 		if (hash) {
 			return page.url.pathname === path && page.url.hash === `#${hash}`;
 		}
-		return page.url.pathname === path;
+		return page.url.pathname === path || page.url.pathname.startsWith(`${path}/`);
 	}
 
 	function isGroupActive(group: DropdownGroup): boolean {
-		const onGhiduri = page.url.pathname.startsWith('/ghiduri');
-		if (onGhiduri && group.items.some((item) => item.href.startsWith('/ghiduri'))) {
-			return true;
-		}
-		return group.items.some((item) => {
-			const [itemPath] = item.href.split('#');
-			return page.url.pathname === itemPath || itemPath.startsWith(page.url.pathname + '/');
-		});
+		return group.items.some((item) => isActive(item.href));
 	}
 
 	function onToggleMobileGroup(label: string) {
@@ -180,7 +156,7 @@
 
 		<!-- Desktop nav -->
 		<nav class="hidden md:flex items-center gap-1" aria-label="Principal">
-			{#each directLinks.filter((l) => l.href === '/') as { href, label }}
+			{#each directLinks as { href, label }}
 				<a
 					{href}
 					aria-current={isActive(href) ? 'page' : undefined}
@@ -255,18 +231,16 @@
 				</div>
 			{/each}
 
-			{#each directLinks.filter((l) => l.href !== '/') as { href, label }}
-				<a
-					{href}
-					aria-current={isActive(href) ? 'page' : undefined}
-					class="px-3 py-2 rounded text-sm font-medium transition-colors
-						{isActive(href)
-							? 'bg-oxford text-white'
-							: 'text-text hover:bg-bg-alt'}"
-				>
-					{label}
-				</a>
-			{/each}
+			<a
+				href={contactLink.href}
+				aria-current={isActive(contactLink.href) ? 'page' : undefined}
+				class="px-3 py-2 rounded text-sm font-medium transition-colors
+					{isActive(contactLink.href)
+						? 'bg-oxford text-white'
+						: 'text-text hover:bg-bg-alt'}"
+			>
+				{contactLink.label}
+			</a>
 
 			<a
 				href="/contact"
@@ -305,7 +279,7 @@
 				}
 			}}>
 		<nav class="md:hidden border-t border-bg-alt bg-white max-h-[80vh] overflow-y-auto" aria-label="Principal mobil">
-			{#each directLinks.filter((l) => l.href === '/') as { href, label }}
+			{#each directLinks as { href, label }}
 				<a
 					{href}
 					class="block px-4 py-3 text-sm font-medium border-b border-bg-alt
@@ -357,18 +331,16 @@
 				</div>
 			{/each}
 
-			{#each directLinks.filter((l) => l.href !== '/') as { href, label }}
-				<a
-					{href}
-					class="block px-4 py-3 text-sm font-medium border-b border-bg-alt
-						{isActive(href)
-							? 'bg-oxford text-white'
-							: 'text-text hover:bg-bg-alt'}"
-					onclick={() => (mobileOpen = false)}
-				>
-					{label}
-				</a>
-			{/each}
+			<a
+				href={contactLink.href}
+				class="block px-4 py-3 text-sm font-medium border-b border-bg-alt
+					{isActive(contactLink.href)
+						? 'bg-oxford text-white'
+						: 'text-text hover:bg-bg-alt'}"
+				onclick={() => (mobileOpen = false)}
+			>
+				{contactLink.label}
+			</a>
 
 			<a
 				href="/contact"

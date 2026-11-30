@@ -58,7 +58,7 @@
 			.sort((a, b) => b.count - a.count || a.oras.localeCompare(b.oras, "ro"))
 	);
 
-	/* Team data (reactive) for the "Despre noi" showcase layouts */
+	/* Team data (reactive) for the organisation showcase layouts */
 	const echipa = $derived(data.echipa ?? []);
 	const board = $derived(echipa.filter((m) => areFunctieIn(m, "birou")));
 
@@ -265,10 +265,10 @@
 				<i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
 			</a>
 				<a
-					href="/despre-noi"
+					href="/org"
 					class="inline-flex items-center rounded-lg border border-white/30 px-7 py-3 text-sm font-medium text-white no-underline transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
 				>
-					Despre noi
+					Organizație
 				</a>
 			</div>
 		</div>
@@ -723,10 +723,10 @@
 						</p>
 						<div class="mt-8 flex flex-wrap gap-4">
 							<a
-								href="/despre-noi"
+								href="/org"
 								class="inline-flex items-center gap-2 rounded-lg bg-oxford px-5 py-2.5 text-sm font-semibold text-white no-underline transition-all duration-200 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-oxford"
 							>
-								Mai multe despre noi
+								Mai multe despre organizație
 								<i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
 							</a>
 							<a

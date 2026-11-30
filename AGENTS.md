@@ -131,7 +131,6 @@ src/
 │   ├── layout.css          # Global styles + Tailwind theme
 │   ├── +page.svelte        # Homepage
 │   ├── contact/
-│   ├── despre-noi/
 │   ├── echipa/
 │   ├── membre/             → now at /organizatii-membre
 │   ├── noutati/            # News listing + [slug] article view
@@ -208,7 +207,7 @@ Always use these semantic color names (`text-oxford`, `bg-cerry`, `border-bg-alt
 ## Current status / known TODOs
 
 - [x] **Team photos** — `foto` column în foaia "Echipa"; placeholder initials dacă lipsește
-- [ ] **Despre Noi** — hardcoded text; move into the first-party CMS when its content type is designed
+- [x] **Despre Noi** — removed; `/org` is the single organisation entry point
 - [x] **Projects data** — two-tier model (hub + editions) in DB with `/admin/proiecte`; no WordPress ACF migration planned
 - [x] **Project pages** — hub `/proiecte/[slug]`, edition `/proiecte/[slug]/[editieSlug]`, archive `/proiecte/[slug]/arhiva`, filtering on `/proiecte`, subprojects via `proiectParinteSlug` (e.g. Târgul Universităților → AdmiteRO; parent hub aggregates subproject events/posts) (Phases 1–5)
 - [x] **Member orgs data** — DB (Turso), administrate în `/admin/membri` (import unic din Sheets `deno task db:import:sheets`; fallback în `src/lib/data/membre.ts`)

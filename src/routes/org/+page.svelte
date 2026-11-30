@@ -14,11 +14,6 @@
 			href: '/org/transparenta',
 			title: 'Transparență',
 			desc: 'Identitate legală, finanțe, rapoarte anuale și politici.'
-		},
-		{
-			href: '/org/manual',
-			title: 'Manual',
-			desc: 'Proceduri și roluri pentru membri și voluntari.'
 		}
 	];
 
@@ -108,7 +103,7 @@
 			<h2 class="mt-2 text-3xl lg:text-4xl font-bold tracking-tight text-text">
 				Caută în organizație
 			</h2>
-			<div class="mt-8 grid gap-4 md:grid-cols-3">
+			<div class="mt-8 grid gap-4 md:grid-cols-2">
 				{#each quickLinks as { href, title, desc }}
 					<a
 						href={href}
@@ -213,13 +208,4 @@
 		</div>
 	</section>
 
-	<!-- Cross-link — warm audience overview -->
-	<section class="border-t border-bg-alt bg-bg py-10">
-		<div class="mx-auto max-w-5xl px-6">
-			<p class="text-sm text-text-muted leading-relaxed">
-				Cauți o prezentare mai caldă, orientată spre studenți? Vezi
-				<a href="/despre-noi" class="text-blue no-underline hover:text-oxford transition-colors">Despre noi</a>.
-			</p>
-		</div>
-	</section>
 </div>
