@@ -239,29 +239,47 @@
 	</style>
 </svelte:head>
 
-<div class="mx-auto w-full max-w-screen-xl px-6 py-16">
-	<header class="mx-auto mb-10 max-w-3xl text-center md:mb-14">
-		<span class="inline-flex items-center gap-2 rounded-full border border-oxford/10 bg-white/70 px-3 py-1 text-xs font-semibold uppercase tracking-[0.22em] text-oxford">
-			Noutăți FTB
-		</span>
-		<h1 class="mt-5 text-4xl font-bold tracking-tight text-text md:text-5xl">
-			Povești din <span class="italic text-oxford">comunitatea</span> noastră
-		</h1>
-		<p class="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-text-muted md:text-lg">
-			Ce se întâmplă prin federație: oameni care se implică, evenimente care
-			prind contur și mici victorii de organizație. Fără jargon — doar ce
-			facem și de ce contează.
-		</p>
-	</header>
+<div class="w-full pb-16">
+	<section
+		class="relative overflow-hidden bg-blue-hero/40 px-6 pb-36 pt-14 md:pb-72 md:pt-24"
+		aria-labelledby="news-hero-title"
+	>
+		<div
+			class="pointer-events-none absolute inset-0 opacity-25"
+			style:background-size="28px 28px"
+			style:background-image="radial-gradient(circle, rgba(119, 126, 153,0.55) 1px, transparent 1px)"
+		></div>
+		<img
+			src={logoLong}
+			alt=""
+			aria-hidden="true"
+			class="pointer-events-none absolute left-1/2 top-1/2 w-72 -translate-x-1/2 -translate-y-1/2 opacity-[0.12] md:w-96"
+		/>
+		<div class="relative mx-auto max-w-4xl text-center">
+			<span class="inline-flex items-center gap-2 rounded-full border border-text/15 bg-white/80 px-3 py-1 text-xs font-semibold uppercase tracking-[0.22em] text-text backdrop-blur-sm">
+				Noutăți FTB
+			</span>
+			<h1 id="news-hero-title" class="mt-5 text-4xl font-bold tracking-tight text-text md:text-5xl">
+				Povești din <span class="italic">comunitatea</span> noastră
+			</h1>
+			<p class="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-text/85 md:text-lg">
+				Ce se întâmplă prin federație: oameni care se implică, evenimente care
+				prind contur și mici victorii de organizație. Fără jargon — doar ce
+				facem și de ce contează.
+			</p>
+		</div>
+	</section>
 
+	<div class="mx-auto w-full max-w-screen-xl px-6">
 	<p class="sr-only" aria-live="polite">
 		{loading ? 'Se încarcă articolele…' : filtering ? 'Se aplică filtrele…' : ''}
 	</p>
 
 	{#if featured}
+		<div class="relative z-10 -mt-28 md:-mt-62">
 		<div
 			data-testid="news-featured"
-			class="anim-item overflow-hidden rounded-3xl bg-oxford-dark text-white shadow-sm ring-1 ring-black/5"
+			class="anim-item overflow-hidden rounded-3xl bg-oxford-dark text-white shadow-xl shadow-oxford/15 ring-1 ring-black/5"
 			style="animation-delay: 0.05s"
 		>
 			<div class="grid min-w-0 lg:grid-cols-[1.15fr_1fr]">
@@ -378,9 +396,11 @@
 				</aside>
 			</div>
 		</div>
+		</div>
 	{/if}
 
 	<section class="mt-10" aria-label="Filtrează articolele">
+        <div class="flex flex-col">
 		<div class="flex flex-col gap-5 lg:flex-row lg:items-start">
 			<div class="min-w-0 flex-1">
 				<fieldset>
@@ -391,6 +411,20 @@
 						<button type="button" aria-pressed={groupMode === 'year'} onclick={() => changeGroupMode('year')} class={['rounded-lg px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue', { 'bg-white text-oxford shadow-sm': groupMode === 'year', 'text-text-muted': groupMode !== 'year' }]}>Ani</button>
 					</div>
 				</fieldset>
+			</div>
+
+			<form class="flex w-full items-center gap-2 lg:w-1/2 lg:max-w-[50%] lg:flex-none" onsubmit={(event) => { event.preventDefault(); void applyFilters(true); }}>
+				<div class="min-w-0 flex-1">
+					<div class="relative">
+						<i class="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-text-muted" aria-hidden="true"></i>
+						<input id="news-search" aria-label="Caută articole" bind:value={searchDraft} type="search" placeholder="Cuvinte-cheie…" class="w-full rounded-xl border border-bg-alt bg-white py-2.5 pl-9 pr-3 text-sm text-text placeholder:text-text-muted focus-visible:border-blue focus-visible:outline-2 focus-visible:outline-blue" />
+					</div>
+				</div>
+				<button type="submit" disabled={filtering} class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-oxford px-4 text-sm font-semibold text-white transition-colors hover:bg-oxford-light focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue disabled:cursor-wait disabled:opacity-60">Caută</button>
+			</form>
+		</div>
+	</div>
+
 
 				<div class="mt-4 flex flex-wrap items-center gap-2">
 					{#if groupMode === 'tag'}
@@ -438,22 +472,10 @@
 				{#if filterError}
 					<p class="mt-2 text-sm font-medium text-cerry" role="alert">{filterError}</p>
 				{/if}
-			</div>
-
-			<form class="flex w-full items-center gap-2 lg:w-1/2 lg:max-w-[50%] lg:flex-none" onsubmit={(event) => { event.preventDefault(); void applyFilters(true); }}>
-				<div class="min-w-0 flex-1">
-					<div class="relative">
-						<i class="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-text-muted" aria-hidden="true"></i>
-						<input id="news-search" aria-label="Caută articole" bind:value={searchDraft} type="search" placeholder="Cuvinte-cheie…" class="w-full rounded-xl border border-bg-alt bg-white py-2.5 pl-9 pr-3 text-sm text-text placeholder:text-text-muted focus-visible:border-blue focus-visible:outline-2 focus-visible:outline-blue" />
-					</div>
-				</div>
-				<button type="submit" disabled={filtering} class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-oxford px-4 text-sm font-semibold text-white transition-colors hover:bg-oxford-light focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue disabled:cursor-wait disabled:opacity-60">Caută</button>
-			</form>
-		</div>
 		{#if filtering}
 			<p class="mt-2 text-sm text-text-muted" role="status">Se aplică filtrele…</p>
 		{/if}
-	</section>
+    </section>
 
 	<div id="noutati-list" class="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
 		{#each gridPosts as post, i (post.slug)}
@@ -603,4 +625,5 @@
 			</form>
 		</div>
 	</section>
+	</div>
 </div>
