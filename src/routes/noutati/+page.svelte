@@ -6,6 +6,13 @@
 
 	let { data }: PageProps = $props();
 
+	function eventDay(date: string): string {
+		return new Date(date).toLocaleString("ro", { day: "numeric" });
+	}
+
+	function eventMonth(date: string): string {
+		return new Date(date).toLocaleString("ro", { month: "short" });
+	}
 	const dateOptions: Intl.DateTimeFormatOptions = {
 		month: 'long', day: 'numeric', year: 'numeric'
 	};
@@ -19,6 +26,8 @@
 
 	const featured = $derived(allPosts[0]);
 	const rest = $derived(allPosts.slice(1));
+	const sidebarPosts = $derived(rest.slice(0, 4));
+	const gridPosts = $derived(rest.slice(4));
 
 	function toWebp(srcSet: string | null | undefined): string | undefined {
 		return srcSet?.replace(/\.(jpe?g|png)(\s|,)/gi, '.webp$2');
@@ -81,87 +90,136 @@
 </svelte:head>
 
 <div class="mx-auto w-full max-w-screen-xl px-6 py-16">
-	<PageIntro
-		title="Noutăți FTB"
-		lede="Ultimele articole și anunțuri de la Federația Tinerilor Basarabeni — povești din evenimente, experiențe ale voluntarilor și noutăți din comunitate."
-		class="mb-12"
-	/>
+    <!-- <PageIntro title="Noutăți FTB" class="mb-12" /> -->
 
 	<p class="sr-only" aria-live="polite">{loading ? 'Se încarcă articolele…' : ''}</p>
 
-	{#if allPosts.length === 0}
-		<div class="rounded-xl border border-bg-alt bg-white p-10 text-center">
-			<p class="text-text-muted">Nu există articole publicate momentan. Revino curând!</p>
-		</div>
-	{:else if featured}
+	{#if featured}
 		{@const fUrl = `/noutati/${featured.slug}`}
-		{@const fExcerpt = featured.excerpt ? stripHtml(featured.excerpt) : ''}
-		<article
-			class="anim-item card-hover group grid overflow-hidden rounded-2xl border border-bg-alt bg-white lg:grid-cols-[1.15fr_1fr]"
+		<div
+			data-testid="news-featured"
+			class="anim-item overflow-hidden rounded-3xl bg-oxford-dark text-white shadow-sm ring-1 ring-black/5"
 			style="animation-delay: 0.05s"
 		>
-			<a
-				href={fUrl}
-				class="relative block aspect-[16/10] overflow-hidden bg-bg-alt lg:aspect-auto lg:h-full"
-				tabindex="-1"
-				aria-hidden="true"
-			>
-				{#if featured.featuredImage?.node?.sourceUrl}
-					<picture>
-						<source
-							type="image/webp"
-							srcset={toWebp(featured.featuredImage.node.srcSet)}
-							sizes="(max-width: 1024px) 100vw, 55vw"
-						/>
-						<img
-							class="h-full w-full object-cover transition duration-700 group-hover:scale-105"
-							src={featured.featuredImage.node.sourceUrl}
-							srcset={featured.featuredImage.node.srcSet ?? undefined}
-							sizes="(max-width: 1024px) 100vw, 55vw"
-							width={featured.featuredImage.node.mediaDetails?.width ?? undefined}
-							height={featured.featuredImage.node.mediaDetails?.height ?? undefined}
-							alt=""
-							decoding="async"
-						/>
-					</picture>
-				{:else}
-					<div class="flex h-full w-full items-center justify-center bg-gradient-to-br from-oxford to-blue">
-						<i class="fa-solid fa-newspaper text-5xl text-white/30" aria-hidden="true"></i>
-					</div>
-				{/if}
-			</a>
+			<div class="grid min-w-0 lg:grid-cols-[1.15fr_1fr]">
+				<article data-testid="news-featured-main" class="group relative min-w-0 overflow-hidden">
+					{#if featured.featuredImage?.node?.sourceUrl}
+						<picture>
+							<source
+								type="image/webp"
+								srcset={toWebp(featured.featuredImage.node.srcSet)}
+								sizes="(max-width: 1024px) 100vw, 58vw"
+							/>
+							<img
+								class="absolute inset-0 h-full w-full object-cover opacity-75 transition duration-700 group-hover:scale-105"
+								src={featured.featuredImage.node.sourceUrl}
+								srcset={featured.featuredImage.node.srcSet ?? undefined}
+								sizes="(max-width: 1024px) 100vw, 58vw"
+								width={featured.featuredImage.node.mediaDetails?.width ?? undefined}
+								height={featured.featuredImage.node.mediaDetails?.height ?? undefined}
+								alt=""
+								loading="eager"
+								decoding="async"
+							/>
+						</picture>
+					{:else}
+						<div class="absolute inset-0 bg-gradient-to-br from-oxford via-blue to-oxford-dark"></div>
+					{/if}
+					<div class="absolute inset-0 bg-gradient-to-t from-oxford-dark via-oxford-dark/65 to-oxford-dark/10"></div>
 
-			<div class="flex flex-col justify-center p-7 lg:p-10">
-				<span class="inline-flex w-fit items-center gap-2 rounded-full bg-blue-light px-3.5 py-1.5 text-xs font-bold uppercase tracking-widest text-blue">
-					<i class="fa-solid fa-newspaper" aria-hidden="true"></i>
-					Articol principal
-				</span>
-				<time datetime={featured.date} class="mt-5 block text-xs uppercase tracking-widest text-text-muted">
-					{formatDate(featured.date)}
-				</time>
-				<h2 class="mt-3 text-2xl font-bold leading-snug tracking-tight text-text lg:text-3xl">
-					<a href={fUrl} class="no-underline transition-colors hover:text-blue">
-						{featured.title}
-					</a>
-				</h2>
-				{#if fExcerpt}
-					<p class="mt-4 max-w-prose text-base leading-relaxed text-text-muted line-clamp-3">
-						{fExcerpt}
-					</p>
-				{/if}
-				<a
-					href={fUrl}
-					class="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-oxford no-underline transition-colors hover:text-blue"
-				>
-					Citește articolul
-					<i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
-				</a>
+					<div data-testid="news-featured-content" class="relative flex h-full min-h-[360px] flex-col justify-end p-7 sm:min-h-[420px] md:p-10">
+						<div class="flex flex-wrap items-center gap-2">
+							<span class="inline-flex w-fit items-center gap-2 rounded-full bg-sunglow px-3 py-1 text-xs font-bold uppercase tracking-widest text-oxford">
+								<i class="fa-solid fa-newspaper" aria-hidden="true"></i>
+								Recomandat
+							</span>
+							<time datetime={featured.date} class="inline-flex rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white/85 backdrop-blur-sm">
+								{formatDate(featured.date)}
+							</time>
+						</div>
+
+						<h2 class="mt-5 max-w-2xl text-3xl font-bold leading-tight tracking-tight lg:text-4xl">
+							<a href={fUrl} class="no-underline transition-colors hover:text-sunglow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+								{featured.title}
+							</a>
+						</h2>
+
+						<a
+							href={fUrl}
+							class="mt-7 inline-flex w-fit items-center gap-2 rounded-lg bg-sunglow px-5 py-2.5 text-sm font-semibold text-oxford no-underline transition-all duration-200 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+						>
+							Citește articolul
+							<i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
+						</a>
+					</div>
+				</article>
+
+				<aside data-testid="news-sidebar" aria-label="Ultimele articole" class="flex min-w-0 flex-col border-t border-white/10 lg:border-t-0 lg:border-l">
+					<div class="p-6 md:p-8">
+						<span class="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-sunglow">
+							<span class="relative flex h-2 w-2">
+								<span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-sunglow opacity-75"></span>
+								<span class="relative inline-flex h-2 w-2 rounded-full bg-sunglow"></span>
+							</span>
+							Actualizat recent
+						</span>
+						<h3 class="mt-3 text-2xl font-bold tracking-tight lg:text-3xl">
+							Ultimele articole
+						</h3>
+						<p class="mt-2 text-sm leading-relaxed text-white/60">
+							Cele mai noi povești din comunitatea FTB.
+						</p>
+					</div>
+
+					<div class="min-w-0 divide-y divide-white/10">
+						{#each sidebarPosts as post (post.slug)}
+							{@const url = `/noutati/${post.slug}`}
+							<a
+								data-testid="news-sidebar-item"
+								href={url}
+								class="group flex items-center gap-3 px-4 py-4 transition-colors hover:bg-white/5 no-underline sm:gap-4 sm:px-6"
+							>
+								<span class="relative inline-flex h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-white/10">
+									{#if post.featuredImage?.node?.sourceUrl}
+										<img
+											src={post.featuredImage.node.sourceUrl}
+											srcset={post.featuredImage.node.srcSet ?? undefined}
+											sizes="56px"
+											width={post.featuredImage.node.mediaDetails?.width ?? undefined}
+											height={post.featuredImage.node.mediaDetails?.height ?? undefined}
+											alt=""
+											class="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+											loading="lazy"
+											decoding="async"
+										/>
+									{:else}
+										<span class="flex h-full w-full items-center justify-center bg-gradient-to-br from-oxford to-blue">
+											<i class="fa-solid fa-newspaper text-lg text-white/35" aria-hidden="true"></i>
+										</span>
+									{/if}
+								</span>
+								<span class="min-w-0 flex-1">
+									<span class="block line-clamp-2 font-semibold leading-snug text-white transition-colors group-hover:text-sunglow">
+										{post.title}
+									</span>
+									<span class="mt-1 block truncate text-xs text-white/55">
+										{formatDate(post.date)}
+									</span>
+								</span>
+								<i class="fa-solid fa-arrow-right text-sm text-white/45 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:text-sunglow" aria-hidden="true"></i>
+							</a>
+						{/each}
+						{#if sidebarPosts.length === 0}
+							<p class="px-6 py-8 text-sm text-white/60">Mai multe articole în curând.</p>
+						{/if}
+					</div>
+				</aside>
 			</div>
-		</article>
+		</div>
 	{/if}
 
 	<div id="noutati-list" class="mt-8 grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-		{#each rest as post, i (post.slug)}
+		{#each gridPosts as post, i (post.slug)}
 			{@const url = `/noutati/${post.slug}`}
 			{@const excerpt = post.excerpt ? stripHtml(post.excerpt) : ''}
 			<article
