@@ -34,6 +34,29 @@ content database, otherwise it returns a generic `503` without exposing
 database details. The Compose healthcheck uses liveness; Deployd can use
 `/api/health` as its release gate.
 
+## Public origin
+
+`@deno/svelte-adapter` 0.2.2 and later read `ORIGIN` at startup and rewrite every
+request URL to that origin. Set it whenever the public scheme or host differs
+from what the app sees — the normal case behind an HTTPS-terminating proxy:
+
+```dotenv
+ORIGIN="https://ftbromania.ro"
+```
+
+This is what makes SvelteKit's CSRF check pass: the browser sends
+`Origin: https://ftbromania.ro`, and the app compares it with the rewritten
+request origin. It also makes `page.url.origin` correct for canonical metadata
+and share links. Without it, the app uses the URL Deno builds from the `Host`
+header — `http://` behind a plain-HTTP proxy — which does not match the
+browser's `https://` origin.
+
+Leave `ORIGIN` empty for local development. Do not rewrite the `Origin` header
+in the proxy and do not set `kit.csrf.trustedOrigins`; `ORIGIN` is the single
+trusted value. Because the app treats every request as arriving at `ORIGIN`,
+keep the app port on loopback (Compose publishes `127.0.0.1:3000`) and never
+expose it directly.
+
 ## Toolchain versions
 
 `.dvmrc` is the single source of truth for the Deno version:
@@ -67,9 +90,10 @@ Deployd; `.env` contains application secrets and stays outside version control.
 Do not put secrets in image tags, Compose labels, or the Deployd request queue.
 
 The app listens on container port `8000`, published only to the host loopback
-on port `3000`. The existing reverse proxy can continue to send FTB requests to
-`127.0.0.1:3000`. Turso remains external: this Compose project does not migrate,
-back up, or roll back the content database.
+on port `3000`. The reverse proxy should send FTB requests to
+`127.0.0.1:3000` and set `ORIGIN` in `.env` to the public origin. Turso remains
+external: this Compose project does not migrate, back up, or roll back the
+content database.
 
 ## Deployd trial
 
@@ -233,6 +257,7 @@ server that is not on Turso uses that host directory as its database. Set:
 # .env on the test server
 TURSO_DATABASE_URL="file:/data/ftb.sqlite3"
 TURSO_AUTH_TOKEN=""
+ORIGIN="https://<public-test-host>"
 ```
 
 and restore to the matching host path `/srv/ftb/data/ftb.sqlite3` (Compose is

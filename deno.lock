@@ -3,7 +3,7 @@
   "specifiers": {
     "jsr:@b-fuze/deno-dom@*": "0.1.56",
     "jsr:@std/dotenv@*": "0.225.8",
-    "npm:@deno/svelte-adapter@~0.1.1": "0.1.1_@sveltejs+kit@2.57.1_@sveltejs+vite-plugin-svelte@6.2.4_svelte@5.55.4_typescript@5.9.3_vite@7.3.2",
+    "npm:@deno/svelte-adapter@~0.2.2": "0.2.2_@sveltejs+kit@2.57.1",
     "npm:@editorjs/code@^2.9.4": "2.9.4",
     "npm:@editorjs/delimiter@^1.4.2": "1.4.2",
     "npm:@editorjs/editorjs@2.31.6": "2.31.6",
@@ -65,8 +65,8 @@
         "urlpattern-polyfill"
       ]
     },
-    "@deno/svelte-adapter@0.1.1_@sveltejs+kit@2.57.1_@sveltejs+vite-plugin-svelte@6.2.4_svelte@5.55.4_typescript@5.9.3_vite@7.3.2": {
-      "integrity": "sha512-QjVTWsbf+xZM2gTpm6j0gdVy+C72RG4M8Us3Eo9sJ3IqXgbtMzBiSWURGFJNFEoWjpZmor0MIaej7yogYcgT4A==",
+    "@deno/svelte-adapter@0.2.2_@sveltejs+kit@2.57.1": {
+      "integrity": "sha512-gskRCtFrgQSFvsMNqIHOsYNu1dRTs/jnMte9RYA+mVfu2Yh+yPv+mFh8F4BZBCRs/jyB35VN3CDxUQGenJeGsg==",
       "dependencies": [
         "@deno/experimental-route-config",
         "@sveltejs/kit"
@@ -1753,7 +1753,7 @@
   "workspace": {
     "packageJson": {
       "dependencies": [
-        "npm:@deno/svelte-adapter@~0.1.1",
+        "npm:@deno/svelte-adapter@~0.2.2",
         "npm:@editorjs/code@^2.9.4",
         "npm:@editorjs/delimiter@^1.4.2",
         "npm:@editorjs/editorjs@2.31.6",

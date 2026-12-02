@@ -158,6 +158,8 @@ Runtime variables:
 - `AUTH_SECRET` / `REVALIDATE_TOKEN` — local signed sessions and revalidation.
 - `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` — local database.
 - `ATLAS_API_URL`, `ATLAS_MEDIA_URL`, `ATLAS_API_TOKEN` — media storage.
+- `ORIGIN` — public origin, used by the Deno adapter to rewrite request URLs
+  behind a TLS-terminating proxy (CSRF checks, canonical/share links).
 - `GOOGLE_SHEETS_API_KEY`, `GOOGLE_SHEETS_ID` — homepage stats/imports only.
 
 There are no `WP_*` variables. Never commit secret values.

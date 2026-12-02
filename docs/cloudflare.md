@@ -38,6 +38,9 @@ proxy sending requests to the app on port 3000. Paths in scope:
   log in, then returns 404.
 - The login throttle is in process memory and keyed by
   `username + getClientAddress()`.
+- The app must run with `ORIGIN` set to the public HTTPS origin behind the
+  proxy; otherwise form POSTs fail SvelteKit's CSRF check. See
+  [deployment.md](deployment.md#public-origin).
 - `@deno/svelte-adapter` derives `getClientAddress()` from the **TCP peer**, not
   from `CF-Connecting-IP` or `X-Forwarded-For`. Behind Cloudflare + the reverse
   proxy this is the proxy address, so the throttle currently behaves as a
