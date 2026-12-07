@@ -7,6 +7,7 @@ import {
     deleteMedia,
     getAtlasAssetDetails,
     getMediaById,
+    getTrashRetentionDays,
     regenerateMediaRenditions,
     removeMediaRegistryRow,
     restoreMedia,
@@ -32,7 +33,7 @@ export const load: PageServerLoad = async ({ cookies, params }) => {
     if (!item) error(404, "Fișierul nu există");
 
     const kind = atlasKindFor(item.type);
-    const [usages, atlas] = await Promise.all([
+    const [usages, atlas, trashRetentionDays] = await Promise.all([
         findMediaUsage(item),
         item.atlasId
             ? getAtlasAssetDetails(item.atlasId, kind)
@@ -40,9 +41,10 @@ export const load: PageServerLoad = async ({ cookies, params }) => {
                 asset: null,
                 originalUrl: null,
             }),
+        getTrashRetentionDays(),
     ]);
 
-    return { item, kind, usages, atlas };
+    return { item, kind, usages, atlas, trashRetentionDays };
 };
 
 export const actions: Actions = {

@@ -4,6 +4,32 @@
 	let { data, form }: PageProps = $props();
 
 	let copied = $state<string | null>(null);
+	let trashOpen = $state(false);
+	let trashConfirmed = $state(false);
+	let cancelTrashButton = $state<HTMLButtonElement>();
+
+	function openTrash() {
+		trashConfirmed = false;
+		trashOpen = true;
+	}
+
+	function closeTrash() {
+		trashOpen = false;
+		trashConfirmed = false;
+	}
+
+	$effect(() => {
+		if (!trashOpen) return;
+		const onKey = (event: KeyboardEvent) => {
+			if (event.key === 'Escape') {
+				trashOpen = false;
+				trashConfirmed = false;
+			}
+		};
+		document.addEventListener('keydown', onKey);
+		cancelTrashButton?.focus();
+		return () => document.removeEventListener('keydown', onKey);
+	});
 
 	async function copy(value: string) {
 		await navigator.clipboard.writeText(value);
@@ -245,32 +271,17 @@
 							</button>
 						</form>
 					{/if}
-				</div>
 
-				{#if hasAtlas && !data.atlas.error && assetState !== 'deleted' && assetState !== 'missing' && assetState !== 'purged'}
-					<form method="POST" action="?/trash" class="mt-4 border-t border-bg-alt pt-4">
-						<p class="text-sm text-text-muted">
-							Mutarea în coș păstrează assetul {data.item.atlasId ? `(${data.item.atlasId})` : ''} și
-							permite restaurarea lui cu același URL.
-						</p>
-						{#if data.usages.length > 0}
-							<label class="mt-3 flex items-start gap-2 text-sm text-text">
-								<input type="checkbox" name="force" class="mt-0.5" />
-								<span>
-									Mută în coș oricum: fișierul este folosit în {data.usages.length}
-									{data.usages.length === 1 ? 'loc' : 'locuri'} și acele pagini vor rămâne fără
-									sursă până la restaurare.
-								</span>
-							</label>
-						{/if}
+					{#if hasAtlas && !data.atlas.error && assetState !== 'deleted' && assetState !== 'missing' && assetState !== 'purged'}
 						<button
-							type="submit"
-							class="mt-3 rounded-lg border border-cerry/40 px-3 py-2 text-sm font-medium text-cerry transition-colors hover:bg-cerry hover:text-white focus-visible:ring-2 focus-visible:ring-blue"
+							type="button"
+							class="rounded-lg border border-cerry/40 px-3 py-2 text-sm font-medium text-cerry transition-colors hover:bg-cerry hover:text-white focus-visible:ring-2 focus-visible:ring-blue"
+							onclick={openTrash}
 						>
 							Mută în coș
 						</button>
-					</form>
-				{/if}
+					{/if}
+				</div>
 			</div>
 		</section>
 	</div>
@@ -483,3 +494,98 @@
 		{/if}
 	</section>
 </div>
+
+{#if trashOpen}
+	<div
+		class="fixed inset-0 z-50 flex items-center justify-center bg-oxford-dark/50 p-4"
+		role="presentation"
+		onclick={(event) => {
+			if (event.target === event.currentTarget) closeTrash();
+		}}
+	>
+		<div
+			class="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-6 shadow-xl"
+			role="dialog"
+			aria-modal="true"
+			aria-labelledby="trash-dialog-title"
+			aria-describedby="trash-dialog-desc"
+			tabindex="-1"
+		>
+			<h2 id="trash-dialog-title" class="text-lg font-bold text-cerry">
+				Muți fișierul în coș?
+			</h2>
+			<p id="trash-dialog-desc" class="mt-1 break-all text-sm font-medium text-text">
+				{data.item.filename}
+			</p>
+
+			{#if data.usages.length > 0}
+				<p class="mt-3 text-sm text-text">
+					Fișierul este folosit în <strong>{data.usages.length}</strong>
+					{data.usages.length === 1 ? 'loc' : 'locuri'}. Paginile de mai jos rămân fără
+					sursă până la restaurare:
+				</p>
+				<ul
+					class="mt-3 max-h-48 space-y-2 overflow-y-auto rounded-lg border border-bg-alt p-3"
+					role="list"
+				>
+					{#each data.usages as ref (`${ref.kind}:${ref.id}`)}
+						<li class="text-sm">
+							<a
+								href={ref.href}
+								class="font-medium text-oxford underline hover:text-oxford-light focus-visible:ring-2 focus-visible:ring-blue"
+							>
+								{ref.title}
+							</a>
+							<p class="text-xs text-text-muted">
+								{KIND_LABELS[ref.kind] ?? ref.kind}
+								{#if ref.fields.length}
+									— folosită în {ref.fields.join(', ')}
+								{/if}
+							</p>
+						</li>
+					{/each}
+				</ul>
+			{:else}
+				<p class="mt-3 text-sm text-text-muted">
+					Fișierul nu este folosit în niciun conținut.
+				</p>
+			{/if}
+
+			<p class="mt-3 text-sm text-text-muted">
+				Assetul rămâne în Atlas și poate fi restaurat din Coșul media{#if data.trashRetentionDays !=
+				null} în următoarele {data.trashRetentionDays}
+					{data.trashRetentionDays === 1 ? 'zi' : 'zile'}{/if}, cu același URL.
+			</p>
+
+			<form method="POST" action="?/trash" class="mt-4 space-y-4">
+				<input type="hidden" name="force" value="on" />
+				<label class="flex items-start gap-2 text-sm text-text">
+					<input type="checkbox" bind:checked={trashConfirmed} class="mt-0.5" />
+					<span>
+						Confirm că vreau să mut fișierul în coș{data.usages.length > 0
+							? ' deși este folosit în conținut'
+							: ''}.
+					</span>
+				</label>
+
+				<div class="flex flex-wrap gap-2">
+					<button
+						type="submit"
+						class="rounded-lg border border-cerry/40 px-4 py-2 text-sm font-medium text-cerry transition-colors hover:bg-cerry hover:text-white focus-visible:ring-2 focus-visible:ring-blue disabled:cursor-not-allowed disabled:opacity-50"
+						disabled={!trashConfirmed}
+					>
+						Mută în coș
+					</button>
+					<button
+						type="button"
+						bind:this={cancelTrashButton}
+						class="rounded-lg bg-oxford px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-oxford-light focus-visible:ring-2 focus-visible:ring-blue"
+						onclick={closeTrash}
+					>
+						Anulează
+					</button>
+				</div>
+			</form>
+		</div>
+	</div>
+{/if}
