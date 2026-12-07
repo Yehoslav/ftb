@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
 	import { navigating } from '$app/state';
+	import ActionMenu from '$lib/components/admin/ActionMenu.svelte';
 	import MediaThumbnail from '$lib/components/admin/MediaThumbnail.svelte';
 	import type { PageProps } from './$types';
 
@@ -65,14 +66,6 @@
 
 	function clearSelection() {
 		selected = [];
-	}
-
-	function closeScanMenus(except?: HTMLDetailsElement) {
-		document
-			.querySelectorAll<HTMLDetailsElement>('details[data-scan-menu]')
-			.forEach((menu) => {
-				if (menu !== except) menu.open = false;
-			});
 	}
 
 	function retentionLabel(): string {
@@ -403,91 +396,64 @@
 								{/if}
 							</div>
 
-							<details
-								class="relative shrink-0"
-								data-scan-menu
-								ontoggle={(event) => {
-									const menu = event.currentTarget as HTMLDetailsElement;
-									if (menu.open) closeScanMenus(menu);
-								}}
+							<ActionMenu
+								label={`Acțiuni pentru ${item.filename}`}
+								class="shrink-0"
 							>
-								<summary
-									class="flex cursor-pointer list-none items-center justify-center rounded px-2 py-1 text-base leading-none text-text-muted hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue [&::-webkit-details-marker]:hidden"
-									aria-label={`Acțiuni pentru ${item.filename}`}
+								<a
+									href={`/admin/media/${item.id}`}
+									role="menuitem"
+									class="block rounded px-3 py-1.5 text-sm text-text no-underline hover:bg-bg focus-visible:ring-2 focus-visible:ring-blue"
 								>
-									<span aria-hidden="true">⋯</span>
-								</summary>
-								<div
-									class="absolute right-0 z-30 mt-1 w-48 rounded-lg border border-bg-alt bg-white p-1 text-left shadow-lg"
-									role="menu"
+									Detalii
+								</a>
+								<button
+									type="button"
+									role="menuitem"
+									class="block w-full rounded px-3 py-1.5 text-left text-sm text-text hover:bg-bg focus-visible:ring-2 focus-visible:ring-blue"
+									onclick={() => copyUrl(item.url)}
 								>
-									<a
-										href={`/admin/media/${item.id}`}
-										role="menuitem"
-										class="block rounded px-3 py-1.5 text-sm text-text no-underline hover:bg-bg focus-visible:ring-2 focus-visible:ring-blue"
-									>
-										Detalii
-									</a>
+									Copiază URL
+								</button>
+								{#if item.atlasId != null && item.state !== 'missing' && item.state !== 'purged'}
 									<button
 										type="button"
 										role="menuitem"
-										class="block w-full rounded px-3 py-1.5 text-left text-sm text-text hover:bg-bg focus-visible:ring-2 focus-visible:ring-blue"
-										onclick={() => {
-											closeScanMenus();
-											copyUrl(item.url);
-										}}
+										class="block w-full rounded px-3 py-1.5 text-left text-sm text-text hover:bg-bg focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
+										disabled={pinningId === item.id || deletingId === item.id}
+										onclick={() => pin(item)}
 									>
-										Copiază URL
+										{pinningId === item.id
+											? 'Se procesează…'
+											: item.pinned
+												? 'Anulează fixarea'
+												: 'Fixează'}
 									</button>
-									{#if item.atlasId != null && item.state !== 'missing' && item.state !== 'purged'}
+								{/if}
+								{#if item.stale}
+									{#if item.state === 'missing' || item.state === 'purged'}
 										<button
 											type="button"
 											role="menuitem"
-											class="block w-full rounded px-3 py-1.5 text-left text-sm text-text hover:bg-bg focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
-											disabled={pinningId === item.id || deletingId === item.id}
-											onclick={() => {
-												closeScanMenus();
-												pin(item);
-											}}
+											class="block w-full rounded px-3 py-1.5 text-left text-sm text-cerry hover:bg-cerry/5 focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
+											disabled={deletingId === item.id || pinningId === item.id}
+											onclick={() => remove(item)}
 										>
-											{pinningId === item.id
-												? 'Se procesează…'
-												: item.pinned
-													? 'Anulează fixarea'
-													: 'Fixează'}
+											{deletingId === item.id ? 'Se elimină…' : 'Elimină din registru'}
+										</button>
+									{:else}
+										<button
+											type="button"
+											role="menuitem"
+											class="block w-full rounded px-3 py-1.5 text-left text-sm text-cerry hover:bg-cerry/5 focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
+											disabled={deletingId === item.id || pinningId === item.id}
+											onclick={() => remove(item)}
+										>
+											{deletingId === item.id ? 'Se șterge…' : 'Mută în coș'}
 										</button>
 									{/if}
-									{#if item.stale}
-										{#if item.state === 'missing' || item.state === 'purged'}
-											<button
-												type="button"
-												role="menuitem"
-												class="block w-full rounded px-3 py-1.5 text-left text-sm text-cerry hover:bg-cerry/5 focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
-												disabled={deletingId === item.id || pinningId === item.id}
-												onclick={() => {
-													closeScanMenus();
-													remove(item);
-												}}
-											>
-												{deletingId === item.id ? 'Se elimină…' : 'Elimină din registru'}
-											</button>
-										{:else}
-											<button
-												type="button"
-												role="menuitem"
-												class="block w-full rounded px-3 py-1.5 text-left text-sm text-cerry hover:bg-cerry/5 focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
-												disabled={deletingId === item.id || pinningId === item.id}
-												onclick={() => {
-													closeScanMenus();
-													remove(item);
-												}}
-											>
-												{deletingId === item.id ? 'Se șterge…' : 'Mută în coș'}
-											</button>
-										{/if}
-									{/if}
-								</div>
-							</details>
+								{/if}
+							</ActionMenu>
 						</div>
 
 						<div class="relative overflow-hidden">

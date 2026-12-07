@@ -39,6 +39,15 @@ export async function getUserById(id: number): Promise<UserRow | null> {
     return row ?? null;
 }
 
+/** Avatar of the person linked to an admin account, if any. */
+export async function getUserAvatar(userId: number): Promise<string | null> {
+    const [row] = await db.select({ foto: schema.people.foto })
+        .from(schema.users)
+        .innerJoin(schema.people, eq(schema.users.personId, schema.people.id))
+        .where(eq(schema.users.id, userId));
+    return row?.foto?.trim() || null;
+}
+
 export async function getUserByUsername(
     username: string,
 ): Promise<UserRow | null> {

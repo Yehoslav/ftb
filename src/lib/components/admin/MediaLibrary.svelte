@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import ActionMenu from './ActionMenu.svelte';
 	import MediaThumbnail from './MediaThumbnail.svelte';
 
 	interface MediaItem {
@@ -375,14 +376,6 @@
         blocked = null;
     }
 
-    function closeMediaMenus(except?: HTMLDetailsElement) {
-        document
-            .querySelectorAll<HTMLDetailsElement>("details[data-media-menu]")
-            .forEach((menu) => {
-                if (menu !== except) menu.open = false;
-            });
-    }
-
     async function bulkPin() {
         if (bulkBusy) return;
         const targets = items.filter((item) => selected.includes(item.id));
@@ -641,95 +634,65 @@
                                 onchange={() => toggleSelected(item.id)}
                                 aria-label={`Selectează ${item.filename}`}
                             />
-                            <details
-                                class="relative"
-                                data-media-menu
-                                ontoggle={(event) => {
-                                    const menu = event.currentTarget as HTMLDetailsElement;
-                                    if (menu.open) closeMediaMenus(menu);
-                                }}
-                            >
-                                <summary
-                                    class="flex cursor-pointer list-none items-center justify-center rounded px-2 py-1 text-base leading-none text-text-muted hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue [&::-webkit-details-marker]:hidden"
-                                    aria-label={`Acțiuni pentru ${item.filename}`}
+                            <ActionMenu label={`Acțiuni pentru ${item.filename}`} class="shrink-0">
+                                <a
+                                    href={`/admin/media/${item.id}`}
+                                    role="menuitem"
+                                    class="block rounded px-3 py-1.5 text-sm text-text no-underline hover:bg-bg focus-visible:ring-2 focus-visible:ring-blue"
                                 >
-                                    <span aria-hidden="true">⋯</span>
-                                </summary>
-                                <div
-                                    class="absolute right-0 z-30 mt-1 w-48 rounded-lg border border-bg-alt bg-white p-1 text-left shadow-lg"
-                                    role="menu"
+                                    Detalii
+                                </a>
+                                <button
+                                    type="button"
+                                    role="menuitem"
+                                    class="block w-full rounded px-3 py-1.5 text-left text-sm text-text hover:bg-bg focus-visible:ring-2 focus-visible:ring-blue"
+                                    onclick={() => copyUrl(item)}
                                 >
-                                    <a
-                                        href={`/admin/media/${item.id}`}
-                                        role="menuitem"
-                                        class="block rounded px-3 py-1.5 text-sm text-text no-underline hover:bg-bg focus-visible:ring-2 focus-visible:ring-blue"
-                                    >
-                                        Detalii
-                                    </a>
+                                    Copiază URL
+                                </button>
+                                {#if item.atlasId != null && item.state !== "missing" && item.state !== "purged"}
                                     <button
                                         type="button"
                                         role="menuitem"
-                                        class="block w-full rounded px-3 py-1.5 text-left text-sm text-text hover:bg-bg focus-visible:ring-2 focus-visible:ring-blue"
-                                        onclick={() => {
-                                            closeMediaMenus();
-                                            copyUrl(item);
-                                        }}
+                                        class="block w-full rounded px-3 py-1.5 text-left text-sm text-text hover:bg-bg focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
+                                        disabled={pinningId === item.id || deletingId === item.id}
+                                        onclick={() => togglePin(item)}
                                     >
-                                        Copiază URL
+                                        {pinningId === item.id
+                                            ? "Se procesează…"
+                                            : item.pinned
+                                                ? "Anulează fixarea"
+                                                : "Fixează"}
                                     </button>
-                                    {#if item.atlasId != null && item.state !== "missing" && item.state !== "purged"}
-                                        <button
-                                            type="button"
-                                            role="menuitem"
-                                            class="block w-full rounded px-3 py-1.5 text-left text-sm text-text hover:bg-bg focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
-                                            disabled={pinningId === item.id || deletingId === item.id}
-                                            onclick={() => {
-                                                closeMediaMenus();
-                                                togglePin(item);
-                                            }}
-                                        >
-                                            {pinningId === item.id
-                                                ? "Se procesează…"
-                                                : item.pinned
-                                                    ? "Anulează fixarea"
-                                                    : "Fixează"}
-                                        </button>
-                                    {/if}
-                                    {#if item.state === "missing" || item.state === "purged"}
-                                        <button
-                                            type="button"
-                                            role="menuitem"
-                                            class="block w-full rounded px-3 py-1.5 text-left text-sm text-cerry hover:bg-cerry/5 focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
-                                            disabled={deletingId === item.id || pinningId === item.id}
-                                            onclick={() => {
-                                                closeMediaMenus();
-                                                remove(item, "registry");
-                                            }}
-                                        >
-                                            {deletingId === item.id
-                                                ? "Se elimină…"
-                                                : "Elimină din registru"}
-                                        </button>
-                                    {:else}
-                                        <button
-                                            type="button"
-                                            role="menuitem"
-                                            class="block w-full rounded px-3 py-1.5 text-left text-sm text-cerry hover:bg-cerry/5 focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
-                                            disabled={deletingId === item.id || pinningId === item.id}
-                                            onclick={() => {
-                                                closeMediaMenus();
-                                                remove(item);
-                                            }}
-                                        >
-                                            {deletingId === item.id
-                                                ? "Se șterge…"
-                                                : item.atlasId != null
-                                                    ? "Mută în coș"
-                                                    : "Șterge"}
-                                        </button>
-                                    {/if}
-                                </div>
-                            </details>
+                                {/if}
+                                {#if item.state === "missing" || item.state === "purged"}
+                                    <button
+                                        type="button"
+                                        role="menuitem"
+                                        class="block w-full rounded px-3 py-1.5 text-left text-sm text-cerry hover:bg-cerry/5 focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
+                                        disabled={deletingId === item.id || pinningId === item.id}
+                                        onclick={() => remove(item, "registry")}
+                                    >
+                                        {deletingId === item.id
+                                            ? "Se elimină…"
+                                            : "Elimină din registru"}
+                                    </button>
+                                {:else}
+                                    <button
+                                        type="button"
+                                        role="menuitem"
+                                        class="block w-full rounded px-3 py-1.5 text-left text-sm text-cerry hover:bg-cerry/5 focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
+                                        disabled={deletingId === item.id || pinningId === item.id}
+                                        onclick={() => remove(item)}
+                                    >
+                                        {deletingId === item.id
+                                            ? "Se șterge…"
+                                            : item.atlasId != null
+                                                ? "Mută în coș"
+                                                : "Șterge"}
+                                    </button>
+                                {/if}
+                            </ActionMenu>
                         </div>
                     {/if}
 

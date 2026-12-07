@@ -1,6 +1,10 @@
 import { redirect } from "@sveltejs/kit";
 import type { LayoutServerLoad } from "./$types";
-import { hasLoginCapableAdmin, resolveSession } from "$lib/server/auth";
+import {
+    getUserAvatar,
+    hasLoginCapableAdmin,
+    resolveSession,
+} from "$lib/server/auth";
 
 export const load: LayoutServerLoad = async ({ cookies, url }) => {
     // Until an admin who can log in exists, the only useful destination is the
@@ -18,5 +22,6 @@ export const load: LayoutServerLoad = async ({ cookies, url }) => {
         redirect(303, "/admin");
     }
 
-    return { user };
+    const avatarUrl = user ? await getUserAvatar(user.userId) : null;
+    return { user, avatarUrl };
 };
