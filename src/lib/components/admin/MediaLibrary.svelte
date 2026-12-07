@@ -127,12 +127,14 @@
     let forceDeleting = $state(false);
     let cancelButton = $state<HTMLButtonElement>();
 
-    const usageHref = (ref: UsageRef): string =>
-        ref.kind === "post"
-            ? `/noutati/${ref.slug}`
-            : ref.kind === "event"
-              ? `/evenimente/${ref.slug}`
-              : `/${ref.slug}`;
+    const KIND_LABELS: Record<UsageRef["kind"], string> = {
+        post: "Articol",
+        page: "Pagină",
+        event: "Eveniment",
+        team: "Echipă",
+        person: "Persoană",
+        member: "Organizație",
+    };
 
     async function remove(item: MediaItem) {
         if (item.atlasId != null) return;
@@ -203,11 +205,12 @@
     });
 
     interface UsageRef {
-        kind: "post" | "page" | "event";
+        kind: "post" | "page" | "event" | "team" | "person" | "member";
         id: number;
         slug: string;
         title: string;
         fields: string[];
+        href: string;
     }
 </script>
 
@@ -399,7 +402,7 @@
                     {#each blocked.usage as ref (`${ref.kind}:${ref.id}`)}
                         <li class="rounded-lg border border-bg-alt p-3 text-sm">
                             <a
-                                href={usageHref(ref)}
+                                href={ref.href}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 class="font-medium text-blue underline hover:text-blue-light focus-visible:ring-2 focus-visible:ring-blue"
@@ -407,11 +410,7 @@
                                 {ref.title}
                             </a>
                             <p class="mt-0.5 text-xs text-text-muted">
-                                {ref.kind === "post"
-                                    ? "Articol"
-                                    : ref.kind === "event"
-                                      ? "Eveniment"
-                                      : "Pagină"}
+                                {KIND_LABELS[ref.kind]}
                                 {#if ref.fields.length}
                                     — folosită în {ref.fields.join(", ")}
                                 {/if}
