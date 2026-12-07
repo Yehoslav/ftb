@@ -31,14 +31,6 @@
 </svelte:head>
 
 <div class="mx-auto max-w-6xl">
-	<nav aria-label="Migă" class="mb-4 text-sm">
-		<a href="/admin/postari" class="text-text-muted no-underline hover:text-oxford">Noutăți</a>
-		<span class="mx-2 text-text-muted" aria-hidden="true">/</span>
-		<span class="font-medium text-text">{data.row.title}</span>
-	</nav>
-
-	<h1 class="mb-6 text-2xl font-bold text-oxford">Editează articolul</h1>
-
 	{#key data.row.id}
 		<PostForm {post} />
 	{/key}

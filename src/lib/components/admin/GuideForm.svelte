@@ -3,6 +3,7 @@
 	import EditorJsEditor from './EditorJsEditor.svelte';
 	import ImagePicker from './ImagePicker.svelte';
 	import MediaLibrary from './MediaLibrary.svelte';
+	import { portal } from '$lib/actions/portal';
 	import { slugify } from '$lib/utils/slugify';
 	import { resurseCategorii } from '$lib/data/resurse';
 
@@ -207,7 +208,7 @@
 						class="w-full rounded-lg border border-bg-alt px-3 py-2 text-sm focus:border-oxford focus:outline-2 focus:outline-oxford"
 					>
 						<option value="">Fără categorie</option>
-						{#each resurseCategorii as cat}
+						{#each resurseCategorii as cat (cat.id)}
 							<option value={cat.id}>{cat.label}</option>
 						{/each}
 					</select>
@@ -297,6 +298,7 @@
 
 {#if mediaModalOpen}
 	<div
+		use:portal
 		class="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"
 		role="dialog"
 		aria-modal="true"

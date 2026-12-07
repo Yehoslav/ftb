@@ -1,5 +1,6 @@
 <script lang="ts">
 	import MediaLibrary from './MediaLibrary.svelte';
+	import { portal } from '$lib/actions/portal';
 
 	interface Props {
 		url?: string | null;
@@ -83,6 +84,7 @@
 
 {#if open}
 	<div
+		use:portal
 		class="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"
 		role="dialog"
 		aria-modal="true"

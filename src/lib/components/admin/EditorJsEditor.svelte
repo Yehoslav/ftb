@@ -672,7 +672,7 @@ function liveIsEmpty(live: { blocks?: Array<{ data?: { text?: unknown } }> }): b
         </div>
     {:else if ready}
         <div
-            class="flex flex-wrap items-center gap-0.5 border-b border-bg-alt bg-bg p-1.5"
+            class="sticky top-[4.75rem] z-20 flex flex-wrap items-center gap-0.5 rounded-t-lg border-b border-bg-alt bg-bg p-1.5"
             role="toolbar"
             aria-label="Formatare text"
         >
@@ -748,7 +748,7 @@ function liveIsEmpty(live: { blocks?: Array<{ data?: { text?: unknown } }> }): b
         </div>
     {/if}
 
-    <div class="max-h-[60vh] min-h-[22rem] overflow-y-auto overscroll-contain">
+    <div>
         <div bind:this={holder}></div>
     </div>
 
@@ -770,7 +770,6 @@ function liveIsEmpty(live: { blocks?: Array<{ data?: { text?: unknown } }> }): b
     }
 
     .rte :global(.codex-editor__redactor) {
-        min-height: 22rem;
         padding: 1rem 1.25rem 3rem;
     }
 

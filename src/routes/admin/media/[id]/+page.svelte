@@ -12,6 +12,7 @@
 		Trash2
 	} from '@lucide/svelte';
 	import MediaThumbnail from '$lib/components/admin/MediaThumbnail.svelte';
+	import { portal } from '$lib/actions/portal';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -528,6 +529,7 @@
 
 {#if trashOpen}
 	<div
+		use:portal
 		class="fixed inset-0 z-50 flex items-center justify-center bg-oxford-dark/50 p-4"
 		role="presentation"
 		onclick={(event) => {

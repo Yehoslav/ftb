@@ -1,5 +1,14 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { portal } from '$lib/actions/portal';
+	import {
+		ArrowLeft,
+		Eye,
+		Pencil,
+		Save,
+		X
+	} from '@lucide/svelte';
+	import ActionMenu from './ActionMenu.svelte';
 	import EditorJsEditor from './EditorJsEditor.svelte';
 	import ImagePicker from './ImagePicker.svelte';
 	import MediaLibrary from './MediaLibrary.svelte';
@@ -57,6 +66,18 @@
 	let pendingInsert: ((url: string, alt?: string) => void) | undefined;
 	// svelte-ignore state_referenced_locally — one-time init din datele articolului
 	let selectedAuthor = $state<number | null>(post?.authorPersonId ?? null);
+	let editingSlug = $state(false);
+	let editingDate = $state(false);
+
+	const dateFormatter = new Intl.DateTimeFormat('ro-RO', {
+		dateStyle: 'medium',
+		timeStyle: 'short'
+	});
+
+	function formatDateTime(value: string): string {
+		const parsed = new Date(value);
+		return Number.isNaN(parsed.getTime()) ? value : dateFormatter.format(parsed);
+	}
 
 	function toLocalInput(d: Date): string {
 		const pad = (n: number) => String(n).padStart(2, '0');
@@ -193,144 +214,244 @@
 		e.preventDefault();
 		save();
 	}}
-	class="space-y-6"
+	class="pb-16"
 	aria-label={isNew ? 'Formular articol nou' : 'Formular editare articol'}
 >
-	{#if error}
-		<p class="rounded-lg bg-cerry/10 px-4 py-3 text-sm text-cerry" role="alert">{error}</p>
-	{/if}
-	{#if saved}
-		<p class="rounded-lg bg-blue/10 px-4 py-3 text-sm text-blue" role="status">
-			Salvat ✓
-		</p>
-	{/if}
-
-	<div class="grid gap-6 lg:grid-cols-3">
-		<div class="space-y-5 lg:col-span-2">
-			<div>
-				<label for="post-title" class="mb-1.5 block text-sm font-medium text-text">Titlu</label>
+	<header
+		class="sticky top-0 z-30 -mx-6 -mt-6 mb-6 border-b border-bg-alt bg-bg/95 px-6 py-3 backdrop-blur lg:-mx-10 lg:-mt-10 lg:px-10"
+	>
+		<div class="flex flex-wrap items-center gap-3">
+			<div class="min-w-0 flex-1">
+				<a
+					href="/admin/postari"
+					class="inline-flex items-center gap-1 text-xs font-medium text-text-muted no-underline hover:text-oxford focus-visible:ring-2 focus-visible:ring-blue"
+				>
+					<ArrowLeft class="h-3.5 w-3.5" aria-hidden="true" />
+					Noutăți
+				</a>
 				<input
 					id="post-title"
 					type="text"
 					bind:value={title}
+					onkeydown={(e) => {
+						if (e.key === 'Enter') e.preventDefault();
+					}}
 					required
-					class="w-full rounded-lg border border-bg-alt px-3.5 py-2.5 text-base font-medium focus:border-oxford focus:outline-2 focus:outline-oxford"
-					placeholder="Titlul articolului"
+					placeholder="Titlu fără nume"
+					aria-label="Titlu"
+					class="mt-0.5 w-full border-0 bg-transparent p-0 text-2xl font-bold text-oxford placeholder:text-text-muted focus:outline-none focus-visible:ring-0"
 				/>
 			</div>
 
-			<div>
-				<label for="post-excerpt" class="mb-1.5 block text-sm font-medium text-text">
-					Rezumat (opțional)
+			<div class="flex flex-wrap items-center gap-2">
+				<label for="post-status" class="sr-only">Stare</label>
+				<select
+					id="post-status"
+					bind:value={status}
+					class="rounded-full border border-bg-alt bg-white px-2.5 py-1 text-xs font-medium focus-visible:ring-2 focus-visible:ring-blue {status ===
+					'published'
+						? 'text-blue'
+						: 'text-text-muted'}"
+				>
+					<option value="draft">Schiță</option>
+					<option value="published">Publicat</option>
+				</select>
+				{#if saved}
+					<span class="text-xs font-medium text-blue" role="status">Salvat</span>
+				{/if}
+				<button
+					type="submit"
+					disabled={saving}
+					class="inline-flex items-center gap-2 rounded-lg bg-oxford px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-oxford-light focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
+				>
+					<Save class="h-4 w-4" aria-hidden="true" />
+					{saving ? 'Se salvează…' : isNew ? 'Creează' : 'Salvează'}
+				</button>
+				<ActionMenu
+					align="right"
+					menuClass="w-52"
+					triggerClass="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-bg-alt bg-white text-text transition-colors hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue"
+				>
+					{#snippet trigger()}
+						<Pencil class="h-4 w-4" aria-hidden="true" />
+					{/snippet}
+					<button
+						type="button"
+						role="menuitem"
+						class="flex w-full items-center gap-2 rounded px-3 py-2 text-left text-sm text-text hover:bg-bg focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
+						disabled={previewing}
+						onclick={preview}
+					>
+						<Eye class="h-4 w-4" aria-hidden="true" />
+						{previewing ? 'Se deschide…' : 'Previzualizează'}
+					</button>
+					<a
+						href="/admin/postari"
+						role="menuitem"
+						class="flex items-center gap-2 rounded px-3 py-2 text-sm text-cerry no-underline hover:bg-cerry/5 focus-visible:ring-2 focus-visible:ring-blue"
+					>
+						<X class="h-4 w-4" aria-hidden="true" />
+						Anulează
+					</a>
+				</ActionMenu>
+			</div>
+		</div>
+
+		{#if error}
+			<p class="mt-2 rounded-lg bg-cerry/10 px-3 py-2 text-sm text-cerry" role="alert">
+				{error}
+			</p>
+		{/if}
+	</header>
+
+	<div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem] xl:grid-cols-[minmax(0,1fr)_20rem]">
+		<div class="min-w-0">
+			<EditorJsEditor bind:html={content} uploadImage={uploadImage} pickImage={pickFromLibrary} />
+		</div>
+
+		<aside
+			class="self-start overflow-hidden rounded-xl border border-bg-alt bg-white lg:sticky lg:top-24 lg:max-h-[calc(100dvh-8rem)] lg:overflow-y-auto"
+			aria-label="Proprietăți articol"
+		>
+			<section class="px-4 py-3.5">
+				<p class="text-[11px] font-semibold uppercase tracking-wide text-text-muted">
+					Autor
+				</p>
+				<div class="mt-2">
+					<PersonPicker bind:selectedId={selectedAuthor} label="" />
+				</div>
+			</section>
+
+			<section class="border-t border-bg-alt px-4 py-3.5">
+				<p class="text-[11px] font-semibold uppercase tracking-wide text-text-muted">
+					Copertă
+				</p>
+				<div class="mt-2">
+					<ImagePicker
+						bind:url={featuredImageUrl}
+						showAlt={false}
+						emptyLabel="Alege o copertă…"
+					/>
+				</div>
+			</section>
+
+			<section class="border-t border-bg-alt px-4 py-3.5">
+				<label for="post-excerpt" class="text-[11px] font-semibold uppercase tracking-wide text-text-muted">
+					Rezumat
 				</label>
 				<textarea
 					id="post-excerpt"
 					bind:value={excerpt}
-					rows="3"
-					class="w-full rounded-lg border border-bg-alt px-3.5 py-2.5 text-sm focus:border-oxford focus:outline-2 focus:outline-oxford"
+					rows="4"
 					placeholder="Scurtă descriere, afișată în liste și social media"
+					class="mt-2 w-full resize-y rounded-lg border border-bg-alt px-2.5 py-2 text-sm focus:border-oxford focus:outline-2 focus:outline-oxford"
 				></textarea>
-			</div>
+			</section>
 
-			<div>
-				<span class="mb-1.5 block text-sm font-medium text-text">Conținut</span>
-				<EditorJsEditor bind:html={content} uploadImage={uploadImage} pickImage={pickFromLibrary} />
-			</div>
-		</div>
+			<section class="border-t border-bg-alt px-4 py-3.5">
+				<label for="post-category" class="text-[11px] font-semibold uppercase tracking-wide text-text-muted">
+					Categorie
+				</label>
+				<select
+					id="post-category"
+					bind:value={category}
+					class="mt-2 w-full rounded-lg border border-bg-alt bg-white px-2.5 py-2 text-sm focus:border-oxford focus:outline-2 focus:outline-oxford"
+				>
+					<option value="actualitati">Actualități</option>
+				</select>
+			</section>
 
-		<div class="space-y-5">
-			<div class="space-y-4 rounded-xl border border-bg-alt bg-white p-4">
-				<div>
-					<label for="post-status" class="mb-1.5 block text-sm font-medium text-text">Stare</label>
-					<select
-						id="post-status"
-						bind:value={status}
-						class="w-full rounded-lg border border-bg-alt px-3 py-2 text-sm focus:border-oxford focus:outline-2 focus:outline-oxford"
-					>
-						<option value="draft">Schiță</option>
-						<option value="published">Publicat</option>
-					</select>
+			<section class="border-t border-bg-alt px-4 py-3.5">
+				<div class="flex items-center justify-between gap-2">
+					<p class="text-[11px] font-semibold uppercase tracking-wide text-text-muted">Slug</p>
+					{#if !editingSlug}
+						<button
+							type="button"
+							class="rounded p-1 text-text-muted transition-colors hover:bg-bg-alt hover:text-oxford focus-visible:ring-2 focus-visible:ring-blue"
+							aria-label="Editează slug-ul"
+							onclick={() => (editingSlug = true)}
+						>
+							<Pencil class="h-3.5 w-3.5" aria-hidden="true" />
+						</button>
+					{/if}
 				</div>
+				{#if editingSlug}
+					<div
+						class="mt-2 flex items-center rounded-lg border border-bg-alt px-2.5 py-2 focus-within:border-oxford focus-within:outline-2 focus-within:outline-oxford"
+					>
+						<span class="shrink-0 font-mono text-xs text-text-muted" aria-hidden="true">
+							/noutati/
+						</span>
+						<input
+							id="post-slug"
+							type="text"
+							bind:value={slug}
+							oninput={() => (slugTouched = true)}
+							onkeydown={(e) => {
+								if (e.key === 'Enter') {
+									e.preventDefault();
+									editingSlug = false;
+								}
+							}}
+							placeholder={slugPreview || 'se generează din titlu'}
+							aria-label="Slug"
+							class="min-w-0 flex-1 border-0 bg-transparent p-0 font-mono text-xs focus:outline-none"
+						/>
+					</div>
+					<button
+						type="button"
+						class="mt-1.5 text-xs font-medium text-oxford underline focus-visible:ring-2 focus-visible:ring-blue"
+						onclick={() => (editingSlug = false)}
+					>
+						Gata
+					</button>
+				{:else}
+					<p class="mt-1 break-all font-mono text-xs text-text">
+						/noutati/{slugPreview || 'se-generează-din-titlu'}
+					</p>
+				{/if}
+			</section>
 
-				<div>
-					<label for="post-date" class="mb-1.5 block text-sm font-medium text-text">Data publicării</label>
+			<section class="border-t border-bg-alt px-4 py-3.5">
+				<div class="flex items-center justify-between gap-2">
+					<p class="text-[11px] font-semibold uppercase tracking-wide text-text-muted">
+						Data publicării
+					</p>
+					{#if !editingDate}
+						<button
+							type="button"
+							class="rounded p-1 text-text-muted transition-colors hover:bg-bg-alt hover:text-oxford focus-visible:ring-2 focus-visible:ring-blue"
+							aria-label="Editează data publicării"
+							onclick={() => (editingDate = true)}
+						>
+							<Pencil class="h-3.5 w-3.5" aria-hidden="true" />
+						</button>
+					{/if}
+				</div>
+				{#if editingDate}
 					<input
 						id="post-date"
 						type="datetime-local"
 						bind:value={date}
-						class="w-full rounded-lg border border-bg-alt px-3 py-2 text-sm focus:border-oxford focus:outline-2 focus:outline-oxford"
+						class="mt-2 w-full rounded-lg border border-bg-alt px-2.5 py-2 text-xs focus:border-oxford focus:outline-2 focus:outline-oxford"
 					/>
-				</div>
-
-				<div>
-					<label for="post-category" class="mb-1.5 block text-sm font-medium text-text">Categorie</label>
-					<select
-						id="post-category"
-						bind:value={category}
-						class="w-full rounded-lg border border-bg-alt px-3 py-2 text-sm focus:border-oxford focus:outline-2 focus:outline-oxford"
+					<button
+						type="button"
+						class="mt-1.5 text-xs font-medium text-oxford underline focus-visible:ring-2 focus-visible:ring-blue"
+						onclick={() => (editingDate = false)}
 					>
-						<option value="actualitati">Actualități</option>
-					</select>
-				</div>
-
-				<div>
-					<label for="post-slug" class="mb-1.5 block text-sm font-medium text-text">Slug (URL)</label>
-					<input
-						id="post-slug"
-						type="text"
-						bind:value={slug}
-						oninput={() => (slugTouched = true)}
-						class="w-full rounded-lg border border-bg-alt px-3 py-2 font-mono text-sm focus:border-oxford focus:outline-2 focus:outline-oxford"
-						placeholder={slugPreview || 'se generează din titlu'}
-				/>
-			</div>
-
-			<div aria-hidden="true" class="border-t border-bg-alt"></div>
-
-			<div class="flex flex-wrap gap-2">
-				<button
-					type="button"
-					disabled={previewing}
-					onclick={preview}
-					class="flex-1 rounded-lg border border-bg-alt bg-white px-4 py-2 text-sm font-medium text-text transition-colors hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
-				>
-					{previewing ? 'Se deschide…' : 'Previzualizează'}
-				</button>
-				<a
-					href="/admin/postari"
-					class="flex-1 rounded-lg border border-cerry/40 bg-white px-4 py-2 text-sm font-medium text-cerry no-underline transition-colors hover:bg-cerry hover:text-white focus-visible:ring-2 focus-visible:ring-blue"
-				>
-					Anulează
-				</a>
-			</div>
-
-			<button
-				type="submit"
-				disabled={saving}
-				class="w-full rounded-lg bg-oxford px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-oxford-light focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
-			>
-				{saving ? 'Se salvează…' : isNew ? 'Creează articolul' : 'Salvează modificările'}
-			</button>
-		</div>
-
-		<div class="rounded-xl border border-bg-alt bg-white p-4">
-			<ImagePicker
-				bind:url={featuredImageUrl}
-				bind:alt={featuredImageAlt}
-				showAlt
-				label="Imagine principală"
-				emptyLabel="Alege o imagine…"
-			/>
-		</div>
-
-		<div class="rounded-xl border border-bg-alt bg-white p-4">
-			<PersonPicker bind:selectedId={selectedAuthor} />
-		</div>
+						Gata
+					</button>
+				{:else}
+					<p class="mt-1 text-sm text-text">{formatDateTime(date)}</p>
+				{/if}
+			</section>
+		</aside>
 	</div>
-</div>
 </form>
 {#if mediaModalOpen}
 	<div
+		use:portal
 		class="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"
 		role="dialog"
 		aria-modal="true"

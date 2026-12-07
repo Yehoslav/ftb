@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { portal } from '$lib/actions/portal';
 
 	interface PersonOption {
 		id: number;
@@ -76,7 +77,9 @@
 </script>
 
 <div class="space-y-2">
-	<span class="block text-sm font-medium text-text">{label}</span>
+	{#if label}
+		<span class="block text-[11px] font-semibold uppercase tracking-wide text-text-muted">{label}</span>
+	{/if}
 
 	{#if loading}
 		<p class="text-xs text-text-muted">Se încarcă…</p>
@@ -121,6 +124,7 @@
 
 {#if modalOpen}
 	<div
+		use:portal
 		class="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"
 		role="dialog"
 		aria-modal="true"

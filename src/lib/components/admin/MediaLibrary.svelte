@@ -14,6 +14,7 @@
 		Upload,
 		X
 	} from '@lucide/svelte';
+	import { portal } from '$lib/actions/portal';
 	import ActionMenu from './ActionMenu.svelte';
 	import MediaThumbnail from './MediaThumbnail.svelte';
 
@@ -925,6 +926,7 @@
 
     {#if blocked}
         <div
+            use:portal
             class="fixed inset-0 z-50 flex items-center justify-center bg-oxford-dark/50 p-4"
             role="presentation"
         >
@@ -991,6 +993,7 @@
 
     {#if uploadOpen}
         <div
+            use:portal
             class="fixed inset-0 z-50 flex items-center justify-center bg-oxford-dark/50 p-4"
             role="presentation"
             onclick={(event) => {
