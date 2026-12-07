@@ -1,10 +1,20 @@
 <script lang="ts">
+	import { invalidateAll } from '$app/navigation';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
-	let filter = $state<'stale' | 'used' | 'all'>('stale');
+	type Status = 'stale' | 'used' | 'all';
+
+	let filter = $state<Status>('stale');
 	let query = $state('');
+	let page = $state(1);
+	let deletingId = $state<number | null>(null);
+	let error = $state('');
+
+	const PAGE_SIZE = 24;
+	const STALE_TOOLTIP =
+		'Nu apare în niciun articol, pagină, eveniment, profil de echipă sau organizație membră.';
 
 	const KIND_LABELS: Record<string, string> = {
 		post: 'Articol',
@@ -27,6 +37,52 @@
 			);
 		})
 	);
+
+	const pageCount = $derived(Math.max(1, Math.ceil(filtered.length / PAGE_SIZE)));
+	const currentPage = $derived(Math.min(page, pageCount));
+	const visible = $derived(
+		filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
+	);
+
+	function setFilter(value: Status) {
+		filter = value;
+		page = 1;
+	}
+
+	function retentionLabel(): string {
+		if (data.trashRetentionDays == null) return '';
+		const days = data.trashRetentionDays;
+		return ` Fișierul poate fi restaurat în următoarele ${days} ${
+			days === 1 ? 'zi' : 'zile'
+		} din Coșul media.`;
+	}
+
+	async function remove(item: (typeof data.items)[number]) {
+		const registryOnly = item.state === 'missing' || item.state === 'purged';
+		const message = registryOnly
+			? `Elimini „${item.filename}” din registrul local?\n\nAssetul nu există în Atlas; linkurile rămân rupte.`
+			: `Muți „${item.filename}” în coșul Atlas?\n\n${retentionLabel()}`;
+		if (!confirm(message)) return;
+
+		deletingId = item.id;
+		error = '';
+		try {
+			const url = registryOnly
+				? `/api/admin/media/${item.id}?registry=true`
+				: `/api/admin/media/${item.id}`;
+			const resp = await fetch(url, { method: 'DELETE' });
+			if (!resp.ok) {
+				const payload = (await resp.json().catch(() => ({}))) as {
+					error?: string;
+				};
+				error = payload.error ?? `Ștergerea a eșuat (${resp.status}).`;
+				return;
+			}
+			await invalidateAll();
+		} finally {
+			deletingId = null;
+		}
+	}
 </script>
 
 <svelte:head>
@@ -93,7 +149,7 @@
 							? 'bg-oxford text-white'
 							: 'bg-bg text-text hover:bg-bg-alt'}"
 						aria-pressed={filter === value}
-						onclick={() => (filter = value as typeof filter)}
+						onclick={() => setFilter(value as Status)}
 					>
 						{label}
 					</button>
@@ -109,6 +165,7 @@
 				id="media-scan-search"
 				type="search"
 				bind:value={query}
+				oninput={() => (page = 1)}
 				placeholder="ex. logo sau ih7wq4zu4kmx529qty"
 				class="w-full max-w-md rounded-lg border border-bg-alt px-3 py-2 text-sm focus:border-oxford focus:outline-2 focus:outline-oxford"
 			/>
@@ -118,84 +175,180 @@
 			{filtered.length} fișier{filtered.length === 1 ? '' : 'e'} afișat{filtered.length === 1
 				? ''
 				: 'e'}
+			{#if pageCount > 1}
+				· pagina {currentPage} din {pageCount}
+			{/if}
 		</p>
+
+		{#if error}
+			<p class="rounded-lg border border-cerry/30 bg-cerry/5 p-3 text-sm text-cerry" role="alert">
+				{error}
+			</p>
+		{/if}
 
 		{#if filtered.length === 0}
 			<p class="rounded-xl border border-bg-alt bg-white p-5 text-sm text-text-muted">
 				Niciun fișier nu corespunde filtrului.
 			</p>
 		{:else}
-			<ul class="space-y-3" role="list">
-				{#each filtered as item (item.id)}
-					<li class="rounded-xl border border-bg-alt bg-white p-4">
-						<div class="flex gap-4">
-							{#if item.type === 'image'}
-								<img
-									src={item.url}
-									alt=""
-									class="h-16 w-16 shrink-0 rounded-lg border border-bg-alt object-cover"
-									loading="lazy"
-								/>
-							{:else}
-								<div
-									class="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg bg-bg-alt text-2xl"
-									aria-hidden="true"
-								>
-									{item.type === 'video' ? '▶' : '📄'}
-								</div>
-							{/if}
+			<ul class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" role="list">
+				{#each visible as item (item.id)}
+					<li class="flex flex-col rounded-lg border border-bg-alt bg-white">
+						{#if item.type === 'image' && item.state !== 'missing' && item.state !== 'purged'}
+							<a
+								href={`/admin/media/${item.id}`}
+								class="block overflow-hidden rounded-t-lg focus-visible:ring-2 focus-visible:ring-blue"
+							>
+								<img src={item.url} alt="" class="h-32 w-full object-cover" loading="lazy" />
+							</a>
+						{:else}
+							<div
+								class="flex h-32 w-full items-center justify-center rounded-t-lg bg-bg-alt text-3xl"
+								aria-hidden="true"
+							>
+								{item.state === 'missing' || item.state === 'purged'
+									? '🗑'
+									: item.type === 'video'
+										? '▶'
+										: '📄'}
+							</div>
+						{/if}
 
-							<div class="min-w-0 flex-1">
-								<div class="flex flex-wrap items-center gap-2">
-									<p class="truncate font-medium text-text" title={item.filename}>
-										{item.filename}
-									</p>
-									{#if item.stale}
+						<div class="flex flex-1 flex-col gap-2 p-3">
+							<div class="flex items-start gap-1.5">
+								<a
+									href={`/admin/media/${item.id}`}
+									class="min-w-0 flex-1 truncate text-sm font-medium text-oxford underline decoration-transparent underline-offset-2 hover:decoration-current focus-visible:ring-2 focus-visible:ring-blue"
+									title={`Deschide detaliile pentru ${item.filename}`}
+								>
+									{item.filename}
+								</a>
+								{#if item.pinned}
+									<span
+										class="shrink-0 rounded bg-sunglow/40 px-1.5 py-0.5 text-[10px] font-medium text-text"
+										title="Fișier fixat: nu este eliminat automat din coș"
+									>
+										★
+									</span>
+								{/if}
+							</div>
+
+							<div class="flex flex-wrap items-center gap-1.5">
+								{#if item.stale}
+									<button
+										type="button"
+										class="group relative inline-flex cursor-help border-0 bg-transparent p-0"
+										aria-label={STALE_TOOLTIP}
+									>
 										<span class="rounded-full bg-cerry/10 px-2 py-0.5 text-xs font-medium text-cerry">
 											neutilizat
 										</span>
-									{:else}
-										<span class="rounded-full bg-blue/10 px-2 py-0.5 text-xs font-medium text-oxford">
-											{item.usages.length} {item.usages.length === 1 ? 'referință' : 'referințe'}
+										<span
+											class="pointer-events-none absolute left-0 top-full z-20 mt-1 hidden w-60 rounded-lg bg-oxford px-3 py-2 text-left text-xs font-normal text-white shadow-lg group-hover:block group-focus:block"
+										>
+											{STALE_TOOLTIP}
 										</span>
-									{/if}
-								</div>
-								<p class="mt-0.5 text-xs text-text-muted">
-									{item.type}
-									{#if item.atlasId}
-										· <code class="rounded bg-bg px-1">{item.atlasId}</code>
-									{:else}
-										· fără Atlas ID (legacy)
-									{/if}
-								</p>
+									</button>
+								{:else}
+									<span class="rounded-full bg-blue/10 px-2 py-0.5 text-xs font-medium text-oxford">
+										{item.usages.length} {item.usages.length === 1 ? 'referință' : 'referințe'}
+									</span>
+								{/if}
+								{#if item.state === 'missing' || item.state === 'purged'}
+									<span class="rounded-full bg-orange/10 px-2 py-0.5 text-xs font-medium text-orange">
+										{item.state === 'missing' ? 'lipsește' : 'eliminat'}
+									</span>
+								{/if}
+								{#if !item.atlasId}
+									<span class="rounded-full bg-bg-alt px-2 py-0.5 text-xs font-medium text-text-muted">
+										legacy
+									</span>
+								{/if}
+							</div>
 
-								{#if item.usages.length > 0}
-									<ul class="mt-2 space-y-1 border-t border-bg-alt pt-2" role="list">
+							<p class="truncate text-xs text-text-muted" title={item.atlasId ?? ''}>
+								{item.type}
+								{#if item.atlasId}
+									· <code class="rounded bg-bg px-1">{item.atlasId}</code>
+								{/if}
+							</p>
+
+							{#if item.usages.length > 0}
+								<details class="text-xs">
+									<summary
+										class="cursor-pointer font-medium text-oxford focus-visible:ring-2 focus-visible:ring-blue"
+									>
+										Vezi referințele ({item.usages.length})
+									</summary>
+									<ul class="mt-1.5 space-y-1" role="list">
 										{#each item.usages as ref (`${ref.kind}:${ref.id}`)}
-											<li class="flex flex-wrap items-baseline gap-x-2 text-sm">
+											<li>
 												<a
 													href={ref.href}
 													class="font-medium text-oxford no-underline hover:underline focus-visible:ring-2 focus-visible:ring-blue"
 												>
 													{ref.title}
 												</a>
-												<span class="text-xs text-text-muted">
-													{KIND_LABELS[ref.kind] ?? ref.kind} · {ref.fields.join(', ')}
+												<span class="text-text-muted">
+													· {KIND_LABELS[ref.kind] ?? ref.kind} · {ref.fields.join(', ')}
 												</span>
 											</li>
 										{/each}
 									</ul>
-								{:else}
-									<p class="mt-2 border-t border-bg-alt pt-2 text-sm text-cerry">
-										Nu apare în niciun articol, pagină, eveniment, profil de echipă sau
-										organizație membră.
-									</p>
+								</details>
+							{/if}
+
+							<div class="mt-auto flex flex-wrap gap-1.5 pt-1">
+								<a
+									href={`/admin/media/${item.id}`}
+									class="rounded border border-bg-alt px-2 py-1 text-xs font-medium text-text no-underline hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue"
+								>
+									Detalii
+								</a>
+								{#if item.stale}
+									<button
+										type="button"
+										class="rounded border border-cerry/40 px-2 py-1 text-xs font-medium text-cerry hover:bg-cerry hover:text-white focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
+										disabled={deletingId === item.id}
+										onclick={() => remove(item)}
+									>
+										{deletingId === item.id
+											? 'Se șterge…'
+											: item.state === 'missing' || item.state === 'purged'
+												? 'Elimină din registru'
+												: 'Mută în coș'}
+									</button>
 								{/if}
 							</div>
 						</div>
 					</li>
 				{/each}
 			</ul>
+
+			{#if pageCount > 1}
+				<nav
+					class="flex items-center justify-between gap-3 rounded-xl border border-bg-alt bg-white p-3"
+					aria-label="Paginare rezultate"
+				>
+					<button
+						type="button"
+						class="rounded-lg border border-bg-alt px-3 py-1.5 text-sm font-medium text-text transition-colors hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-40"
+						disabled={currentPage <= 1}
+						onclick={() => (page = currentPage - 1)}
+					>
+						← Înapoi
+					</button>
+					<p class="text-sm text-text-muted">Pagina {currentPage} din {pageCount}</p>
+					<button
+						type="button"
+						class="rounded-lg border border-bg-alt px-3 py-1.5 text-sm font-medium text-text transition-colors hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-40"
+						disabled={currentPage >= pageCount}
+						onclick={() => (page = currentPage + 1)}
+					>
+						Înainte →
+					</button>
+				</nav>
+			{/if}
 		{/if}
 	</section>
 
@@ -245,7 +398,7 @@
 			</li>
 			<li>
 				Nu pot fi detectate URL-uri scrise direct în componente Svelte sau în fișiere
-				statice.
+				static.
 			</li>
 		</ul>
 	</section>

@@ -515,7 +515,7 @@ function chunk<T>(values: T[], size: number): T[][] {
  * instead of going blank because Atlas had a bad moment. Atlas accepts at most
  * 500 ids per call.
  */
-async function lookupAtlasStates(
+export async function getAtlasStates(
     ids: string[],
 ): Promise<Map<string, { state: AssetStateName; pinned: boolean }>> {
     const states = new Map<
@@ -559,7 +559,7 @@ export async function listMedia(
     const atlasIds = rows
         .map((row) => row.atlasId)
         .filter((id): id is string => id != null);
-    const states = await lookupAtlasStates(atlasIds);
+    const states = await getAtlasStates(atlasIds);
 
     return rows
         .map((row) => {
