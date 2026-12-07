@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import MediaThumbnail from './MediaThumbnail.svelte';
 
 	interface MediaItem {
         id: number;
@@ -22,6 +23,8 @@
         multiple?: boolean;
         imageOnly?: boolean;
         maxSizeBytes?: number;
+        uploadOpen?: boolean;
+        showUploadButton?: boolean;
     }
 
     const ALLOWED_IMAGE_TYPES = ["image/webp", "image/jpeg", "image/jxl", "image/png"];
@@ -32,7 +35,9 @@
         onPickMany,
         multiple = false,
         imageOnly = false,
-        maxSizeBytes = 5 * 1024 * 1024
+        maxSizeBytes = 5 * 1024 * 1024,
+        uploadOpen = $bindable(false),
+        showUploadButton = true
     }: Props = $props();
 
     let selected = $state<number[]>([]);
@@ -55,18 +60,27 @@
     let uploading = $state(false);
     let error = $state("");
     let filter = $state<"all" | "image" | "document" | "video">("all");
-    let fileInput: HTMLInputElement | undefined;
+    let query = $state("");
+    let sort = $state<"newest" | "oldest" | "name" | "name-desc">("newest");
+    let page = $state(1);
+    let total = $state(0);
+    let fileInput = $state<HTMLInputElement>();
     let dragOver = $state(false);
     let trashRetentionDays = $state<number | null>(null);
     let pinningId = $state<number | null>(null);
     let bulkNotice = $state<string | null>(null);
     let bulkBusy = $state(false);
+    let searchTimer: ReturnType<typeof setTimeout> | null = null;
+    let uploadMessage = $state("");
+    let urlValue = $state("");
+    let importing = $state(false);
+    let closeUploadButton = $state<HTMLButtonElement>();
 
+    const PAGE_SIZE = 24;
     const effectiveFilter = $derived(imageOnly ? "image" : filter);
-    const filtered = $derived(
-        effectiveFilter === "all" ? items : items.filter((i) => i.type === effectiveFilter),
-    );
-    const selectedItems = $derived(filtered.filter((i) => selected.includes(i.id)));
+    const selectedItems = $derived(items.filter((i) => selected.includes(i.id)));
+    const pageCount = $derived(Math.max(1, Math.ceil(total / PAGE_SIZE)));
+    const currentPage = $derived(Math.min(page, pageCount));
     // Pin and delete belong to the media library itself, not to a picker that
     // an editor opened while writing an article or page.
     const canManage = $derived(!onPick && !onPickMany);
@@ -74,51 +88,194 @@
     async function load() {
         loading = true;
         try {
-            const resp = await fetch("/api/admin/media");
+            const params = new URLSearchParams();
+            if (effectiveFilter !== "all") params.set("type", effectiveFilter);
+            const search = query.trim();
+            if (search) params.set("q", search);
+            params.set("sort", sort);
+            params.set("page", String(page));
+            params.set("pageSize", String(PAGE_SIZE));
+
+            const resp = await fetch(`/api/admin/media?${params}`);
             if (resp.ok) {
                 const data = (await resp.json()) as {
                     items: MediaItem[];
+                    total: number;
                     trashRetentionDays: number | null;
                 };
                 items = data.items;
+                total = data.total;
                 trashRetentionDays = data.trashRetentionDays;
                 selected = selected.filter((id) =>
                     items.some((item) => item.id === id)
                 );
+
+                const pages = Math.max(1, Math.ceil(data.total / PAGE_SIZE));
+                if (page > pages) {
+                    page = pages;
+                    await load();
+                }
             }
         } finally {
             loading = false;
         }
     }
 
+    function setFilter(value: typeof filter) {
+        if (filter === value) return;
+        filter = value;
+        page = 1;
+        load();
+    }
+
+    function setSort(value: typeof sort) {
+        if (sort === value) return;
+        sort = value;
+        page = 1;
+        load();
+    }
+
+    function onSearchInput() {
+        page = 1;
+        if (searchTimer) clearTimeout(searchTimer);
+        searchTimer = setTimeout(() => {
+            searchTimer = null;
+            load();
+        }, 250);
+    }
+
+    function goToPage(value: number) {
+        const next = Math.min(Math.max(1, value), pageCount);
+        if (next === page) return;
+        page = next;
+        load();
+    }
+
     async function upload(files: FileList | File[]) {
-        error = "";
+        uploadMessage = "";
         uploading = true;
+        let uploaded = 0;
+        const problems: string[] = [];
         try {
             for (const file of Array.from(files)) {
                 if (imageOnly) {
                     if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
-                        error =
-                            `"${file.name}" nu este o imagine permisă. Doar WEBP, JPG, JXL sau PNG.`;
+                        problems.push(
+                            `"${file.name}" nu este o imagine permisă. Doar WEBP, JPG, JXL sau PNG.`,
+                        );
                         continue;
                     }
                     if (file.size > maxSizeBytes) {
-                        error = `"${file.name}" depășește limita de ${maxSizeLabel}.`;
+                        problems.push(
+                            `"${file.name}" depășește limita de ${maxSizeLabel}.`,
+                        );
                         continue;
                     }
                 }
                 const form = new FormData();
                 form.append("file", file);
-                const resp = await fetch("/api/admin/media", { method: "POST", body: form });
+                const resp = await fetch("/api/admin/media", {
+                    method: "POST",
+                    body: form,
+                });
                 if (!resp.ok) {
-                    const data = (await resp.json().catch(() => ({}))) as { error?: string };
-                    error = data.error ?? `Upload eșuat (${resp.status}) pentru ${file.name}`;
+                    const data = (await resp.json().catch(() => ({}))) as {
+                        error?: string;
+                    };
+                    problems.push(
+                        data.error ??
+                            `Upload eșuat (${resp.status}) pentru ${file.name}`,
+                    );
                     continue;
                 }
-                await load();
+                uploaded += 1;
             }
         } finally {
             uploading = false;
+        }
+
+        if (uploaded > 0) await load();
+        if (problems.length > 0) {
+            uploadMessage = problems.join(" ");
+            return;
+        }
+        if (uploaded > 0) {
+            uploadOpen = false;
+            bulkNotice = `${uploaded} ${
+                uploaded === 1 ? "fișier încărcat" : "fișiere încărcate"
+            }.`;
+        }
+    }
+
+    function openUpload() {
+        uploadMessage = "";
+        dragOver = false;
+        uploadOpen = true;
+    }
+
+    function closeUpload() {
+        if (uploading || importing) return;
+        uploadOpen = false;
+        uploadMessage = "";
+        urlValue = "";
+    }
+
+    $effect(() => {
+        if (!uploadOpen) return;
+        const onKey = (event: KeyboardEvent) => {
+            if (event.key === "Escape" && !uploading && !importing) {
+                uploadOpen = false;
+                uploadMessage = "";
+                urlValue = "";
+            }
+        };
+        document.addEventListener("keydown", onKey);
+        closeUploadButton?.focus();
+        return () => document.removeEventListener("keydown", onKey);
+    });
+
+    async function importFromUrl() {
+        const url = urlValue.trim();
+        if (!url || importing) return;
+
+        importing = true;
+        uploadMessage = "";
+        try {
+            const resp = await fetch("/api/admin/media/import", {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({ items: [{ url }] }),
+            });
+            const data = (await resp.json().catch(() => ({}))) as {
+                imported?: MediaItem[];
+                reused?: MediaItem[];
+                failed?: { error?: string }[];
+                error?: string;
+            };
+            if (!resp.ok) {
+                uploadMessage = data.error ??
+                    `Importul a eșuat (${resp.status}).`;
+                return;
+            }
+            const item = data.imported?.[0] ?? data.reused?.[0];
+            if (!item) {
+                uploadMessage = data.failed?.[0]?.error ??
+                    "Importul a eșuat.";
+                return;
+            }
+            if (imageOnly && item.type !== "image") {
+                uploadMessage = "Fișierul importat nu este o imagine.";
+                return;
+            }
+            const reused = (data.reused?.length ?? 0) > 0;
+            urlValue = "";
+            await load();
+            uploadOpen = false;
+            bulkNotice = reused
+                ? `„${item.filename}” exista deja în Atlas și a fost refolosit.`
+                : `Fișier importat: ${item.filename}.`;
+        } finally {
+            importing = false;
         }
     }
 
@@ -351,6 +508,9 @@
 
     onMount(() => {
         load();
+        return () => {
+            if (searchTimer) clearTimeout(searchTimer);
+        };
     });
 
     interface UsageRef {
@@ -364,60 +524,65 @@
 </script>
 
 <div class="@container space-y-4 {canManage && selected.length > 0 ? 'pb-28' : ''}">
-    <div
-        class="rounded-lg border-2 border-dashed p-4 text-center transition-colors @md:p-6 {dragOver
-            ? 'border-blue bg-blue/5'
-            : 'border-bg-alt bg-bg'}"
-        role="region"
-        aria-label="Zonă upload fișiere"
-        ondragover={(e) => {
-            e.preventDefault();
-            dragOver = true;
-        }}
-        ondragleave={() => (dragOver = false)}
-        ondrop={onDrop}
-    >
-        <p class="mb-3 text-sm text-text-muted">
-            {imageOnly
-                ? `Trage imagini aici sau selectează-le. Formate permise: WEBP, JPG, JXL sau PNG (max ${maxSizeLabel}).`
-                : "Trage fișiere aici sau selectează-le. Imagini, documente PDF/Word, video (max 25 MB)."}
-        </p>
-        <button
-            type="button"
-            class="rounded-lg bg-oxford px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-oxford-light focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
-            disabled={uploading}
-            onclick={() => fileInput?.click()}
-        >
-            {uploading ? "Se încarcă…" : "Încarcă fișier"}
-        </button>
-        {#if error}
-            <p class="mt-3 text-sm text-cerry" role="alert">{error}</p>
-        {/if}
-        <input
-            bind:this={fileInput}
-            type="file"
-            multiple
-            accept={imageOnly ? IMAGE_ACCEPT : undefined}
-            class="hidden"
-            onchange={onChosen}
-            aria-label="Selectează fișiere pentru upload"
-        />
-    </div>
-
-    {#if !imageOnly}
-        <div class="flex flex-wrap gap-2" role="group" aria-label="Filtrează după tip">
-            {#each [["all", "Toate"], ["image", "Imagini"], ["document", "Documente"], ["video", "Video"]] as [value, label] (value)}
-                <button
-                    type="button"
-                    class="rounded-full px-3 py-1 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-blue {filter === value ? 'bg-oxford text-white' : 'bg-bg text-text hover:bg-bg-alt'}"
-                    aria-pressed={filter === value}
-                    onclick={() => (filter = value as typeof filter)}
-                >
-                    {label}
-                </button>
-            {/each}
+    {#if showUploadButton}
+        <div class="flex justify-end">
+            <button
+                type="button"
+                class="rounded-lg bg-oxford px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-oxford-light focus-visible:ring-2 focus-visible:ring-blue"
+                onclick={openUpload}
+            >
+                Adaugă fișier
+            </button>
         </div>
     {/if}
+
+    {#if error}
+        <p class="rounded-lg border border-cerry/30 bg-cerry/5 p-3 text-sm text-cerry" role="alert">
+            {error}
+        </p>
+    {/if}
+
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        {#if !imageOnly}
+            <div class="flex flex-wrap gap-2" role="group" aria-label="Filtrează după tip">
+                {#each [["all", "Toate"], ["image", "Imagini"], ["document", "Documente"], ["video", "Video"]] as [value, label] (value)}
+                    <button
+                        type="button"
+                        class="rounded-full px-3 py-1 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-blue {filter === value ? 'bg-oxford text-white' : 'bg-bg text-text hover:bg-bg-alt'}"
+                        aria-pressed={filter === value}
+                        onclick={() => setFilter(value as typeof filter)}
+                    >
+                        {label}
+                    </button>
+                {/each}
+            </div>
+        {/if}
+
+        <div class="ml-auto flex flex-wrap items-center gap-2">
+            <label for="media-search" class="sr-only">Caută fișiere</label>
+            <input
+                id="media-search"
+                type="search"
+                bind:value={query}
+                oninput={onSearchInput}
+                placeholder="Caută fișiere…"
+                class="w-full rounded-lg border border-bg-alt px-3 py-2 text-sm focus:border-oxford focus:outline-2 focus:outline-oxford sm:w-56"
+            />
+            <label for="media-sort" class="sr-only">Sortează fișierele</label>
+            <select
+                id="media-sort"
+                value={sort}
+                onchange={(event) =>
+                    setSort((event.currentTarget as HTMLSelectElement).value as typeof sort)}
+                class="rounded-lg border border-bg-alt bg-white px-3 py-2 text-sm focus:border-oxford focus:outline-2 focus:outline-oxford"
+            >
+                <option value="newest">Cele mai noi</option>
+                <option value="oldest">Cele mai vechi</option>
+                <option value="name">Nume A–Z</option>
+                <option value="name-desc">Nume Z–A</option>
+            </select>
+        </div>
+    </div>
 
     {#if bulkNotice}
         <div
@@ -435,13 +600,37 @@
         </div>
     {/if}
 
-    {#if loading}
+    <p class="flex items-center gap-2 text-sm text-text-muted" aria-live="polite">
+        {#if loading}
+            <span
+                class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-bg-alt border-t-oxford"
+                aria-hidden="true"
+            ></span>
+        {/if}
+        {total}
+        {total === 1 ? "fișier" : "fișiere"}
+        {#if pageCount > 1}
+            · pagina {currentPage} din {pageCount}
+        {/if}
+    </p>
+
+    {#if loading && items.length === 0}
         <p class="text-sm text-text-muted">Se încarcă biblioteca media…</p>
-    {:else if filtered.length === 0}
-        <p class="text-sm text-text-muted">Niciun fișier încărcat.</p>
+    {:else if items.length === 0}
+        <p class="text-sm text-text-muted">
+            {query.trim() || effectiveFilter !== "all"
+                ? "Niciun fișier nu corespunde căutării."
+                : "Niciun fișier încărcat."}
+        </p>
     {:else}
-        <ul class="grid grid-cols-2 gap-3 @sm:grid-cols-3 @2xl:grid-cols-4" role="list">
-            {#each filtered as item (item.id)}
+        <ul
+            class="grid grid-cols-2 gap-3 @sm:grid-cols-3 @2xl:grid-cols-4 {loading
+                ? 'pointer-events-none opacity-60 transition-opacity'
+                : 'transition-opacity'}"
+            role="list"
+            aria-busy={loading}
+        >
+            {#each items as item (item.id)}
                 <li class="group flex flex-col rounded-lg border border-bg-alt bg-white transition duration-200 hover:border-oxford/30 hover:shadow-md focus-within:shadow-md motion-safe:hover:-translate-y-0.5">
                     {#if canManage}
                         <div class="flex items-center justify-between gap-2 rounded-t-lg border-b border-bg-alt bg-bg/60 px-2 py-1.5">
@@ -552,15 +741,19 @@
                                     class="block focus-visible:ring-2 focus-visible:ring-blue"
                                     aria-label={`Deschide detaliile pentru ${item.filename}`}
                                 >
-                                    <img
+                                    <MediaThumbnail
                                         src={item.url}
                                         alt={item.alt}
-                                        class="h-32 w-full object-cover transition-transform duration-300 motion-safe:group-hover:scale-[1.03]"
-                                        loading="lazy"
+                                        class="h-32 w-full"
+                                        zoom
                                     />
                                 </a>
                             {:else}
-                                <img src={item.url} alt={item.alt} class="h-32 w-full object-cover" loading="lazy" />
+                                <MediaThumbnail
+                                    src={item.url}
+                                    alt={item.alt}
+                                    class="h-32 w-full"
+                                />
                             {/if}
                         {:else}
                             <div class="flex h-32 w-full items-center justify-center bg-bg-alt text-3xl" aria-hidden="true">
@@ -636,6 +829,31 @@
                 </li>
             {/each}
         </ul>
+
+        {#if pageCount > 1}
+            <nav
+                class="flex items-center justify-between gap-3 rounded-xl border border-bg-alt bg-white p-3"
+                aria-label="Paginare bibliotecă"
+            >
+                <button
+                    type="button"
+                    class="rounded-lg border border-bg-alt px-3 py-1.5 text-sm font-medium text-text transition-colors hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-40"
+                    disabled={loading || currentPage <= 1}
+                    onclick={() => goToPage(currentPage - 1)}
+                >
+                    ← Înapoi
+                </button>
+                <p class="text-sm text-text-muted">Pagina {currentPage} din {pageCount}</p>
+                <button
+                    type="button"
+                    class="rounded-lg border border-bg-alt px-3 py-1.5 text-sm font-medium text-text transition-colors hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-40"
+                    disabled={loading || currentPage >= pageCount}
+                    onclick={() => goToPage(currentPage + 1)}
+                >
+                    Înainte →
+                </button>
+            </nav>
+        {/if}
     {/if}
 
     {#if canManage && selected.length > 0}
@@ -773,6 +991,144 @@
                         onclick={cancelBlocked}
                     >
                         Anulează
+                    </button>
+                </div>
+            </div>
+        </div>
+    {/if}
+
+    {#if uploadOpen}
+        <div
+            class="fixed inset-0 z-50 flex items-center justify-center bg-oxford-dark/50 p-4"
+            role="presentation"
+            onclick={(event) => {
+                if (event.target === event.currentTarget) closeUpload();
+            }}
+        >
+            <div
+                class="max-h-[85vh] w-full max-w-xl overflow-y-auto rounded-xl bg-white p-6 shadow-xl"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="upload-title"
+                tabindex="-1"
+            >
+                <div class="flex items-start justify-between gap-3">
+                    <div>
+                        <h2 id="upload-title" class="text-lg font-bold text-oxford">Adaugă fișier</h2>
+                        <p class="mt-1 text-sm text-text-muted">
+                            Trage fișiere, alege-le de pe calculator sau importă-le dintr-un URL.
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        bind:this={closeUploadButton}
+                        class="rounded p-1 text-xl leading-none text-text-muted hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue"
+                        aria-label="Închide"
+                        onclick={closeUpload}
+                    >
+                        ×
+                    </button>
+                </div>
+
+                <div
+                    class="mt-4 rounded-lg border-2 border-dashed p-6 text-center transition-colors {dragOver
+                        ? 'border-blue bg-blue/5'
+                        : 'border-bg-alt bg-bg'}"
+                    role="region"
+                    aria-label="Zonă upload fișiere"
+                    ondragover={(event) => {
+                        event.preventDefault();
+                        dragOver = true;
+                    }}
+                    ondragleave={() => (dragOver = false)}
+                    ondrop={onDrop}
+                >
+                    <p class="mb-3 text-sm text-text-muted">
+                        {imageOnly
+                            ? `Trage imagini aici sau alege-le. Formate permise: WEBP, JPG, JXL sau PNG (max ${maxSizeLabel}).`
+                            : "Trage fișiere aici sau alege-le de pe calculator. Imagini, documente PDF/Word, video (max 25 MB)."}
+                    </p>
+                    <button
+                        type="button"
+                        class="inline-flex items-center justify-center gap-2 rounded-lg bg-oxford px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-oxford-light focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
+                        disabled={uploading}
+                        onclick={() => fileInput?.click()}
+                    >
+                        {#if uploading}
+                            <span
+                                class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white"
+                                aria-hidden="true"
+                            ></span>
+                        {/if}
+                        {uploading ? "Se încarcă…" : "Alege fișiere"}
+                    </button>
+                    <input
+                        bind:this={fileInput}
+                        type="file"
+                        multiple
+                        accept={imageOnly ? IMAGE_ACCEPT : undefined}
+                        class="hidden"
+                        onchange={onChosen}
+                        aria-label="Selectează fișiere pentru upload"
+                    />
+                </div>
+
+                <form
+                    class="mt-5 border-t border-bg-alt pt-4"
+                    onsubmit={(event) => {
+                        event.preventDefault();
+                        importFromUrl();
+                    }}
+                >
+                    <label for="media-import-url" class="block text-sm font-medium text-text">
+                        Importă dintr-un URL
+                    </label>
+                    <div class="mt-1.5 flex flex-wrap gap-2">
+                        <input
+                            id="media-import-url"
+                            type="url"
+                            bind:value={urlValue}
+                            placeholder="https://exemplu.ro/fișier.jpg"
+                            class="min-w-0 flex-1 rounded-lg border border-bg-alt px-3 py-2 text-sm focus:border-oxford focus:outline-2 focus:outline-oxford"
+                            disabled={importing}
+                        />
+                        <button
+                            type="submit"
+                            class="inline-flex items-center justify-center gap-2 rounded-lg border border-bg-alt px-3 py-2 text-sm font-medium text-text transition-colors hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
+                            disabled={importing || urlValue.trim() === ""}
+                        >
+                            {#if importing}
+                                <span
+                                    class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-bg-alt border-t-oxford"
+                                    aria-hidden="true"
+                                ></span>
+                            {/if}
+                            {importing ? "Se importă…" : "Importă"}
+                        </button>
+                    </div>
+                    <p class="mt-1 text-xs text-text-muted">
+                        Fișierul este descărcat și copiat în Atlas; linkul extern nu este folosit
+                        direct.
+                    </p>
+                </form>
+
+                {#if uploadMessage}
+                    <p
+                        class="mt-3 rounded-lg border border-cerry/30 bg-cerry/5 p-2.5 text-sm text-cerry"
+                        role="alert"
+                    >
+                        {uploadMessage}
+                    </p>
+                {/if}
+
+                <div class="mt-5 flex justify-end">
+                    <button
+                        type="button"
+                        class="rounded-lg border border-bg-alt px-4 py-2 text-sm font-medium text-text transition-colors hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
+                        disabled={uploading || importing}
+                        onclick={closeUpload}
+                    >
+                        Închide
                     </button>
                 </div>
             </div>

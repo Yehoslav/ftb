@@ -1,4 +1,5 @@
 <script lang="ts">
+	import MediaThumbnail from '$lib/components/admin/MediaThumbnail.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -171,10 +172,12 @@
 			<h2 id="asset-preview" class="text-lg font-semibold text-text">Previzualizare</h2>
 			<div class="overflow-hidden rounded-xl border border-bg-alt bg-white">
 				{#if canPreview}
-					<img
+					<MediaThumbnail
 						src={data.item.url}
 						alt={data.item.alt}
-						class="max-h-80 w-full bg-bg object-contain"
+						class="h-72 w-full"
+						fit="contain"
+						loading="eager"
 					/>
 				{:else}
 					<div class="flex h-56 w-full items-center justify-center bg-bg-alt text-5xl" aria-hidden="true">

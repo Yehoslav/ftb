@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
+	import { navigating } from '$app/state';
+	import MediaThumbnail from '$lib/components/admin/MediaThumbnail.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -245,6 +247,16 @@
 		</div>
 	</header>
 
+	{#if navigating.to}
+		<p class="flex items-center gap-2 text-sm text-text-muted" role="status">
+			<span
+				class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-bg-alt border-t-oxford"
+				aria-hidden="true"
+			></span>
+			Se actualizează scanarea…
+		</p>
+	{/if}
+
 	<section aria-label="Sumar scanare">
 		<ul class="grid grid-cols-2 gap-3 sm:grid-cols-4" role="list">
 			<li class="rounded-xl border border-bg-alt bg-white p-4">
@@ -485,12 +497,7 @@
 									class="block focus-visible:ring-2 focus-visible:ring-blue"
 									aria-label={`Deschide detaliile pentru ${item.filename}`}
 								>
-									<img
-										src={item.url}
-										alt=""
-										class="h-32 w-full object-cover transition-transform duration-300 motion-safe:group-hover:scale-[1.03]"
-										loading="lazy"
-									/>
+									<MediaThumbnail src={item.url} alt="" class="h-32 w-full" zoom />
 								</a>
 							{:else}
 								<div

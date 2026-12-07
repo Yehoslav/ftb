@@ -1,4 +1,5 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
+import type { SQL } from "drizzle-orm";
 import { AtlasClient, AtlasError, isUploadAccepted } from "@atlas-media/client";
 import type {
     Asset,
@@ -546,22 +547,76 @@ export async function getAtlasStates(
  * Registry rows for the library, annotated with Atlas state and pin flag.
  * Trashed and purged assets are excluded: the trash view lists them.
  */
+export type MediaSort = "newest" | "oldest" | "name" | "name-desc";
+
+export interface MediaListOptions {
+    type?: NewMediaItem["type"];
+    query?: string;
+    sort?: MediaSort;
+    limit?: number;
+    offset?: number;
+}
+
+export interface MediaListResult {
+    items: MediaWithState[];
+    total: number;
+}
+
+/**
+ * One page of the media library.
+ *
+ * Search and sorting run in SQL, but Atlas lifecycle state only exists on the
+ * Atlas side, so matching rows are annotated before the page is sliced. That
+ * keeps `total` and the page boundaries honest when some rows are trashed.
+ */
 export async function listMedia(
-    type?: NewMediaItem["type"],
-    limit = 60,
-): Promise<MediaWithState[]> {
-    const rows = type
-        ? await db.select().from(schema.media).where(
-            eq(schema.media.type, type),
-        ).limit(limit)
-        : await db.select().from(schema.media).limit(limit);
+    options: MediaListOptions = {},
+): Promise<MediaListResult> {
+    const {
+        type,
+        query,
+        sort = "newest",
+        limit = 60,
+        offset = 0,
+    } = options;
+
+    const conditions: SQL[] = [];
+    if (type) conditions.push(eq(schema.media.type, type));
+
+    const search = query?.trim();
+    if (search) {
+        const escaped = search.replace(/[\\%_]/g, (char) => `\\${char}`);
+        const pattern = `%${escaped}%`;
+        conditions.push(sql`(
+            ${schema.media.filename} LIKE ${pattern} ESCAPE '\\'
+            OR ${schema.media.alt} LIKE ${pattern} ESCAPE '\\'
+        )`);
+    }
+
+    const order = (() => {
+        switch (sort) {
+            case "oldest":
+                return [asc(schema.media.uploadedAt), asc(schema.media.id)];
+            case "name":
+                return [asc(schema.media.filename), asc(schema.media.id)];
+            case "name-desc":
+                return [desc(schema.media.filename), asc(schema.media.id)];
+            default:
+                return [desc(schema.media.uploadedAt), desc(schema.media.id)];
+        }
+    })();
+
+    const rows = conditions.length > 0
+        ? await db.select().from(schema.media).where(and(...conditions))
+            .orderBy(...order)
+        : await db.select().from(schema.media).orderBy(...order);
 
     const atlasIds = rows
         .map((row) => row.atlasId)
         .filter((id): id is string => id != null);
     const states = await getAtlasStates(atlasIds);
 
-    return rows
+    const annotated = rows
         .map((row) => {
             const atlas = row.atlasId ? states.get(row.atlasId) : undefined;
             return {
@@ -571,6 +626,11 @@ export async function listMedia(
             };
         })
         .filter((row) => row.state !== "deleted" && row.state !== "purged");
+
+    return {
+        items: annotated.slice(offset, offset + limit),
+        total: annotated.length,
+    };
 }
 
 export interface TrashMediaItem {

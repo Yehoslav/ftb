@@ -1,5 +1,7 @@
 <script lang="ts">
 	import MediaLibrary from '$lib/components/admin/MediaLibrary.svelte';
+
+	let uploadOpen = $state(false);
 </script>
 
 <svelte:head>
@@ -7,14 +9,16 @@
 </svelte:head>
 
 <div class="mx-auto max-w-5xl space-y-6">
-	<header class="flex flex-wrap items-start justify-between gap-3">
-		<div>
-			<h1 class="text-2xl font-bold text-oxford">Bibliotecă media</h1>
-			<p class="mt-1 text-sm text-text-muted">
-				Fișierele sunt găzduite în Atlas și pot fi folosite în articole și pagini.
-			</p>
-		</div>
+	<header class="flex flex-wrap items-center justify-between gap-3">
+		<h1 class="text-2xl font-bold text-oxford">Bibliotecă media</h1>
 		<div class="flex flex-wrap gap-2">
+			<button
+				type="button"
+				class="rounded-lg bg-oxford px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-oxford-light focus-visible:ring-2 focus-visible:ring-blue"
+				onclick={() => (uploadOpen = true)}
+			>
+				Adaugă fișier
+			</button>
 			<a
 				href="/admin/media/trash"
 				class="rounded-lg border border-bg-alt bg-white px-3 py-2 text-sm font-semibold text-oxford no-underline transition-colors hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue"
@@ -30,5 +34,5 @@
 		</div>
 	</header>
 
-	<MediaLibrary />
+	<MediaLibrary bind:uploadOpen showUploadButton={false} />
 </div>
