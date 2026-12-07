@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Ellipsis } from '@lucide/svelte';
 	import type { Snippet } from 'svelte';
 
 	interface Props {
@@ -79,7 +80,7 @@
 		{#if trigger}
 			{@render trigger()}
 		{:else}
-			<span aria-hidden="true">⋯</span>
+			<Ellipsis class="h-4 w-4" aria-hidden="true" />
 		{/if}
 	</button>
 

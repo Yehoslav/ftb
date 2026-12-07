@@ -1,4 +1,19 @@
 <script lang="ts">
+	import {
+		ArrowLeft,
+		BookOpen,
+		Building2,
+		CalendarDays,
+		DatabaseBackup,
+		Images,
+		KeyRound,
+		LayoutDashboard,
+		LogOut,
+		Newspaper,
+		Settings,
+		UserCog,
+		Users
+	} from '@lucide/svelte';
 	import ActionMenu from '$lib/components/admin/ActionMenu.svelte';
 	import type { LayoutProps } from './$types';
 	import { page } from '$app/state';
@@ -6,15 +21,15 @@
 	let { data, children }: LayoutProps = $props();
 
 	const navItems = [
-		{ href: '/admin', label: 'Panou principal', exact: true, adminOnly: false },
-		{ href: '/admin/postari', label: 'Noutăți', exact: false, adminOnly: false },
-		{ href: '/admin/ghiduri', label: 'Ghiduri', exact: false, adminOnly: false },
-		{ href: '/admin/evenimente', label: 'Evenimente', exact: false, adminOnly: false },
-		{ href: '/admin/echipa', label: 'Echipă', exact: false, adminOnly: false },
-		{ href: '/admin/membri', label: 'Organizații membre', exact: false, adminOnly: false },
-		{ href: '/admin/media', label: 'Bibliotecă media', exact: false, adminOnly: false },
-		{ href: '/admin/utilizatori', label: 'Utilizatori', exact: false, adminOnly: true },
-		{ href: '/admin/backup', label: 'Backup & restore', exact: false, adminOnly: true }
+		{ href: '/admin', label: 'Panou principal', exact: true, adminOnly: false, icon: LayoutDashboard },
+		{ href: '/admin/postari', label: 'Noutăți', exact: false, adminOnly: false, icon: Newspaper },
+		{ href: '/admin/ghiduri', label: 'Ghiduri', exact: false, adminOnly: false, icon: BookOpen },
+		{ href: '/admin/evenimente', label: 'Evenimente', exact: false, adminOnly: false, icon: CalendarDays },
+		{ href: '/admin/echipa', label: 'Echipă', exact: false, adminOnly: false, icon: Users },
+		{ href: '/admin/membri', label: 'Organizații membre', exact: false, adminOnly: false, icon: Building2 },
+		{ href: '/admin/media', label: 'Bibliotecă media', exact: false, adminOnly: false, icon: Images },
+		{ href: '/admin/utilizatori', label: 'Utilizatori', exact: false, adminOnly: true, icon: UserCog },
+		{ href: '/admin/backup', label: 'Backup & restore', exact: false, adminOnly: true, icon: DatabaseBackup }
 	];
 
 	const visibleNavItems = $derived(
@@ -55,10 +70,11 @@
 			<nav class="flex-1 px-3 py-4">
 				<ul class="space-y-1" role="list">
 					{#each visibleNavItems as item (item.href)}
+						{@const Icon = item.icon}
 						<li>
 							<a
 								href={item.href}
-								class="block rounded-lg px-3 py-2 text-sm font-medium no-underline transition-colors focus-visible:ring-2 focus-visible:ring-blue {isActive(
+								class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium no-underline transition-colors focus-visible:ring-2 focus-visible:ring-blue {isActive(
 									item.href,
 									item.exact
 								)
@@ -66,6 +82,7 @@
 									: 'text-text hover:bg-bg-alt'}"
 								aria-current={isActive(item.href, item.exact) ? 'page' : undefined}
 							>
+								<Icon class="h-4 w-4 shrink-0" aria-hidden="true" />
 								{item.label}
 							</a>
 						</li>
@@ -104,47 +121,32 @@
 								{data.user?.role === 'admin' ? 'Administrator' : 'Editor'}
 							</span>
 						</span>
-						<svg
-							class="h-4 w-4 shrink-0 text-text-muted"
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="1.8"
-							aria-hidden="true"
-						>
-							<path
-								stroke-linecap="round"
-								stroke-linejoin="round"
-								d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065Z"
-							/>
-							<path
-								stroke-linecap="round"
-								stroke-linejoin="round"
-								d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"
-							/>
-						</svg>
+						<Settings class="h-4 w-4 shrink-0 text-text-muted" aria-hidden="true" />
 					{/snippet}
 
 					<a
 						href="/admin/parola"
 						role="menuitem"
-						class="block rounded px-3 py-2 text-sm text-text no-underline transition-colors hover:bg-bg focus-visible:ring-2 focus-visible:ring-blue"
+						class="flex items-center gap-2 rounded px-3 py-2 text-sm text-text no-underline transition-colors hover:bg-bg focus-visible:ring-2 focus-visible:ring-blue"
 					>
+						<KeyRound class="h-4 w-4" aria-hidden="true" />
 						Schimbă parola
 					</a>
 					<a
 						href="/"
 						role="menuitem"
-						class="block rounded px-3 py-2 text-sm text-text no-underline transition-colors hover:bg-bg focus-visible:ring-2 focus-visible:ring-blue"
+						class="flex items-center gap-2 rounded px-3 py-2 text-sm text-text no-underline transition-colors hover:bg-bg focus-visible:ring-2 focus-visible:ring-blue"
 					>
-						← Înapoi la site
+						<ArrowLeft class="h-4 w-4" aria-hidden="true" />
+						Înapoi la site
 					</a>
 					<form method="POST" action="/logout">
 						<button
 							type="submit"
 							role="menuitem"
-							class="block w-full rounded px-3 py-2 text-left text-sm text-cerry transition-colors hover:bg-cerry/5 focus-visible:ring-2 focus-visible:ring-blue"
+							class="flex w-full items-center gap-2 rounded px-3 py-2 text-left text-sm text-cerry transition-colors hover:bg-cerry/5 focus-visible:ring-2 focus-visible:ring-blue"
 						>
+							<LogOut class="h-4 w-4" aria-hidden="true" />
 							Deconectare
 						</button>
 					</form>

@@ -1,4 +1,12 @@
 <script lang="ts">
+	import {
+		ArrowLeft,
+		FileX2,
+		Pin,
+		PinOff,
+		RotateCcw,
+		ScanSearch
+	} from '@lucide/svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -55,15 +63,17 @@
 		<div class="flex flex-wrap gap-2">
 			<a
 				href="/admin/media/scan"
-				class="rounded-lg border border-bg-alt bg-white px-3 py-2 text-sm font-medium text-text no-underline transition-colors hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue"
+				class="inline-flex items-center gap-1.5 rounded-lg border border-bg-alt bg-white px-3 py-2 text-sm font-medium text-text no-underline transition-colors hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue"
 			>
+				<ScanSearch class="h-4 w-4" aria-hidden="true" />
 				Scanare utilizare
 			</a>
 			<a
 				href="/admin/media"
-				class="rounded-lg bg-oxford px-3 py-2 text-sm font-semibold text-white no-underline transition-colors hover:bg-oxford-light focus-visible:ring-2 focus-visible:ring-blue"
+				class="inline-flex items-center gap-1.5 rounded-lg bg-oxford px-3 py-2 text-sm font-semibold text-white no-underline transition-colors hover:bg-oxford-light focus-visible:ring-2 focus-visible:ring-blue"
 			>
-				← Biblioteca media
+				<ArrowLeft class="h-4 w-4" aria-hidden="true" />
+				Biblioteca media
 			</a>
 		</div>
 	</header>
@@ -183,8 +193,9 @@
 									<input type="hidden" name="kind" value={item.kind} />
 									<button
 										type="submit"
-										class="w-full rounded-lg bg-blue px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-blue/90 focus-visible:ring-2 focus-visible:ring-blue"
+										class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-blue px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-blue/90 focus-visible:ring-2 focus-visible:ring-blue"
 									>
+										<RotateCcw class="h-4 w-4" aria-hidden="true" />
 										Restaurează
 									</button>
 								</form>
@@ -197,9 +208,15 @@
 									<input type="hidden" name="pinned" value={item.pinned ? 'false' : 'true'} />
 									<button
 										type="submit"
-										class="w-full rounded-lg border border-bg-alt px-3 py-2 text-sm font-medium text-text transition-colors hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue"
+										class="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-bg-alt px-3 py-2 text-sm font-medium text-text transition-colors hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue"
 									>
-										{item.pinned ? 'Anulează fixarea' : 'Fixează (nu elimina)'}
+										{#if item.pinned}
+											<PinOff class="h-4 w-4" aria-hidden="true" />
+											Anulează fixarea
+										{:else}
+											<Pin class="h-4 w-4" aria-hidden="true" />
+											Fixează (nu elimina)
+										{/if}
 									</button>
 								</form>
 							{/if}
@@ -221,8 +238,9 @@
 									<input type="hidden" name="mediaId" value={item.mediaId} />
 									<button
 										type="submit"
-										class="w-full rounded-lg border border-cerry/40 px-3 py-2 text-sm font-medium text-cerry transition-colors hover:bg-cerry hover:text-white focus-visible:ring-2 focus-visible:ring-blue"
+										class="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-cerry/40 px-3 py-2 text-sm font-medium text-cerry transition-colors hover:bg-cerry hover:text-white focus-visible:ring-2 focus-visible:ring-blue"
 									>
+										<FileX2 class="h-4 w-4" aria-hidden="true" />
 										Elimină din registru
 									</button>
 								</form>

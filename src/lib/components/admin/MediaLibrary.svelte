@@ -1,5 +1,19 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import {
+		ChevronLeft,
+		ChevronRight,
+		Copy,
+		ExternalLink,
+		FileX2,
+		Link,
+		Pin,
+		PinOff,
+		Search,
+		Trash2,
+		Upload,
+		X
+	} from '@lucide/svelte';
 	import ActionMenu from './ActionMenu.svelte';
 	import MediaThumbnail from './MediaThumbnail.svelte';
 
@@ -521,9 +535,10 @@
         <div class="flex justify-end">
             <button
                 type="button"
-                class="rounded-lg bg-oxford px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-oxford-light focus-visible:ring-2 focus-visible:ring-blue"
+                class="inline-flex items-center gap-2 rounded-lg bg-oxford px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-oxford-light focus-visible:ring-2 focus-visible:ring-blue"
                 onclick={openUpload}
             >
+                <Upload class="h-4 w-4" aria-hidden="true" />
                 Adaugă fișier
             </button>
         </div>
@@ -553,14 +568,20 @@
 
         <div class="ml-auto flex flex-wrap items-center gap-2">
             <label for="media-search" class="sr-only">Caută fișiere</label>
-            <input
-                id="media-search"
-                type="search"
-                bind:value={query}
-                oninput={onSearchInput}
-                placeholder="Caută fișiere…"
-                class="w-full rounded-lg border border-bg-alt px-3 py-2 text-sm focus:border-oxford focus:outline-2 focus:outline-oxford sm:w-56"
-            />
+            <div class="relative w-full sm:w-56">
+                <Search
+                    class="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted"
+                    aria-hidden="true"
+                />
+                <input
+                    id="media-search"
+                    type="search"
+                    bind:value={query}
+                    oninput={onSearchInput}
+                    placeholder="Caută fișiere…"
+                    class="w-full rounded-lg border border-bg-alt py-2 pl-8 pr-3 text-sm focus:border-oxford focus:outline-2 focus:outline-oxford"
+                />
+            </div>
             <label for="media-sort" class="sr-only">Sortează fișierele</label>
             <select
                 id="media-sort"
@@ -638,41 +659,46 @@
                                 <a
                                     href={`/admin/media/${item.id}`}
                                     role="menuitem"
-                                    class="block rounded px-3 py-1.5 text-sm text-text no-underline hover:bg-bg focus-visible:ring-2 focus-visible:ring-blue"
+                                    class="flex items-center gap-2 rounded px-3 py-1.5 text-sm text-text no-underline hover:bg-bg focus-visible:ring-2 focus-visible:ring-blue"
                                 >
+                                    <ExternalLink class="h-4 w-4" aria-hidden="true" />
                                     Detalii
                                 </a>
                                 <button
                                     type="button"
                                     role="menuitem"
-                                    class="block w-full rounded px-3 py-1.5 text-left text-sm text-text hover:bg-bg focus-visible:ring-2 focus-visible:ring-blue"
+                                    class="flex w-full items-center gap-2 rounded px-3 py-1.5 text-left text-sm text-text hover:bg-bg focus-visible:ring-2 focus-visible:ring-blue"
                                     onclick={() => copyUrl(item)}
                                 >
+                                    <Copy class="h-4 w-4" aria-hidden="true" />
                                     Copiază URL
                                 </button>
                                 {#if item.atlasId != null && item.state !== "missing" && item.state !== "purged"}
                                     <button
                                         type="button"
                                         role="menuitem"
-                                        class="block w-full rounded px-3 py-1.5 text-left text-sm text-text hover:bg-bg focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
+                                        class="flex w-full items-center gap-2 rounded px-3 py-1.5 text-left text-sm text-text hover:bg-bg focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
                                         disabled={pinningId === item.id || deletingId === item.id}
                                         onclick={() => togglePin(item)}
                                     >
-                                        {pinningId === item.id
-                                            ? "Se procesează…"
-                                            : item.pinned
-                                                ? "Anulează fixarea"
-                                                : "Fixează"}
+                                        {#if item.pinned}
+                                            <PinOff class="h-4 w-4" aria-hidden="true" />
+                                            {pinningId === item.id ? "Se procesează…" : "Anulează fixarea"}
+                                        {:else}
+                                            <Pin class="h-4 w-4" aria-hidden="true" />
+                                            {pinningId === item.id ? "Se procesează…" : "Fixează"}
+                                        {/if}
                                     </button>
                                 {/if}
                                 {#if item.state === "missing" || item.state === "purged"}
                                     <button
                                         type="button"
                                         role="menuitem"
-                                        class="block w-full rounded px-3 py-1.5 text-left text-sm text-cerry hover:bg-cerry/5 focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
+                                        class="flex w-full items-center gap-2 rounded px-3 py-1.5 text-left text-sm text-cerry hover:bg-cerry/5 focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
                                         disabled={deletingId === item.id || pinningId === item.id}
                                         onclick={() => remove(item, "registry")}
                                     >
+                                        <FileX2 class="h-4 w-4" aria-hidden="true" />
                                         {deletingId === item.id
                                             ? "Se elimină…"
                                             : "Elimină din registru"}
@@ -681,10 +707,11 @@
                                     <button
                                         type="button"
                                         role="menuitem"
-                                        class="block w-full rounded px-3 py-1.5 text-left text-sm text-cerry hover:bg-cerry/5 focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
+                                        class="flex w-full items-center gap-2 rounded px-3 py-1.5 text-left text-sm text-cerry hover:bg-cerry/5 focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
                                         disabled={deletingId === item.id || pinningId === item.id}
                                         onclick={() => remove(item)}
                                     >
+                                        <Trash2 class="h-4 w-4" aria-hidden="true" />
                                         {deletingId === item.id
                                             ? "Se șterge…"
                                             : item.atlasId != null
@@ -800,20 +827,22 @@
             >
                 <button
                     type="button"
-                    class="rounded-lg border border-bg-alt px-3 py-1.5 text-sm font-medium text-text transition-colors hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-40"
+                    class="inline-flex items-center gap-1.5 rounded-lg border border-bg-alt px-3 py-1.5 text-sm font-medium text-text transition-colors hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-40"
                     disabled={loading || currentPage <= 1}
                     onclick={() => goToPage(currentPage - 1)}
                 >
-                    ← Înapoi
+                    <ChevronLeft class="h-4 w-4" aria-hidden="true" />
+                    Înapoi
                 </button>
                 <p class="text-sm text-text-muted">Pagina {currentPage} din {pageCount}</p>
                 <button
                     type="button"
-                    class="rounded-lg border border-bg-alt px-3 py-1.5 text-sm font-medium text-text transition-colors hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-40"
+                    class="inline-flex items-center gap-1.5 rounded-lg border border-bg-alt px-3 py-1.5 text-sm font-medium text-text transition-colors hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-40"
                     disabled={loading || currentPage >= pageCount}
                     onclick={() => goToPage(currentPage + 1)}
                 >
-                    Înainte →
+                    Înainte
+                    <ChevronRight class="h-4 w-4" aria-hidden="true" />
                 </button>
             </nav>
         {/if}
@@ -985,11 +1014,11 @@
                     <button
                         type="button"
                         bind:this={closeUploadButton}
-                        class="rounded p-1 text-xl leading-none text-text-muted hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue"
+                        class="rounded p-1 text-text-muted hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue"
                         aria-label="Închide"
                         onclick={closeUpload}
                     >
-                        ×
+                        <X class="h-5 w-5" aria-hidden="true" />
                     </button>
                 </div>
 
@@ -1022,6 +1051,8 @@
                                 class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white"
                                 aria-hidden="true"
                             ></span>
+                        {:else}
+                            <Upload class="h-4 w-4" aria-hidden="true" />
                         {/if}
                         {uploading ? "Se încarcă…" : "Alege fișiere"}
                     </button>
@@ -1065,6 +1096,8 @@
                                     class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-bg-alt border-t-oxford"
                                     aria-hidden="true"
                                 ></span>
+                            {:else}
+                                <Link class="h-4 w-4" aria-hidden="true" />
                             {/if}
                             {importing ? "Se importă…" : "Importă"}
                         </button>

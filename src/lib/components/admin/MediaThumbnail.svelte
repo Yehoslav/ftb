@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { ImageOff } from '@lucide/svelte';
+
 	interface Props {
 		src: string;
 		alt?: string;
@@ -35,7 +37,7 @@
 			role={status === 'error' ? 'alert' : 'status'}
 		>
 			{#if status === 'error'}
-				<span class="text-xl" aria-hidden="true">🖼</span>
+				<ImageOff class="h-6 w-6" aria-hidden="true" />
 				<span class="px-2 text-center text-xs">Imaginea nu poate fi încărcată</span>
 			{:else}
 				<span

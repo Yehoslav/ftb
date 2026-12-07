@@ -1,6 +1,19 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
 	import { navigating } from '$app/state';
+	import {
+		ArrowLeft,
+		ChevronLeft,
+		ChevronRight,
+		Copy,
+		ExternalLink,
+		FileX2,
+		Pin,
+		PinOff,
+		RefreshCw,
+		Search,
+		Trash2
+	} from '@lucide/svelte';
 	import ActionMenu from '$lib/components/admin/ActionMenu.svelte';
 	import MediaThumbnail from '$lib/components/admin/MediaThumbnail.svelte';
 	import type { PageProps } from './$types';
@@ -227,14 +240,16 @@
 		<div class="flex gap-2">
 			<a
 				href="/admin/media"
-				class="rounded-lg border border-bg-alt bg-white px-3 py-2 text-sm font-medium text-text no-underline transition-colors hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue"
+				class="inline-flex items-center gap-1.5 rounded-lg border border-bg-alt bg-white px-3 py-2 text-sm font-medium text-text no-underline transition-colors hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue"
 			>
-				← Biblioteca media
+				<ArrowLeft class="h-4 w-4" aria-hidden="true" />
+				Biblioteca media
 			</a>
 			<a
 				href="/admin/media/scan"
-				class="rounded-lg bg-oxford px-3 py-2 text-sm font-semibold text-white no-underline transition-colors hover:bg-oxford-light focus-visible:ring-2 focus-visible:ring-blue"
+				class="inline-flex items-center gap-1.5 rounded-lg bg-oxford px-3 py-2 text-sm font-semibold text-white no-underline transition-colors hover:bg-oxford-light focus-visible:ring-2 focus-visible:ring-blue"
 			>
+				<RefreshCw class="h-4 w-4" aria-hidden="true" />
 				Rescanează
 			</a>
 		</div>
@@ -297,14 +312,20 @@
 			<label for="media-scan-search" class="mb-1.5 block text-sm font-medium text-text">
 				Caută după nume sau Atlas ID
 			</label>
-			<input
-				id="media-scan-search"
-				type="search"
-				bind:value={query}
-				oninput={() => (page = 1)}
-				placeholder="ex. logo sau ih7wq4zu4kmx529qty"
-				class="w-full max-w-md rounded-lg border border-bg-alt px-3 py-2 text-sm focus:border-oxford focus:outline-2 focus:outline-oxford"
-			/>
+			<div class="relative w-full max-w-md">
+				<Search
+					class="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted"
+					aria-hidden="true"
+				/>
+				<input
+					id="media-scan-search"
+					type="search"
+					bind:value={query}
+					oninput={() => (page = 1)}
+					placeholder="ex. logo sau ih7wq4zu4kmx529qty"
+					class="w-full rounded-lg border border-bg-alt py-2 pl-8 pr-3 text-sm focus:border-oxford focus:outline-2 focus:outline-oxford"
+				/>
+			</div>
 		</div>
 
 		<p class="text-sm text-text-muted" aria-live="polite">
@@ -403,31 +424,35 @@
 								<a
 									href={`/admin/media/${item.id}`}
 									role="menuitem"
-									class="block rounded px-3 py-1.5 text-sm text-text no-underline hover:bg-bg focus-visible:ring-2 focus-visible:ring-blue"
+									class="flex items-center gap-2 rounded px-3 py-1.5 text-sm text-text no-underline hover:bg-bg focus-visible:ring-2 focus-visible:ring-blue"
 								>
+									<ExternalLink class="h-4 w-4" aria-hidden="true" />
 									Detalii
 								</a>
 								<button
 									type="button"
 									role="menuitem"
-									class="block w-full rounded px-3 py-1.5 text-left text-sm text-text hover:bg-bg focus-visible:ring-2 focus-visible:ring-blue"
+									class="flex w-full items-center gap-2 rounded px-3 py-1.5 text-left text-sm text-text hover:bg-bg focus-visible:ring-2 focus-visible:ring-blue"
 									onclick={() => copyUrl(item.url)}
 								>
+									<Copy class="h-4 w-4" aria-hidden="true" />
 									Copiază URL
 								</button>
 								{#if item.atlasId != null && item.state !== 'missing' && item.state !== 'purged'}
 									<button
 										type="button"
 										role="menuitem"
-										class="block w-full rounded px-3 py-1.5 text-left text-sm text-text hover:bg-bg focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
+										class="flex w-full items-center gap-2 rounded px-3 py-1.5 text-left text-sm text-text hover:bg-bg focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
 										disabled={pinningId === item.id || deletingId === item.id}
 										onclick={() => pin(item)}
 									>
-										{pinningId === item.id
-											? 'Se procesează…'
-											: item.pinned
-												? 'Anulează fixarea'
-												: 'Fixează'}
+										{#if item.pinned}
+											<PinOff class="h-4 w-4" aria-hidden="true" />
+											{pinningId === item.id ? 'Se procesează…' : 'Anulează fixarea'}
+										{:else}
+											<Pin class="h-4 w-4" aria-hidden="true" />
+											{pinningId === item.id ? 'Se procesează…' : 'Fixează'}
+										{/if}
 									</button>
 								{/if}
 								{#if item.stale}
@@ -435,20 +460,22 @@
 										<button
 											type="button"
 											role="menuitem"
-											class="block w-full rounded px-3 py-1.5 text-left text-sm text-cerry hover:bg-cerry/5 focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
+											class="flex w-full items-center gap-2 rounded px-3 py-1.5 text-left text-sm text-cerry hover:bg-cerry/5 focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
 											disabled={deletingId === item.id || pinningId === item.id}
 											onclick={() => remove(item)}
 										>
+											<FileX2 class="h-4 w-4" aria-hidden="true" />
 											{deletingId === item.id ? 'Se elimină…' : 'Elimină din registru'}
 										</button>
 									{:else}
 										<button
 											type="button"
 											role="menuitem"
-											class="block w-full rounded px-3 py-1.5 text-left text-sm text-cerry hover:bg-cerry/5 focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
+											class="flex w-full items-center gap-2 rounded px-3 py-1.5 text-left text-sm text-cerry hover:bg-cerry/5 focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
 											disabled={deletingId === item.id || pinningId === item.id}
 											onclick={() => remove(item)}
 										>
+											<Trash2 class="h-4 w-4" aria-hidden="true" />
 											{deletingId === item.id ? 'Se șterge…' : 'Mută în coș'}
 										</button>
 									{/if}
@@ -531,20 +558,22 @@
 				>
 					<button
 						type="button"
-						class="rounded-lg border border-bg-alt px-3 py-1.5 text-sm font-medium text-text transition-colors hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-40"
+						class="inline-flex items-center gap-1.5 rounded-lg border border-bg-alt px-3 py-1.5 text-sm font-medium text-text transition-colors hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-40"
 						disabled={currentPage <= 1}
 						onclick={() => (page = currentPage - 1)}
 					>
-						← Înapoi
+						<ChevronLeft class="h-4 w-4" aria-hidden="true" />
+						Înapoi
 					</button>
 					<p class="text-sm text-text-muted">Pagina {currentPage} din {pageCount}</p>
 					<button
 						type="button"
-						class="rounded-lg border border-bg-alt px-3 py-1.5 text-sm font-medium text-text transition-colors hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-40"
+						class="inline-flex items-center gap-1.5 rounded-lg border border-bg-alt px-3 py-1.5 text-sm font-medium text-text transition-colors hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-40"
 						disabled={currentPage >= pageCount}
 						onclick={() => (page = currentPage + 1)}
 					>
-						Înainte →
+						Înainte
+						<ChevronRight class="h-4 w-4" aria-hidden="true" />
 					</button>
 				</nav>
 			{/if}

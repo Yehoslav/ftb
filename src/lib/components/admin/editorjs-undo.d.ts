@@ -18,5 +18,3 @@ declare module "editorjs-undo" {
 }
 
 declare module "@editorjs/embed";
-
-declare module "@editorjs/marker";

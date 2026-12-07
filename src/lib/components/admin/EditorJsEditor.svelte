@@ -1,9 +1,46 @@
 <script lang="ts">
     import { onMount } from "svelte";
+    import type { Component } from "svelte";
+    import {
+        Code as CodeIcon,
+        Image as ImageIcon,
+        Images as ImagesIcon,
+        List as ListIcon,
+        ListOrdered as ListOrderedIcon,
+        Minus as MinusIcon,
+        MonitorPlay as VideoIcon,
+        Quote as QuoteIcon,
+        Redo2 as RedoIcon,
+        Table as TableIcon,
+        Undo2 as UndoIcon,
+        Upload as UploadIcon,
+    } from "@lucide/svelte";
     import { parseBlocks, type EditorjsData } from "$lib/editorjsConvert";
     import type { ToolConstructable } from "@editorjs/editorjs";
     import type { TunesMenuConfigItem } from "@editorjs/editorjs/types/tools";
     import GalleryTool from "./EditorJsGallery";
+
+    function lucideIcon(paths: string): string {
+        return `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
+    }
+
+    const INLINE_ICONS = {
+        bold: lucideIcon(
+            '<path d="M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8"/>',
+        ),
+        italic: lucideIcon(
+            '<line x1="19" x2="10" y1="4" y2="4"/><line x1="14" x2="5" y1="20" y2="20"/><line x1="15" x2="9" y1="4" y2="20"/>',
+        ),
+        underline: lucideIcon(
+            '<path d="M6 4v6a6 6 0 0 0 12 0V4"/><line x1="4" x2="20" y1="20" y2="20"/>',
+        ),
+        marker: lucideIcon(
+            '<path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/>',
+        ),
+        code: lucideIcon(
+            '<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>',
+        ),
+    };
 
     interface Props {
         html?: string;
@@ -241,8 +278,6 @@ function liveIsEmpty(live: { blocks?: Array<{ data?: { text?: unknown } }> }): b
                     { default: Embed },
                     { default: Delimiter },
                     { default: CodeTool },
-                    { default: Marker },
-                    { default: InlineCode },
                     { default: Undo },
                     inline,
                 ] = await Promise.all([
@@ -256,12 +291,45 @@ function liveIsEmpty(live: { blocks?: Array<{ data?: { text?: unknown } }> }): b
                     import("@editorjs/embed"),
                     import("@editorjs/delimiter"),
                     import("@editorjs/code"),
-                    import("@editorjs/marker"),
-                    import("@editorjs/inline-code"),
                     import("editorjs-undo"),
                     import("editorjs-inline-tool"),
                 ]);
                 if (cancelled) return;
+
+                // Build the inline tools with Lucide icons. The generic factory
+                // lets us keep Editor.js's inline behavior while replacing the
+                // default icon set (the package's bold/italic icons reference an
+                // SVG sprite that Editor.js does not ship).
+                const createInline = inline.default;
+                const LucideBoldTool = createInline({
+                    sanitize: { strong: {} },
+                    shortcut: "CMD+B",
+                    tagName: "STRONG",
+                    toolboxIcon: INLINE_ICONS.bold,
+                });
+                const LucideItalicTool = createInline({
+                    sanitize: { em: {} },
+                    shortcut: "CMD+I",
+                    tagName: "EM",
+                    toolboxIcon: INLINE_ICONS.italic,
+                });
+                const LucideUnderlineTool = createInline({
+                    sanitize: { u: {} },
+                    tagName: "U",
+                    toolboxIcon: INLINE_ICONS.underline,
+                });
+                const LucideMarkerTool = createInline({
+                    sanitize: { mark: {} },
+                    shortcut: "CMD+SHIFT+M",
+                    tagName: "MARK",
+                    toolboxIcon: INLINE_ICONS.marker,
+                });
+                const LucideInlineCodeTool = createInline({
+                    sanitize: { code: {} },
+                    shortcut: "CMD+E",
+                    tagName: "CODE",
+                    toolboxIcon: INLINE_ICONS.code,
+                });
 
                 // Wraps @editorjs/image so the "media library" settings action
                 // reliably targets this tool's own block (blocks.getCurrentBlock()
@@ -352,7 +420,7 @@ function liveIsEmpty(live: { blocks?: Array<{ data?: { text?: unknown } }> }): b
                             inlineToolbar: true,
                             config: {
                                 buttonContent:
-                                    '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:6px"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>Din biblioteca media',
+                                    '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:6px"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>Din biblioteca media',
                                 uploader: {
                                     uploadByFile: async (file: File) => {
                                         if (!uploadImage) {
@@ -366,7 +434,7 @@ function liveIsEmpty(live: { blocks?: Array<{ data?: { text?: unknown } }> }): b
                                 actions: [
                                     {
                                         name: "library",
-                                        icon: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>',
+                                        icon: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></svg>',
                                         title: "Imagine din biblioteca media",
                                         toggle: false,
                                     },
@@ -382,11 +450,11 @@ function liveIsEmpty(live: { blocks?: Array<{ data?: { text?: unknown } }> }): b
                         },
                         delimiter: Delimiter,
                         code: CodeTool,
-                        marker: Marker,
-                        inlineCode: InlineCode,
-                        bold: inline.StrongInlineTool,
-                        italic: inline.ItalicInlineTool,
-                        underline: inline.UnderlineInlineTool,
+                        marker: LucideMarkerTool,
+                        inlineCode: LucideInlineCodeTool,
+                        bold: LucideBoldTool,
+                        italic: LucideItalicTool,
+                        underline: LucideUnderlineTool,
                     },
                     onChange: () => scheduleSync(),
                     onReady: () => {
@@ -493,9 +561,11 @@ function liveIsEmpty(live: { blocks?: Array<{ data?: { text?: unknown } }> }): b
     let imgWrapRef = $state<HTMLDivElement>();
 
     interface Btn {
-        label: string;
         title: string;
         run: () => void;
+        label?: string;
+        icon?: Component;
+        imageMenu?: boolean;
     }
 
     const groups: Btn[][] = [
@@ -518,7 +588,7 @@ function liveIsEmpty(live: { blocks?: Array<{ data?: { text?: unknown } }> }): b
         ],
         [
             {
-                label: "•",
+                icon: ListIcon,
                 title: "Listă cu puncte",
                 run: () =>
                     setBlockType("list", {
@@ -527,7 +597,7 @@ function liveIsEmpty(live: { blocks?: Array<{ data?: { text?: unknown } }> }): b
                     }),
             },
             {
-                label: "1.",
+                icon: ListOrderedIcon,
                 title: "Listă numerotată",
                 run: () =>
                     setBlockType("list", {
@@ -536,49 +606,54 @@ function liveIsEmpty(live: { blocks?: Array<{ data?: { text?: unknown } }> }): b
                     }),
             },
             {
-                label: "❝",
+                icon: QuoteIcon,
                 title: "Citat",
                 run: () => setBlockType("quote", { text: "", alignment: "left" }),
             },
         ],
         [
             {
-                label: "—",
+                icon: MinusIcon,
                 title: "Linie orizontală",
                 run: () => insertBlock("delimiter", {}),
             },
             {
-                label: "⊞",
+                icon: TableIcon,
                 title: "Inserează tabel",
                 run: insertTable,
             },
             {
-                label: "</>",
+                icon: CodeIcon,
                 title: "Cod",
                 run: () => insertBlock("code", { text: "" }),
             },
         ],
         [
             {
-                label: "YT",
+                icon: VideoIcon,
                 title: "Videoclip YouTube",
                 run: addYoutube,
             },
-            { label: "Img", title: "Imagine", run: openImageMenu },
             {
-                label: "Gal",
+                icon: ImageIcon,
+                title: "Imagine",
+                imageMenu: true,
+                run: openImageMenu,
+            },
+            {
+                icon: ImagesIcon,
                 title: "Galerie de imagini",
                 run: () => insertBlock("gallery", { images: [] }),
             },
         ],
         [
             {
-                label: "↶",
+                icon: UndoIcon,
                 title: "Anulează ultima modificare",
                 run: undoStep,
             },
             {
-                label: "↷",
+                icon: RedoIcon,
                 title: "Refă modificarea",
                 run: redoStep,
             },
@@ -597,27 +672,32 @@ function liveIsEmpty(live: { blocks?: Array<{ data?: { text?: unknown } }> }): b
         </div>
     {:else if ready}
         <div
-            class="flex flex-wrap gap-0.5 border-b border-bg-alt bg-bg p-1.5"
+            class="flex flex-wrap items-center gap-0.5 border-b border-bg-alt bg-bg p-1.5"
             role="toolbar"
             aria-label="Formatare text"
         >
-            {#each groups as group, gi}
+            {#each groups as group, gi (gi)}
                 {#if gi > 0}
                     <span class="mx-1 w-px self-stretch bg-bg-alt" aria-hidden="true"></span>
                 {/if}
-                {#each group as btn}
-                    {#if btn.label === "Img"}
-                        <div class="relative" bind:this={imgWrapRef}>
+                {#each group as btn (btn.title)}
+                    {@const Icon = btn.icon}
+                    {#if btn.imageMenu}
+                        <div class="relative flex" bind:this={imgWrapRef}>
                             <button
                                 type="button"
-                                class="min-w-8 rounded px-2 py-1 text-sm font-medium transition-colors hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue"
+                                class="inline-flex h-8 min-w-8 items-center justify-center rounded px-2 text-sm font-medium transition-colors hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue"
                                 title={btn.title}
                                 aria-label={btn.title}
                                 aria-haspopup="menu"
                                 aria-expanded={imgMenu}
                                 onclick={btn.run}
                             >
-                                {btn.label}
+                                {#if Icon}
+                                    <Icon class="h-4 w-4 shrink-0" size={16} aria-hidden="true" />
+                                {:else}
+                                    {btn.label}
+                                {/if}
                             </button>
                             {#if imgMenu}
                                 <div
@@ -628,18 +708,20 @@ function liveIsEmpty(live: { blocks?: Array<{ data?: { text?: unknown } }> }): b
                                     <button
                                         type="button"
                                         role="menuitem"
-                                        class="w-full rounded px-3 py-2 text-left text-sm text-text hover:bg-bg focus-visible:ring-2 focus-visible:ring-blue"
+                                        class="inline-flex w-full items-center gap-2 rounded px-3 py-2 text-left text-sm text-text hover:bg-bg focus-visible:ring-2 focus-visible:ring-blue"
                                         onclick={uploadFromComputer}
                                     >
+                                        <UploadIcon class="h-4 w-4" aria-hidden="true" />
                                         Încarcă din computer…
                                     </button>
                                     {#if pickImage}
                                         <button
                                             type="button"
                                             role="menuitem"
-                                            class="w-full rounded px-3 py-2 text-left text-sm text-text hover:bg-bg focus-visible:ring-2 focus-visible:ring-blue"
+                                            class="inline-flex w-full items-center gap-2 rounded px-3 py-2 text-left text-sm text-text hover:bg-bg focus-visible:ring-2 focus-visible:ring-blue"
                                             onclick={useFromLibrary}
                                         >
+                                            <ImagesIcon class="h-4 w-4" aria-hidden="true" />
                                             Din bibliotecă media…
                                         </button>
                                     {/if}
@@ -649,12 +731,16 @@ function liveIsEmpty(live: { blocks?: Array<{ data?: { text?: unknown } }> }): b
                     {:else}
                         <button
                             type="button"
-                            class="min-w-8 rounded px-2 py-1 text-sm font-medium transition-colors hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue"
+                            class="inline-flex h-8 min-w-8 items-center justify-center rounded px-2 text-sm font-medium transition-colors hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue"
                             title={btn.title}
                             aria-label={btn.title}
                             onclick={btn.run}
                         >
-                            {btn.label}
+                            {#if Icon}
+                                <Icon class="h-4 w-4 shrink-0" size={16} aria-hidden="true" />
+                            {:else}
+                                {btn.label}
+                            {/if}
                         </button>
                     {/if}
                 {/each}

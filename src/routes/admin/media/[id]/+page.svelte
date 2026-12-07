@@ -1,4 +1,16 @@
 <script lang="ts">
+	import {
+		ArrowLeft,
+		Copy,
+		ExternalLink,
+		FileX2,
+		Pin,
+		PinOff,
+		RefreshCw,
+		RotateCcw,
+		Save,
+		Trash2
+	} from '@lucide/svelte';
 	import MediaThumbnail from '$lib/components/admin/MediaThumbnail.svelte';
 	import type { PageProps } from './$types';
 
@@ -138,15 +150,17 @@
 		<div class="flex flex-wrap gap-2">
 			<a
 				href="/admin/media/trash"
-				class="rounded-lg border border-bg-alt bg-white px-3 py-2 text-sm font-medium text-text no-underline transition-colors hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue"
+				class="inline-flex items-center gap-1.5 rounded-lg border border-bg-alt bg-white px-3 py-2 text-sm font-medium text-text no-underline transition-colors hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue"
 			>
+				<Trash2 class="h-4 w-4" aria-hidden="true" />
 				Coș media
 			</a>
 			<a
 				href="/admin/media"
-				class="rounded-lg bg-oxford px-3 py-2 text-sm font-semibold text-white no-underline transition-colors hover:bg-oxford-light focus-visible:ring-2 focus-visible:ring-blue"
+				class="inline-flex items-center gap-1.5 rounded-lg bg-oxford px-3 py-2 text-sm font-semibold text-white no-underline transition-colors hover:bg-oxford-light focus-visible:ring-2 focus-visible:ring-blue"
 			>
-				← Biblioteca media
+				<ArrowLeft class="h-4 w-4" aria-hidden="true" />
+				Biblioteca media
 			</a>
 		</div>
 	</header>
@@ -189,8 +203,9 @@
 						href={data.item.url}
 						target="_blank"
 						rel="noopener noreferrer"
-						class="rounded border border-bg-alt px-2 py-1 text-xs font-medium text-text no-underline hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue"
+						class="inline-flex items-center gap-1.5 rounded border border-bg-alt px-2 py-1 text-xs font-medium text-text no-underline hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue"
 					>
+						<ExternalLink class="h-3.5 w-3.5" aria-hidden="true" />
 						Deschide fișierul
 					</a>
 					{#if data.atlas.originalUrl}
@@ -198,17 +213,19 @@
 							href={data.atlas.originalUrl}
 							target="_blank"
 							rel="noopener noreferrer"
-							class="rounded border border-bg-alt px-2 py-1 text-xs font-medium text-text no-underline hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue"
+							class="inline-flex items-center gap-1.5 rounded border border-bg-alt px-2 py-1 text-xs font-medium text-text no-underline hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue"
 						>
+							<ExternalLink class="h-3.5 w-3.5" aria-hidden="true" />
 							Deschide originalul
 						</a>
 					{/if}
 					<button
 						type="button"
-						class="rounded bg-bg-alt px-2 py-1 text-xs font-medium text-text hover:bg-bg focus-visible:ring-2 focus-visible:ring-blue"
+						class="inline-flex items-center gap-1.5 rounded bg-bg-alt px-2 py-1 text-xs font-medium text-text hover:bg-bg focus-visible:ring-2 focus-visible:ring-blue"
 						onclick={() => copy(data.item.url)}
 					>
-						{copied === data.item.url ? '✓ Copiat' : 'Copiază URL'}
+						<Copy class="h-3.5 w-3.5" aria-hidden="true" />
+						{copied === data.item.url ? 'Copiat' : 'Copiază URL'}
 					</button>
 				</div>
 			</div>
@@ -223,9 +240,15 @@
 							<input type="hidden" name="pinned" value={asset.pinned ? 'false' : 'true'} />
 							<button
 								type="submit"
-								class="rounded-lg border border-bg-alt px-3 py-2 text-sm font-medium text-text transition-colors hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue"
+								class="inline-flex items-center gap-2 rounded-lg border border-bg-alt px-3 py-2 text-sm font-medium text-text transition-colors hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue"
 							>
-								{asset.pinned ? 'Anulează fixarea' : 'Fixează (nu elimina)'}
+								{#if asset.pinned}
+									<PinOff class="h-4 w-4" aria-hidden="true" />
+									Anulează fixarea
+								{:else}
+									<Pin class="h-4 w-4" aria-hidden="true" />
+									Fixează (nu elimina)
+								{/if}
 							</button>
 						</form>
 					{/if}
@@ -234,8 +257,9 @@
 						<form method="POST" action="?/renditions">
 							<button
 								type="submit"
-								class="rounded-lg border border-bg-alt px-3 py-2 text-sm font-medium text-text transition-colors hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue"
+								class="inline-flex items-center gap-2 rounded-lg border border-bg-alt px-3 py-2 text-sm font-medium text-text transition-colors hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue"
 							>
+								<RefreshCw class="h-4 w-4" aria-hidden="true" />
 								Adaugă renditions lipsă
 							</button>
 						</form>
@@ -245,8 +269,9 @@
 						<form method="POST" action="?/restore">
 							<button
 								type="submit"
-								class="rounded-lg bg-blue px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-blue/90 focus-visible:ring-2 focus-visible:ring-blue"
+								class="inline-flex items-center gap-2 rounded-lg bg-blue px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-blue/90 focus-visible:ring-2 focus-visible:ring-blue"
 							>
+								<RotateCcw class="h-4 w-4" aria-hidden="true" />
 								Restaurează din coș
 							</button>
 						</form>
@@ -268,8 +293,9 @@
 						>
 							<button
 								type="submit"
-								class="rounded-lg border border-cerry/40 px-3 py-2 text-sm font-medium text-cerry transition-colors hover:bg-cerry hover:text-white focus-visible:ring-2 focus-visible:ring-blue"
+								class="inline-flex items-center gap-2 rounded-lg border border-cerry/40 px-3 py-2 text-sm font-medium text-cerry transition-colors hover:bg-cerry hover:text-white focus-visible:ring-2 focus-visible:ring-blue"
 							>
+								<FileX2 class="h-4 w-4" aria-hidden="true" />
 								Elimină din registru
 							</button>
 						</form>
@@ -278,9 +304,10 @@
 					{#if hasAtlas && !data.atlas.error && assetState !== 'deleted' && assetState !== 'missing' && assetState !== 'purged'}
 						<button
 							type="button"
-							class="rounded-lg border border-cerry/40 px-3 py-2 text-sm font-medium text-cerry transition-colors hover:bg-cerry hover:text-white focus-visible:ring-2 focus-visible:ring-blue"
+							class="inline-flex items-center gap-2 rounded-lg border border-cerry/40 px-3 py-2 text-sm font-medium text-cerry transition-colors hover:bg-cerry hover:text-white focus-visible:ring-2 focus-visible:ring-blue"
 							onclick={openTrash}
 						>
+							<Trash2 class="h-4 w-4" aria-hidden="true" />
 							Mută în coș
 						</button>
 					{/if}
@@ -454,8 +481,9 @@
 			</div>
 			<button
 				type="submit"
-				class="rounded-lg bg-oxford px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-oxford-light focus-visible:ring-2 focus-visible:ring-blue"
+				class="inline-flex items-center gap-2 rounded-lg bg-oxford px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-oxford-light focus-visible:ring-2 focus-visible:ring-blue"
 			>
+				<Save class="h-4 w-4" aria-hidden="true" />
 				Salvează metadatele
 			</button>
 		</form>
@@ -574,9 +602,10 @@
 				<div class="flex flex-wrap gap-2">
 					<button
 						type="submit"
-						class="rounded-lg border border-cerry/40 px-4 py-2 text-sm font-medium text-cerry transition-colors hover:bg-cerry hover:text-white focus-visible:ring-2 focus-visible:ring-blue disabled:cursor-not-allowed disabled:opacity-50"
+						class="inline-flex items-center gap-2 rounded-lg border border-cerry/40 px-4 py-2 text-sm font-medium text-cerry transition-colors hover:bg-cerry hover:text-white focus-visible:ring-2 focus-visible:ring-blue disabled:cursor-not-allowed disabled:opacity-50"
 						disabled={!trashConfirmed}
 					>
+						<Trash2 class="h-4 w-4" aria-hidden="true" />
 						Mută în coș
 					</button>
 					<button
