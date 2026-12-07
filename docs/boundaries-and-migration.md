@@ -146,7 +146,7 @@ remnants are historical:
   `scripts/rewrite-media-references.ts` — one-off migration tools. They now talk
   only to Atlas and are kept for the eventual database rebuild.
 - `static/legacy-media/be-live.svg` and `streamyard.svg` — the two SVGs Atlas
-  cannot accept yet (`0.1.0-alpha.4` answers `415` for `image/svg+xml`, and
+  cannot accept yet (`0.1.0-alpha.5` answers `415` for `image/svg+xml`, and
   `SourceFormat` has no svg variant). The `platforme-digitale` guide references
   them locally; move them to Atlas once SVG support exists, then delete the
   directory.

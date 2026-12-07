@@ -133,6 +133,14 @@ an opt-in Compose profile so the existing app-only deployment remains unchanged.
 The Atlas image has its own version pin in `versions.env`; its named volume
 stores both the SQLite database and media files.
 
+The app pins `@atlas-media/client` `0.2.x`, which requires the Atlas API marker
+`2` (`0.1.0-alpha.5` or newer). Keep `ATLAS_VERSION` at `0.1.0-alpha.5` or later
+for this app image; the media adapter refuses a readiness response from an older
+Atlas. Alpha.5 seeds its first stored API token from `ATLAS_API_TOKEN` on the
+first start and stores only its hash afterwards, so keep the existing
+`atlas.env` in place for the upgrade. Later starts may omit the variable, and
+token rotation happens through `/api/v1/tokens`.
+
 For staging, copy `atlas.env.example` to the private `atlas.env` file and set
 its token to the same value as `ATLAS_API_TOKEN` in the app's `.env`. Keep both
 files operator-only. The FTB container reaches Atlas at `http://atlas:3000`;
