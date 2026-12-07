@@ -143,9 +143,11 @@ token rotation happens through `/api/v1/tokens`.
 
 For staging, copy `atlas.env.example` to the private `atlas.env` file and set
 its token to the same value as `ATLAS_API_TOKEN` in the app's `.env`. Keep both
-files operator-only. The FTB container reaches Atlas at `http://atlas:3000`;
-host-run local development should override `ATLAS_API_URL` to
-`http://127.0.0.1:3001`.
+files operator-only. Every non-secret setting lives in the committed
+`atlas.toml`; the container reads it through `ATLAS_CONFIG=/etc/atlas/atlas.toml`
+and mounts the file read-only. The FTB container reaches Atlas at
+`http://atlas:3000`; host-run local development should override `ATLAS_API_URL`
+to `http://127.0.0.1:3001`.
 
 Start the staging stack with the Atlas profile:
 
@@ -156,6 +158,14 @@ docker compose --env-file versions.env \
   --profile atlas ps
 curl -fsS http://127.0.0.1:3001/readyz
 ```
+
+Atlas generates WebP renditions only, configured by
+`rendition_formats = ["webp"]` in the committed `atlas.toml`. Uploads may still
+be JPEG, PNG, JXL or HEIC; Atlas converts them to WebP. Existing assets keep
+the renditions they already have until each asset is re-rendered
+(`POST /api/v1/images/{id}/renditions`), and `/readyz` reports the active set
+under `formats`. Recreate the container after changing `atlas.toml`
+(`up -d --force-recreate atlas`) so the new value is applied.
 
 Before deploying an app image that includes the Atlas registry column, apply
 Drizzle migration `0006_complex_kulan_gath` to the **staging** Turso database.

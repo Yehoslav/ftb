@@ -76,7 +76,8 @@ curl -I "$(sqlite3 -readonly .local-db/<copy>.db \
 ```
 
 Every imported row should have an Atlas ID and a serving URL. Renditions at
-320/640/960/1280 are generated for images.
+320/640/960/1280 are generated for images (WebP with the current
+`rendition_formats` setting in `atlas.toml`).
 
 ## 3. Rewrite the references
 

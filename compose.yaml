@@ -34,10 +34,15 @@ services:
     restart: unless-stopped
     env_file:
       - atlas.env
+    environment:
+      # Committed configuration (WebP-only renditions, listen address, data
+      # directory). The token stays in the private atlas.env.
+      ATLAS_CONFIG: /etc/atlas/atlas.toml
     ports:
       - "127.0.0.1:3001:3000"
     volumes:
       - atlas-data:/var/lib/atlas
+      - ./atlas.toml:/etc/atlas/atlas.toml:ro
     healthcheck:
       test:
         - CMD

@@ -77,7 +77,8 @@ meaning.
 Atlas owns:
 
 - original file bytes;
-- image renditions and their generations;
+- image renditions and their generations (new uploads generate WebP only;
+  existing assets keep earlier formats until re-rendered);
 - asset lifecycle state (active/deleted/purged);
 - public media URLs.
 
