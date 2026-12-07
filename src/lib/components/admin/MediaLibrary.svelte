@@ -339,9 +339,19 @@
                     {/if}
                     <div class="space-y-1.5 p-2.5">
                         <div class="flex items-start gap-1.5">
-                            <p class="min-w-0 flex-1 truncate text-xs font-medium" title={item.filename}>
-                                {item.filename}
-                            </p>
+                            {#if canManage}
+                                <a
+                                    href={`/admin/media/${item.id}`}
+                                    class="min-w-0 flex-1 truncate text-xs font-medium text-oxford underline decoration-transparent underline-offset-2 hover:decoration-current focus-visible:ring-2 focus-visible:ring-blue"
+                                    title={`Deschide detaliile pentru ${item.filename}`}
+                                >
+                                    {item.filename}
+                                </a>
+                            {:else}
+                                <p class="min-w-0 flex-1 truncate text-xs font-medium" title={item.filename}>
+                                    {item.filename}
+                                </p>
+                            {/if}
                             {#if item.pinned}
                                 <span
                                     class="shrink-0 rounded bg-sunglow/40 px-1.5 py-0.5 text-[10px] font-medium text-text"

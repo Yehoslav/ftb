@@ -1,0 +1,485 @@
+<script lang="ts">
+	import type { PageProps } from './$types';
+
+	let { data, form }: PageProps = $props();
+
+	let copied = $state<string | null>(null);
+
+	async function copy(value: string) {
+		await navigator.clipboard.writeText(value);
+		copied = value;
+		setTimeout(() => {
+			if (copied === value) copied = null;
+		}, 2000);
+	}
+
+	function epochToDate(value: number | null): Date | null {
+		if (value == null) return null;
+		return new Date(value > 1e12 ? value : value * 1000);
+	}
+
+	const dateFormatter = new Intl.DateTimeFormat('ro-RO', {
+		dateStyle: 'medium',
+		timeStyle: 'short'
+	});
+
+	function formatDate(value: number | Date | null): string {
+		if (value == null) return '—';
+		const date = value instanceof Date ? value : epochToDate(value);
+		return date ? dateFormatter.format(date) : '—';
+	}
+
+	function formatBytes(bytes: number | null | undefined): string {
+		if (bytes == null) return '—';
+		if (bytes < 1024) return `${bytes} B`;
+		const units = ['KB', 'MB', 'GB'];
+		let value = bytes / 1024;
+		let unit = 0;
+		while (value >= 1024 && unit < units.length - 1) {
+			value /= 1024;
+			unit += 1;
+		}
+		return `${value.toFixed(value >= 10 ? 0 : 1)} ${units[unit]}`;
+	}
+
+	const KIND_LABELS: Record<string, string> = {
+		post: 'Articol',
+		page: 'Pagină',
+		event: 'Eveniment',
+		team: 'Echipă',
+		person: 'Persoană',
+		member: 'Organizație'
+	};
+
+	function stateLabel(state: string | null | undefined): string {
+		switch (state) {
+			case 'active':
+				return 'activ';
+			case 'deleted':
+				return 'în coș';
+			case 'purged':
+				return 'eliminat definitiv';
+			case 'missing':
+				return 'lipsește';
+			default:
+				return 'necunoscut';
+		}
+	}
+
+	const asset = $derived(data.atlas.asset);
+	const hasAtlas = $derived(data.item.atlasId != null);
+	const assetState = $derived(
+		hasAtlas ? (asset?.state ?? (data.atlas.error ? null : 'missing')) : null
+	);
+	const isImage = $derived(data.item.type === 'image');
+	const canPreview = $derived(isImage && (hasAtlas ? asset?.state === 'active' : true));
+</script>
+
+<svelte:head>
+	<title>{data.item.filename} — FTB Admin</title>
+</svelte:head>
+
+<div class="mx-auto max-w-5xl space-y-6">
+	<header class="flex flex-wrap items-start justify-between gap-3">
+		<div class="min-w-0">
+			<div class="flex flex-wrap items-center gap-2">
+				<h1 class="truncate text-2xl font-bold text-oxford" title={data.item.filename}>
+					{data.item.filename}
+				</h1>
+				{#if !hasAtlas}
+					<span class="rounded-full bg-bg-alt px-2 py-0.5 text-xs font-medium text-text-muted">fără Atlas ID</span>
+				{:else if assetState === 'deleted'}
+					<span class="rounded-full bg-cerry/10 px-2 py-0.5 text-xs font-medium text-cerry">în coș</span>
+				{:else if assetState === 'missing' || assetState === 'purged'}
+					<span class="rounded-full bg-orange/10 px-2 py-0.5 text-xs font-medium text-orange">
+						{stateLabel(assetState)}
+					</span>
+				{/if}
+				{#if asset?.pinned}
+					<span
+						class="rounded-full bg-sunglow/40 px-2 py-0.5 text-xs font-medium text-text"
+						title="Fișierele fixate nu sunt eliminate automat din coș"
+					>
+						★ fixat
+					</span>
+				{/if}
+			</div>
+			<p class="mt-1 text-sm text-text-muted">
+				Detalii, utilizare și acțiuni pentru un fișier din bibliotecă.
+			</p>
+		</div>
+		<div class="flex flex-wrap gap-2">
+			<a
+				href="/admin/media/trash"
+				class="rounded-lg border border-bg-alt bg-white px-3 py-2 text-sm font-medium text-text no-underline transition-colors hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue"
+			>
+				Coș media
+			</a>
+			<a
+				href="/admin/media"
+				class="rounded-lg bg-oxford px-3 py-2 text-sm font-semibold text-white no-underline transition-colors hover:bg-oxford-light focus-visible:ring-2 focus-visible:ring-blue"
+			>
+				← Biblioteca media
+			</a>
+		</div>
+	</header>
+
+	{#if form?.success}
+		<p class="rounded-lg border border-green-600/30 bg-green-50 p-3 text-sm text-green-800" role="status">
+			{form.success}
+		</p>
+	{/if}
+	{#if form?.message}
+		<p class="rounded-lg border border-cerry/30 bg-cerry/5 p-3 text-sm text-cerry" role="alert">
+			{form.message}
+		</p>
+	{/if}
+	{#if data.atlas.error}
+		<p class="rounded-lg border border-orange/30 bg-orange/5 p-3 text-sm text-text" role="alert">
+			{data.atlas.error} Starea și metadatele Atlas nu sunt disponibile.
+		</p>
+	{/if}
+
+	<div class="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+		<section class="space-y-3" aria-labelledby="asset-preview">
+			<h2 id="asset-preview" class="text-lg font-semibold text-text">Previzualizare</h2>
+			<div class="overflow-hidden rounded-xl border border-bg-alt bg-white">
+				{#if canPreview}
+					<img
+						src={data.item.url}
+						alt={data.item.alt}
+						class="max-h-80 w-full bg-bg object-contain"
+					/>
+				{:else}
+					<div class="flex h-56 w-full items-center justify-center bg-bg-alt text-5xl" aria-hidden="true">
+						{assetState === 'missing' || assetState === 'purged' ? '🗑' : isImage ? '🖼' : '📄'}
+					</div>
+				{/if}
+				<div class="flex flex-wrap gap-2 border-t border-bg-alt p-3">
+					<a
+						href={data.item.url}
+						target="_blank"
+						rel="noopener noreferrer"
+						class="rounded border border-bg-alt px-2 py-1 text-xs font-medium text-text no-underline hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue"
+					>
+						Deschide fișierul
+					</a>
+					{#if data.atlas.originalUrl}
+						<a
+							href={data.atlas.originalUrl}
+							target="_blank"
+							rel="noopener noreferrer"
+							class="rounded border border-bg-alt px-2 py-1 text-xs font-medium text-text no-underline hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue"
+						>
+							Deschide originalul
+						</a>
+					{/if}
+					<button
+						type="button"
+						class="rounded bg-bg-alt px-2 py-1 text-xs font-medium text-text hover:bg-bg focus-visible:ring-2 focus-visible:ring-blue"
+						onclick={() => copy(data.item.url)}
+					>
+						{copied === data.item.url ? '✓ Copiat' : 'Copiază URL'}
+					</button>
+				</div>
+			</div>
+		</section>
+
+		<section class="space-y-3" aria-labelledby="asset-actions">
+			<h2 id="asset-actions" class="text-lg font-semibold text-text">Acțiuni rapide</h2>
+			<div class="rounded-xl border border-bg-alt bg-white p-4">
+				<div class="flex flex-wrap gap-2">
+					{#if asset && assetState !== 'missing' && assetState !== 'purged'}
+						<form method="POST" action="?/pin">
+							<input type="hidden" name="pinned" value={asset.pinned ? 'false' : 'true'} />
+							<button
+								type="submit"
+								class="rounded-lg border border-bg-alt px-3 py-2 text-sm font-medium text-text transition-colors hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue"
+							>
+								{asset.pinned ? 'Anulează fixarea' : 'Fixează (nu elimina)'}
+							</button>
+						</form>
+					{/if}
+
+					{#if isImage && asset && asset.state === 'active'}
+						<form method="POST" action="?/renditions">
+							<button
+								type="submit"
+								class="rounded-lg border border-bg-alt px-3 py-2 text-sm font-medium text-text transition-colors hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue"
+							>
+								Adaugă renditions lipsă
+							</button>
+						</form>
+					{/if}
+
+					{#if assetState === 'deleted'}
+						<form method="POST" action="?/restore">
+							<button
+								type="submit"
+								class="rounded-lg bg-blue px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-blue/90 focus-visible:ring-2 focus-visible:ring-blue"
+							>
+								Restaurează din coș
+							</button>
+						</form>
+					{/if}
+
+					{#if !data.atlas.error && (!hasAtlas || assetState === 'missing' || assetState === 'purged')}
+						<form
+							method="POST"
+							action="?/forget"
+							onsubmit={(event) => {
+								if (
+									!confirm(
+										`Elimini „${data.item.filename}” din registrul local?\n\n${hasAtlas ? 'Assetul nu există în Atlas; linkurile rămân rupte.' : 'Rândul legacy va fi eliminat; linkurile existente pot rămâne rupte.'}`
+									)
+								) {
+									event.preventDefault();
+								}
+							}}
+						>
+							<button
+								type="submit"
+								class="rounded-lg border border-cerry/40 px-3 py-2 text-sm font-medium text-cerry transition-colors hover:bg-cerry hover:text-white focus-visible:ring-2 focus-visible:ring-blue"
+							>
+								Elimină din registru
+							</button>
+						</form>
+					{/if}
+				</div>
+
+				{#if hasAtlas && !data.atlas.error && assetState !== 'deleted' && assetState !== 'missing' && assetState !== 'purged'}
+					<form method="POST" action="?/trash" class="mt-4 border-t border-bg-alt pt-4">
+						<p class="text-sm text-text-muted">
+							Mutarea în coș păstrează assetul {data.item.atlasId ? `(${data.item.atlasId})` : ''} și
+							permite restaurarea lui cu același URL.
+						</p>
+						{#if data.usages.length > 0}
+							<label class="mt-3 flex items-start gap-2 text-sm text-text">
+								<input type="checkbox" name="force" class="mt-0.5" />
+								<span>
+									Mută în coș oricum: fișierul este folosit în {data.usages.length}
+									{data.usages.length === 1 ? 'loc' : 'locuri'} și acele pagini vor rămâne fără
+									sursă până la restaurare.
+								</span>
+							</label>
+						{/if}
+						<button
+							type="submit"
+							class="mt-3 rounded-lg border border-cerry/40 px-3 py-2 text-sm font-medium text-cerry transition-colors hover:bg-cerry hover:text-white focus-visible:ring-2 focus-visible:ring-blue"
+						>
+							Mută în coș
+						</button>
+					</form>
+				{/if}
+			</div>
+		</section>
+	</div>
+
+	<section class="rounded-xl border border-bg-alt bg-white p-5" aria-labelledby="asset-metadata">
+		<h2 id="asset-metadata" class="text-lg font-semibold text-text">Metadate</h2>
+		<div class="mt-4 grid gap-6 sm:grid-cols-2">
+			<div>
+				<h3 class="text-sm font-semibold text-text">Registrul CMS</h3>
+				<dl class="mt-2 space-y-1.5 text-sm">
+					<div class="flex gap-2">
+						<dt class="w-32 shrink-0 text-text-muted">ID</dt>
+						<dd>{data.item.id}</dd>
+					</div>
+					<div class="flex gap-2">
+						<dt class="w-32 shrink-0 text-text-muted">Atlas ID</dt>
+						<dd class="break-all font-mono text-xs">
+							{data.item.atlasId ?? '— (fără asset Atlas)'}
+						</dd>
+					</div>
+					<div class="flex gap-2">
+						<dt class="w-32 shrink-0 text-text-muted">Tip</dt>
+						<dd>{data.item.type}</dd>
+					</div>
+					<div class="flex gap-2">
+						<dt class="w-32 shrink-0 text-text-muted">MIME</dt>
+						<dd class="break-all">{data.item.mimeType || '—'}</dd>
+					</div>
+					<div class="flex gap-2">
+						<dt class="w-32 shrink-0 text-text-muted">Dimensiuni</dt>
+						<dd>
+							{data.item.width != null && data.item.height != null
+								? `${data.item.width} × ${data.item.height}`
+								: '—'}
+						</dd>
+					</div>
+					<div class="flex gap-2">
+						<dt class="w-32 shrink-0 text-text-muted">Încărcat de</dt>
+						<dd>{data.item.uploadedBy || '—'}</dd>
+					</div>
+					<div class="flex gap-2">
+						<dt class="w-32 shrink-0 text-text-muted">Încărcat la</dt>
+						<dd>{formatDate(data.item.uploadedAt)}</dd>
+					</div>
+					<div class="flex gap-2">
+						<dt class="w-32 shrink-0 text-text-muted">WP ID</dt>
+						<dd>{data.item.wpId ?? '—'}</dd>
+					</div>
+				</dl>
+			</div>
+
+			<div>
+				<h3 class="text-sm font-semibold text-text">Atlas</h3>
+				{#if asset}
+					<dl class="mt-2 space-y-1.5 text-sm">
+						<div class="flex gap-2">
+							<dt class="w-32 shrink-0 text-text-muted">Stare</dt>
+							<dd>{stateLabel(asset.state)}</dd>
+						</div>
+						<div class="flex gap-2">
+							<dt class="w-32 shrink-0 text-text-muted">Generație</dt>
+							<dd>{asset.generation}</dd>
+						</div>
+						<div class="flex gap-2">
+							<dt class="w-32 shrink-0 text-text-muted">Creat la</dt>
+							<dd>{formatDate(asset.created_at)}</dd>
+						</div>
+						{#if asset.deleted_at != null}
+							<div class="flex gap-2">
+								<dt class="w-32 shrink-0 text-text-muted">Șters la</dt>
+								<dd>{formatDate(asset.deleted_at)}</dd>
+							</div>
+						{/if}
+						<div class="flex gap-2">
+							<dt class="w-32 shrink-0 text-text-muted">Original</dt>
+							<dd class="break-all">
+								{asset.original.filename ?? 'fără nume'} · {asset.original.content_type} ·
+								{formatBytes(asset.original.bytes)}
+							</dd>
+						</div>
+						<div class="flex gap-2">
+							<dt class="w-32 shrink-0 text-text-muted">SHA-256</dt>
+							<dd class="break-all font-mono text-xs" title={asset.original.sha256}>
+								{asset.original.sha256.slice(0, 16)}…
+							</dd>
+						</div>
+					</dl>
+				{:else}
+					<p class="mt-2 text-sm text-text-muted">
+						{data.atlas.error
+							? 'Metadatele Atlas nu au putut fi citite.'
+							: hasAtlas
+								? 'Atlas nu cunoaște acest asset.'
+								: 'Rând legacy: fișierul nu are un asset Atlas.'}
+					</p>
+				{/if}
+			</div>
+		</div>
+
+		{#if isImage && asset && asset.renditions.length > 0}
+			<div class="mt-5 border-t border-bg-alt pt-4">
+				<h3 class="text-sm font-semibold text-text">Renditions</h3>
+				<div class="mt-2 overflow-x-auto">
+					<table class="w-full min-w-[36rem] text-left text-sm">
+						<thead>
+							<tr class="border-b border-bg-alt text-xs text-text-muted">
+								<th class="py-1.5 pr-3 font-medium">Profil</th>
+								<th class="py-1.5 pr-3 font-medium">Dimensiune reală</th>
+								<th class="py-1.5 pr-3 font-medium">Formate</th>
+								<th class="py-1.5 font-medium">Bytes</th>
+							</tr>
+						</thead>
+						<tbody>
+							{#each asset.renditions as rendition (`${rendition.max_width}`)}
+								<tr class="border-b border-bg-alt/60 align-top">
+									<td class="py-1.5 pr-3">w{rendition.max_width}</td>
+									<td class="py-1.5 pr-3">{rendition.width} × {rendition.height}</td>
+									<td class="py-1.5 pr-3">{rendition.formats.join(', ')}</td>
+									<td class="py-1.5">
+										{#if rendition.bytes}
+											{Object.entries(rendition.bytes)
+												.map(([format, bytes]) => `${format} ${formatBytes(bytes)}`)
+												.join(' · ')}
+										{:else}
+											—
+										{/if}
+									</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
+			</div>
+		{/if}
+	</section>
+
+	<section class="rounded-xl border border-bg-alt bg-white p-5" aria-labelledby="asset-editorial">
+		<h2 id="asset-editorial" class="text-lg font-semibold text-text">Metadate editoriale</h2>
+		<form method="POST" action="?/save" class="mt-3 space-y-3">
+			<div>
+				<label for="asset-alt" class="mb-1 block text-sm font-medium text-text">
+					Text alternativ
+				</label>
+				<input
+					id="asset-alt"
+					name="alt"
+					type="text"
+					value={data.item.alt}
+					maxlength="500"
+					class="w-full rounded-lg border border-bg-alt px-3 py-2 text-sm focus:border-oxford focus:outline-2 focus:outline-oxford"
+				/>
+				<p class="mt-1 text-xs text-text-muted">
+					Citit de cititoarele de ecran. Descrie conținutul imaginii, nu numele fișierului.
+				</p>
+			</div>
+			<div>
+				<label for="asset-caption" class="mb-1 block text-sm font-medium text-text">
+					Descriere / legendă
+				</label>
+				<textarea
+					id="asset-caption"
+					name="caption"
+					rows="3"
+					maxlength="1000"
+					class="w-full rounded-lg border border-bg-alt px-3 py-2 text-sm focus:border-oxford focus:outline-2 focus:outline-oxford"
+				>{data.item.caption}</textarea>
+			</div>
+			<button
+				type="submit"
+				class="rounded-lg bg-oxford px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-oxford-light focus-visible:ring-2 focus-visible:ring-blue"
+			>
+				Salvează metadatele
+			</button>
+		</form>
+	</section>
+
+	<section class="space-y-3" aria-labelledby="asset-usage">
+		<h2 id="asset-usage" class="text-lg font-semibold text-text">
+			Utilizare
+			{#if data.usages.length > 0}
+				<span class="ml-1 text-sm font-normal text-text-muted">
+					({data.usages.length} {data.usages.length === 1 ? 'referință' : 'referințe'})
+				</span>
+			{/if}
+		</h2>
+		{#if data.usages.length === 0}
+			<p class="rounded-xl border border-bg-alt bg-white p-5 text-sm text-text-muted">
+				Fișierul nu apare în niciun articol, pagină, eveniment, profil de echipă sau organizație
+				membră.
+			</p>
+		{:else}
+			<ul class="space-y-2" role="list">
+				{#each data.usages as ref (`${ref.kind}:${ref.id}`)}
+					<li class="rounded-xl border border-bg-alt bg-white p-3 text-sm">
+						<a
+							href={ref.href}
+							class="font-medium text-oxford underline hover:text-oxford-light focus-visible:ring-2 focus-visible:ring-blue"
+						>
+							{ref.title}
+						</a>
+						<p class="mt-0.5 text-xs text-text-muted">
+							{KIND_LABELS[ref.kind] ?? ref.kind}
+							{#if ref.fields.length}
+								— folosită în {ref.fields.join(', ')}
+							{/if}
+						</p>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+	</section>
+</div>

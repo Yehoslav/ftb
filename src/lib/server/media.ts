@@ -1,6 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { AtlasClient, AtlasError, isUploadAccepted } from "@atlas-media/client";
 import type {
+    Asset,
     AssetKind,
     AssetStateName,
     TrashEntry,
@@ -293,7 +294,7 @@ export interface MediaActionResult {
 
 function mediaActionError(
     err: unknown,
-    action: "delete" | "restore" | "pin",
+    action: "delete" | "restore" | "pin" | "renditions",
 ): MediaActionResult | null {
     if (!(err instanceof AtlasError)) return null;
 
@@ -676,4 +677,88 @@ export async function getMediaById(id: number) {
         eq(schema.media.id, id),
     );
     return row;
+}
+
+export interface AtlasAssetDetails {
+    asset: Asset | null;
+    originalUrl: string | null;
+    error?: string;
+}
+
+/**
+ * Full Atlas metadata for one asset. A missing asset is not an error: the
+ * detail view still shows the registry row and offers a registry cleanup.
+ */
+export async function getAtlasAssetDetails(
+    atlasId: string,
+    kind: AssetKind,
+): Promise<AtlasAssetDetails> {
+    try {
+        const client = createAtlasClient();
+        const asset = await client.find(kind, atlasId);
+        return { asset, originalUrl: client.originalUrl(atlasId) };
+    } catch (err) {
+        console.error("Atlas asset lookup failed:", err);
+        return {
+            asset: null,
+            originalUrl: null,
+            error: "Atlas nu a putut fi interogat.",
+        };
+    }
+}
+
+/** Save the CMS-owned alt text and caption for one media item. */
+export async function updateMediaMetadata(
+    id: number,
+    metadata: { alt: string; caption: string },
+) {
+    const [row] = await db.update(schema.media).set({
+        alt: metadata.alt,
+        caption: metadata.caption,
+    }).where(eq(schema.media.id, id)).returning();
+    return row ?? null;
+}
+
+/**
+ * Generate the configured renditions an image is missing. With WebP-only
+ * output this adds WebP files to assets encoded under the old format set
+ * without re-encoding what already exists.
+ */
+export async function regenerateMediaRenditions(
+    id: number,
+): Promise<MediaActionResult & { added?: number[]; generation?: number }> {
+    const [row] = await db.select().from(schema.media).where(
+        eq(schema.media.id, id),
+    );
+    if (!row) {
+        return { ok: false, status: 404, message: "Fișierul nu există" };
+    }
+    if (!row.atlasId) {
+        return {
+            ok: false,
+            status: 409,
+            message: "Fișierul nu are un asset Atlas.",
+        };
+    }
+    if (row.type !== "image") {
+        return {
+            ok: false,
+            status: 409,
+            message: "Doar imaginile au renditions.",
+        };
+    }
+
+    try {
+        const result = await createAtlasClient().renditions(row.atlasId);
+        return {
+            ok: true,
+            status: 200,
+            added: result.added,
+            generation: result.generation,
+        };
+    } catch (err) {
+        const mapped = mediaActionError(err, "renditions");
+        if (mapped) return mapped;
+        throw err;
+    }
 }

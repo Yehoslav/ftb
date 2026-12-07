@@ -210,9 +210,12 @@ another provider. A connection, readiness, or compatibility failure is reported
 rather than silently switching storage. Deleting media moves the Atlas asset to
 its trash; `/admin/media/trash` restores it with the same asset ID, so public
 `/media/...` URLs keep working. Pinned assets are skipped by Atlas's purge and
-survive the retention window. A registry row whose Atlas asset is missing or
-purged can be removed from the library (or from the trash view, for purged
-rows); the action warns when content still references it.
+survive the retention window. Each asset has a detail page
+(`/admin/media/<id>`) with its usage, CMS and Atlas metadata, rendition
+inventory, and quick actions (pin, trash/restore, missing-rendition refresh,
+alt/caption editing). A registry row whose Atlas asset is missing or purged can
+be removed from that page or from the trash view; the action warns when content
+still references it.
 
 Existing WordPress media was copied into Atlas and never moved or deleted. The
 `media` registry keeps the WP media ID → Atlas asset ID mapping. WordPress

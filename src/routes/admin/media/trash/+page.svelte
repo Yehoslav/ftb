@@ -99,7 +99,16 @@
 						<div class="min-w-0 flex-1">
 							<div class="flex flex-wrap items-center gap-2">
 								<p class="truncate font-medium text-text" title={item.filename}>
-									{item.filename}
+									{#if item.mediaId != null}
+										<a
+											href={`/admin/media/${item.mediaId}`}
+											class="text-oxford no-underline hover:underline focus-visible:ring-2 focus-visible:ring-blue"
+										>
+											{item.filename}
+										</a>
+									{:else}
+										{item.filename}
+									{/if}
 								</p>
 								{#if item.state === 'deleted'}
 									<span class="rounded-full bg-cerry/10 px-2 py-0.5 text-xs font-medium text-cerry">

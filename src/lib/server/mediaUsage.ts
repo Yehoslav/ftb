@@ -1,13 +1,8 @@
 import { db, schema } from "./db";
+import { mediaUsageHref, type UsageKind } from "./mediaUsageLinks";
 import { extractAtlasIds } from "./mediaMatch";
 
-export type UsageKind =
-    | "post"
-    | "page"
-    | "event"
-    | "team"
-    | "person"
-    | "member";
+export type { UsageKind };
 
 export interface MediaUsageRef {
     kind: UsageKind;
@@ -74,22 +69,6 @@ export interface MediaScanResult {
     summary: MediaScanSummary;
 }
 
-function usageHref(kind: UsageKind, slug: string): string {
-    switch (kind) {
-        case "post":
-            return `/noutati/${slug}`;
-        case "event":
-            return `/evenimente/${slug}`;
-        case "page":
-            return `/${slug}`;
-        case "member":
-            return "/organizatii-membre";
-        case "team":
-        case "person":
-            return "/echipa";
-    }
-}
-
 function pushRef(
     refs: Map<string, MediaUsageRef>,
     kind: UsageKind,
@@ -109,7 +88,7 @@ function pushRef(
         slug: row.slug ?? "",
         title: row.title,
         fields: [label],
-        href: usageHref(kind, row.slug ?? ""),
+        href: mediaUsageHref(kind, row.slug ?? ""),
     });
 }
 
