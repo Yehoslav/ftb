@@ -9,7 +9,11 @@
 	let filter = $state<Status>('stale');
 	let query = $state('');
 	let page = $state(1);
+	let selected = $state<number[]>([]);
 	let deletingId = $state<number | null>(null);
+	let pinningId = $state<number | null>(null);
+	let bulkBusy = $state(false);
+	let bulkNotice = $state<string | null>(null);
 	let error = $state('');
 
 	const PAGE_SIZE = 24;
@@ -44,9 +48,29 @@
 		filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
 	);
 
+	const selectedItems = $derived(data.items.filter((item) => selected.includes(item.id)));
+
 	function setFilter(value: Status) {
 		filter = value;
 		page = 1;
+	}
+
+	function toggleSelected(id: number) {
+		selected = selected.includes(id)
+			? selected.filter((value) => value !== id)
+			: [...selected, id];
+	}
+
+	function clearSelection() {
+		selected = [];
+	}
+
+	function closeScanMenus(except?: HTMLDetailsElement) {
+		document
+			.querySelectorAll<HTMLDetailsElement>('details[data-scan-menu]')
+			.forEach((menu) => {
+				if (menu !== except) menu.open = false;
+			});
 	}
 
 	function retentionLabel(): string {
@@ -55,6 +79,31 @@
 		return ` Fișierul poate fi restaurat în următoarele ${days} ${
 			days === 1 ? 'zi' : 'zile'
 		} din Coșul media.`;
+	}
+
+	async function copyUrl(url: string) {
+		await navigator.clipboard.writeText(url);
+	}
+
+	async function pin(item: (typeof data.items)[number]) {
+		if (item.atlasId == null) return;
+		pinningId = item.id;
+		error = '';
+		try {
+			const resp = await fetch(`/api/admin/media/${item.id}/pin`, {
+				method: 'PUT',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ pinned: !item.pinned })
+			});
+			if (!resp.ok) {
+				const payload = (await resp.json().catch(() => ({}))) as { error?: string };
+				error = payload.error ?? `Operațiunea a eșuat (${resp.status}).`;
+				return;
+			}
+			await invalidateAll();
+		} finally {
+			pinningId = null;
+		}
 	}
 
 	async function remove(item: (typeof data.items)[number]) {
@@ -72,9 +121,7 @@
 				: `/api/admin/media/${item.id}`;
 			const resp = await fetch(url, { method: 'DELETE' });
 			if (!resp.ok) {
-				const payload = (await resp.json().catch(() => ({}))) as {
-					error?: string;
-				};
+				const payload = (await resp.json().catch(() => ({}))) as { error?: string };
 				error = payload.error ?? `Ștergerea a eșuat (${resp.status}).`;
 				return;
 			}
@@ -83,13 +130,97 @@
 			deletingId = null;
 		}
 	}
+
+	async function bulkPin() {
+		const targets = data.items.filter((item) => selected.includes(item.id));
+		if (targets.length === 0 || bulkBusy) return;
+
+		bulkBusy = true;
+		bulkNotice = null;
+		error = '';
+		let pinned = 0;
+		let failed = 0;
+		try {
+			for (const item of targets) {
+				if (item.atlasId == null) {
+					failed += 1;
+					continue;
+				}
+				const resp = await fetch(`/api/admin/media/${item.id}/pin`, {
+					method: 'PUT',
+					headers: { 'content-type': 'application/json' },
+					body: JSON.stringify({ pinned: true })
+				});
+				if (resp.ok) pinned += 1;
+				else failed += 1;
+			}
+		} finally {
+			clearSelection();
+			await invalidateAll();
+			bulkBusy = false;
+		}
+		bulkNotice = `${pinned} ${pinned === 1 ? 'fișier fixat' : 'fișiere fixate'}.${
+			failed > 0 ? ` ${failed} nu au putut fi fixate.` : ''
+		}`;
+	}
+
+	async function bulkTrash() {
+		const targets = data.items.filter((item) => selected.includes(item.id));
+		if (targets.length === 0 || bulkBusy) return;
+		if (
+			!confirm(
+				`Muți ${targets.length} ${
+					targets.length === 1 ? 'fișier' : 'fișiere'
+				} în coșul Atlas?\n\nFișierele folosite în conținut sunt sărite.`
+			)
+		) {
+			return;
+		}
+
+		bulkBusy = true;
+		bulkNotice = null;
+		error = '';
+		let deleted = 0;
+		const skipped: string[] = [];
+		try {
+			for (const item of targets) {
+				const registryOnly = item.state === 'missing' || item.state === 'purged';
+				const query = registryOnly ? '?registry=true' : '';
+				const resp = await fetch(`/api/admin/media/${item.id}${query}`, {
+					method: 'DELETE'
+				});
+				if (resp.ok) {
+					deleted += 1;
+					continue;
+				}
+				const payload = (await resp.json().catch(() => ({}))) as {
+					error?: string;
+					usage?: { length: number }[];
+				};
+				skipped.push(
+					payload.usage?.length
+						? `${item.filename} (folosit în ${payload.usage.length} ${
+								payload.usage.length === 1 ? 'loc' : 'locuri'
+							})`
+						: `${item.filename} (${payload.error ?? resp.status})`
+				);
+			}
+		} finally {
+			clearSelection();
+			await invalidateAll();
+			bulkBusy = false;
+		}
+		bulkNotice = `${deleted} ${
+			deleted === 1 ? 'fișier mutat în coș' : 'fișiere mutate în coș'
+		}.${skipped.length > 0 ? ` Sărite: ${skipped.join('; ')}.` : ''}`;
+	}
 </script>
 
 <svelte:head>
 	<title>Scanare utilizare media — FTB Admin</title>
 </svelte:head>
 
-<div class="mx-auto max-w-5xl space-y-6">
+<div class="mx-auto max-w-5xl space-y-6 {selectedItems.length > 0 ? 'pb-28' : ''}">
 	<header class="flex flex-wrap items-start justify-between gap-3">
 		<div>
 			<h1 class="text-2xl font-bold text-oxford">Scanare utilizare media</h1>
@@ -180,6 +311,22 @@
 			{/if}
 		</p>
 
+		{#if bulkNotice}
+			<div
+				class="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-blue/30 bg-blue/5 p-3 text-sm text-text"
+				role="status"
+			>
+				<p>{bulkNotice}</p>
+				<button
+					type="button"
+					class="text-xs font-semibold text-oxford underline focus-visible:ring-2 focus-visible:ring-blue"
+					onclick={() => (bulkNotice = null)}
+				>
+					Închide
+				</button>
+			</div>
+		{/if}
+
 		{#if error}
 			<p class="rounded-lg border border-cerry/30 bg-cerry/5 p-3 text-sm text-cerry" role="alert">
 				{error}
@@ -193,58 +340,28 @@
 		{:else}
 			<ul class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" role="list">
 				{#each visible as item (item.id)}
-					<li class="flex flex-col rounded-lg border border-bg-alt bg-white">
-						{#if item.type === 'image' && item.state !== 'missing' && item.state !== 'purged'}
-							<a
-								href={`/admin/media/${item.id}`}
-								class="block overflow-hidden rounded-t-lg focus-visible:ring-2 focus-visible:ring-blue"
-							>
-								<img src={item.url} alt="" class="h-32 w-full object-cover" loading="lazy" />
-							</a>
-						{:else}
-							<div
-								class="flex h-32 w-full items-center justify-center rounded-t-lg bg-bg-alt text-3xl"
-								aria-hidden="true"
-							>
-								{item.state === 'missing' || item.state === 'purged'
-									? '🗑'
-									: item.type === 'video'
-										? '▶'
-										: '📄'}
-							</div>
-						{/if}
+					<li class="group flex flex-col rounded-lg border border-bg-alt bg-white transition duration-200 hover:border-oxford/30 hover:shadow-md focus-within:shadow-md motion-safe:hover:-translate-y-0.5">
+						<div class="flex items-center justify-between gap-2 rounded-t-lg border-b border-bg-alt bg-bg/60 px-2 py-1.5">
+							<input
+								type="checkbox"
+								class="h-4 w-4 shrink-0 accent-oxford focus-visible:ring-2 focus-visible:ring-blue"
+								checked={selected.includes(item.id)}
+								onchange={() => toggleSelected(item.id)}
+								aria-label={`Selectează ${item.filename}`}
+							/>
 
-						<div class="flex flex-1 flex-col gap-2 p-3">
-							<div class="flex items-start gap-1.5">
-								<a
-									href={`/admin/media/${item.id}`}
-									class="min-w-0 flex-1 truncate text-sm font-medium text-oxford underline decoration-transparent underline-offset-2 hover:decoration-current focus-visible:ring-2 focus-visible:ring-blue"
-									title={`Deschide detaliile pentru ${item.filename}`}
-								>
-									{item.filename}
-								</a>
-								{#if item.pinned}
-									<span
-										class="shrink-0 rounded bg-sunglow/40 px-1.5 py-0.5 text-[10px] font-medium text-text"
-										title="Fișier fixat: nu este eliminat automat din coș"
-									>
-										★
-									</span>
-								{/if}
-							</div>
-
-							<div class="flex flex-wrap items-center gap-1.5">
+							<div class="flex min-w-0 flex-1 flex-wrap items-center justify-center gap-1.5">
 								{#if item.stale}
 									<button
 										type="button"
-										class="group relative inline-flex cursor-help border-0 bg-transparent p-0"
+										class="group/pill relative inline-flex cursor-help border-0 bg-transparent p-0"
 										aria-label={STALE_TOOLTIP}
 									>
 										<span class="rounded-full bg-cerry/10 px-2 py-0.5 text-xs font-medium text-cerry">
 											neutilizat
 										</span>
 										<span
-											class="pointer-events-none absolute left-0 top-full z-20 mt-1 hidden w-60 rounded-lg bg-oxford px-3 py-2 text-left text-xs font-normal text-white shadow-lg group-hover:block group-focus:block"
+											class="pointer-events-none absolute bottom-full left-1/2 z-20 mb-1 hidden w-60 -translate-x-1/2 rounded-lg bg-oxford px-3 py-2 text-left text-xs font-normal text-white shadow-lg group-hover/pill:block group-focus/pill:block"
 										>
 											{STALE_TOOLTIP}
 										</span>
@@ -259,12 +376,144 @@
 										{item.state === 'missing' ? 'lipsește' : 'eliminat'}
 									</span>
 								{/if}
+								{#if item.pinned}
+									<span
+										class="rounded-full bg-sunglow/40 px-1.5 py-0.5 text-[10px] font-medium text-text"
+										title="Fișier fixat: nu este eliminat automat din coș"
+									>
+										★
+									</span>
+								{/if}
 								{#if !item.atlasId}
 									<span class="rounded-full bg-bg-alt px-2 py-0.5 text-xs font-medium text-text-muted">
 										legacy
 									</span>
 								{/if}
 							</div>
+
+							<details
+								class="relative shrink-0"
+								data-scan-menu
+								ontoggle={(event) => {
+									const menu = event.currentTarget as HTMLDetailsElement;
+									if (menu.open) closeScanMenus(menu);
+								}}
+							>
+								<summary
+									class="flex cursor-pointer list-none items-center justify-center rounded px-2 py-1 text-base leading-none text-text-muted hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue [&::-webkit-details-marker]:hidden"
+									aria-label={`Acțiuni pentru ${item.filename}`}
+								>
+									<span aria-hidden="true">⋯</span>
+								</summary>
+								<div
+									class="absolute right-0 z-30 mt-1 w-48 rounded-lg border border-bg-alt bg-white p-1 text-left shadow-lg"
+									role="menu"
+								>
+									<a
+										href={`/admin/media/${item.id}`}
+										role="menuitem"
+										class="block rounded px-3 py-1.5 text-sm text-text no-underline hover:bg-bg focus-visible:ring-2 focus-visible:ring-blue"
+									>
+										Detalii
+									</a>
+									<button
+										type="button"
+										role="menuitem"
+										class="block w-full rounded px-3 py-1.5 text-left text-sm text-text hover:bg-bg focus-visible:ring-2 focus-visible:ring-blue"
+										onclick={() => {
+											closeScanMenus();
+											copyUrl(item.url);
+										}}
+									>
+										Copiază URL
+									</button>
+									{#if item.atlasId != null && item.state !== 'missing' && item.state !== 'purged'}
+										<button
+											type="button"
+											role="menuitem"
+											class="block w-full rounded px-3 py-1.5 text-left text-sm text-text hover:bg-bg focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
+											disabled={pinningId === item.id || deletingId === item.id}
+											onclick={() => {
+												closeScanMenus();
+												pin(item);
+											}}
+										>
+											{pinningId === item.id
+												? 'Se procesează…'
+												: item.pinned
+													? 'Anulează fixarea'
+													: 'Fixează'}
+										</button>
+									{/if}
+									{#if item.stale}
+										{#if item.state === 'missing' || item.state === 'purged'}
+											<button
+												type="button"
+												role="menuitem"
+												class="block w-full rounded px-3 py-1.5 text-left text-sm text-cerry hover:bg-cerry/5 focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
+												disabled={deletingId === item.id || pinningId === item.id}
+												onclick={() => {
+													closeScanMenus();
+													remove(item);
+												}}
+											>
+												{deletingId === item.id ? 'Se elimină…' : 'Elimină din registru'}
+											</button>
+										{:else}
+											<button
+												type="button"
+												role="menuitem"
+												class="block w-full rounded px-3 py-1.5 text-left text-sm text-cerry hover:bg-cerry/5 focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
+												disabled={deletingId === item.id || pinningId === item.id}
+												onclick={() => {
+													closeScanMenus();
+													remove(item);
+												}}
+											>
+												{deletingId === item.id ? 'Se șterge…' : 'Mută în coș'}
+											</button>
+										{/if}
+									{/if}
+								</div>
+							</details>
+						</div>
+
+						<div class="relative overflow-hidden">
+							{#if item.type === 'image' && item.state !== 'missing' && item.state !== 'purged'}
+								<a
+									href={`/admin/media/${item.id}`}
+									class="block focus-visible:ring-2 focus-visible:ring-blue"
+									aria-label={`Deschide detaliile pentru ${item.filename}`}
+								>
+									<img
+										src={item.url}
+										alt=""
+										class="h-32 w-full object-cover transition-transform duration-300 motion-safe:group-hover:scale-[1.03]"
+										loading="lazy"
+									/>
+								</a>
+							{:else}
+								<div
+									class="flex h-32 w-full items-center justify-center bg-bg-alt text-3xl"
+									aria-hidden="true"
+								>
+									{item.state === 'missing' || item.state === 'purged'
+										? '🗑'
+										: item.type === 'video'
+											? '▶'
+											: '📄'}
+								</div>
+							{/if}
+						</div>
+
+						<div class="flex flex-1 flex-col gap-2 p-3">
+							<a
+								href={`/admin/media/${item.id}`}
+								class="min-w-0 truncate text-sm font-medium text-oxford underline decoration-transparent underline-offset-2 hover:decoration-current focus-visible:ring-2 focus-visible:ring-blue"
+								title={`Deschide detaliile pentru ${item.filename}`}
+							>
+								{item.filename}
+							</a>
 
 							<p class="truncate text-xs text-text-muted" title={item.atlasId ?? ''}>
 								{item.type}
@@ -297,29 +546,6 @@
 									</ul>
 								</details>
 							{/if}
-
-							<div class="mt-auto flex flex-wrap gap-1.5 pt-1">
-								<a
-									href={`/admin/media/${item.id}`}
-									class="rounded border border-bg-alt px-2 py-1 text-xs font-medium text-text no-underline hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue"
-								>
-									Detalii
-								</a>
-								{#if item.stale}
-									<button
-										type="button"
-										class="rounded border border-cerry/40 px-2 py-1 text-xs font-medium text-cerry hover:bg-cerry hover:text-white focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
-										disabled={deletingId === item.id}
-										onclick={() => remove(item)}
-									>
-										{deletingId === item.id
-											? 'Se șterge…'
-											: item.state === 'missing' || item.state === 'purged'
-												? 'Elimină din registru'
-												: 'Mută în coș'}
-									</button>
-								{/if}
-							</div>
 						</div>
 					</li>
 				{/each}
@@ -327,7 +553,7 @@
 
 			{#if pageCount > 1}
 				<nav
-					class="flex items-center justify-between gap-3 rounded-xl border border-bg-alt bg-white p-3"
+					class="mt-3 flex items-center justify-between gap-3 rounded-xl border border-bg-alt bg-white p-3"
 					aria-label="Paginare rezultate"
 				>
 					<button
@@ -403,3 +629,43 @@
 		</ul>
 	</section>
 </div>
+
+{#if selectedItems.length > 0}
+	<div
+		class="fixed inset-x-0 bottom-4 z-40 mx-auto flex w-[min(92%,44rem)] flex-wrap items-center justify-between gap-3 rounded-xl border border-bg-alt bg-white px-4 py-3 text-text shadow-2xl"
+		role="region"
+		aria-label="Acțiuni pentru fișierele selectate"
+	>
+		<p class="text-sm font-medium" aria-live="polite">
+			{bulkBusy
+				? 'Se procesează…'
+				: `${selectedItems.length} ${selectedItems.length === 1 ? 'selectat' : 'selectate'}`}
+		</p>
+		<div class="flex flex-wrap gap-2">
+			<button
+				type="button"
+				class="rounded-lg bg-bg-alt px-3 py-1.5 text-sm font-medium text-text transition-colors hover:bg-bg focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
+				disabled={bulkBusy}
+				onclick={bulkPin}
+			>
+				Fixează
+			</button>
+			<button
+				type="button"
+				class="rounded-lg border border-cerry/40 px-3 py-1.5 text-sm font-medium text-cerry transition-colors hover:bg-cerry hover:text-white focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
+				disabled={bulkBusy}
+				onclick={bulkTrash}
+			>
+				Mută în coș
+			</button>
+			<button
+				type="button"
+				class="rounded-lg px-3 py-1.5 text-sm font-medium text-text-muted transition-colors hover:bg-bg hover:text-text focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
+				disabled={bulkBusy}
+				onclick={clearSelection}
+			>
+				Anulează
+			</button>
+		</div>
+	</div>
+{/if}
