@@ -12,7 +12,8 @@
 		{ href: '/admin/echipa', label: 'Echipă', exact: false, adminOnly: false },
 		{ href: '/admin/membri', label: 'Organizații membre', exact: false, adminOnly: false },
 		{ href: '/admin/media', label: 'Bibliotecă media', exact: false, adminOnly: false },
-		{ href: '/admin/utilizatori', label: 'Utilizatori', exact: false, adminOnly: true }
+		{ href: '/admin/utilizatori', label: 'Utilizatori', exact: false, adminOnly: true },
+		{ href: '/admin/backup', label: 'Backup & restore', exact: false, adminOnly: true }
 	];
 
 	const visibleNavItems = $derived(
