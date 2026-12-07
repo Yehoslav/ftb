@@ -1,7 +1,11 @@
 import { error, json } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
 import { requireUser } from "$lib/server/auth";
-import { deleteMedia, getMediaById } from "$lib/server/media";
+import {
+    deleteMedia,
+    getMediaById,
+    removeMediaRegistryRow,
+} from "$lib/server/media";
 import { findMediaUsage } from "$lib/server/mediaUsage";
 
 export const DELETE: RequestHandler = async ({ cookies, params, url }) => {
@@ -11,6 +15,9 @@ export const DELETE: RequestHandler = async ({ cookies, params, url }) => {
     if (!Number.isInteger(id) || id <= 0) error(400, "ID invalid");
 
     const force = url.searchParams.get("force") === "true";
+    // Registry cleanup is only for rows whose Atlas asset no longer exists;
+    // normal deletion moves the asset to Atlas's trash.
+    const registryOnly = url.searchParams.get("registry") === "true";
 
     const item = await getMediaById(id);
     if (!item) error(404, "Fișierul nu există");
@@ -31,7 +38,9 @@ export const DELETE: RequestHandler = async ({ cookies, params, url }) => {
         }
     }
 
-    const result = await deleteMedia(id);
+    const result = registryOnly
+        ? await removeMediaRegistryRow(id)
+        : await deleteMedia(id);
     if (!result.ok) {
         return json(
             { ok: false, error: result.message ?? "Ștergerea a eșuat" },

@@ -227,7 +227,7 @@ Still pending, deliberately deferred:
 
 - the new database (schema changes, data migration);
 - staging/production deployment of Atlas and the `/media/` reverse proxy;
-- Atlas SVG support and trash/restore for Atlas assets.
+- Atlas SVG support.
 
 ## Asset import and reference migration
 

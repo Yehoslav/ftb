@@ -14,12 +14,20 @@
 				Fișierele sunt găzduite în Atlas și pot fi folosite în articole și pagini.
 			</p>
 		</div>
-		<a
-			href="/admin/media/scan"
-			class="rounded-lg border border-bg-alt bg-white px-3 py-2 text-sm font-semibold text-oxford no-underline transition-colors hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue"
-		>
-			Scanează utilizarea
-		</a>
+		<div class="flex flex-wrap gap-2">
+			<a
+				href="/admin/media/trash"
+				class="rounded-lg border border-bg-alt bg-white px-3 py-2 text-sm font-semibold text-oxford no-underline transition-colors hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue"
+			>
+				Coș media
+			</a>
+			<a
+				href="/admin/media/scan"
+				class="rounded-lg border border-bg-alt bg-white px-3 py-2 text-sm font-semibold text-oxford no-underline transition-colors hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue"
+			>
+				Scanează utilizarea
+			</a>
+		</div>
 	</header>
 
 	<MediaLibrary />

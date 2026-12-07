@@ -12,6 +12,8 @@
         type: string;
         width: number | null;
         height: number | null;
+        state?: "active" | "deleted" | "purged" | "missing" | null;
+        pinned?: boolean;
     }
 
     interface Props {
@@ -55,20 +57,29 @@
     let filter = $state<"all" | "image" | "document" | "video">("all");
     let fileInput: HTMLInputElement | undefined;
     let dragOver = $state(false);
+    let trashRetentionDays = $state<number | null>(null);
+    let pinningId = $state<number | null>(null);
 
     const effectiveFilter = $derived(imageOnly ? "image" : filter);
     const filtered = $derived(
         effectiveFilter === "all" ? items : items.filter((i) => i.type === effectiveFilter),
     );
     const selectedItems = $derived(filtered.filter((i) => selected.includes(i.id)));
+    // Pin and delete belong to the media library itself, not to a picker that
+    // an editor opened while writing an article or page.
+    const canManage = $derived(!onPick && !onPickMany);
 
     async function load() {
         loading = true;
         try {
             const resp = await fetch("/api/admin/media");
             if (resp.ok) {
-                const data = (await resp.json()) as { items: MediaItem[] };
+                const data = (await resp.json()) as {
+                    items: MediaItem[];
+                    trashRetentionDays: number | null;
+                };
                 items = data.items;
+                trashRetentionDays = data.trashRetentionDays;
             }
         } finally {
             loading = false;
@@ -123,7 +134,9 @@
     }
 
     let deletingId = $state<number | null>(null);
-    let blocked = $state<{ item: MediaItem; usage: UsageRef[] } | null>(null);
+    let blocked = $state<
+        { item: MediaItem; usage: UsageRef[]; mode: "trash" | "registry" } | null
+    >(null);
     let forceDeleting = $state(false);
     let cancelButton = $state<HTMLButtonElement>();
 
@@ -136,14 +149,23 @@
         member: "Organizație",
     };
 
-    async function remove(item: MediaItem) {
-        if (item.atlasId != null) return;
-        const mesaj = `Ștergi definitiv "${item.filename}"?\n\nFișierul va fi eliminat din registrul local.`;
+    async function remove(item: MediaItem, mode: "trash" | "registry" = "trash") {
+        const retention = trashRetentionDays != null
+            ? ` în următoarele ${trashRetentionDays} ${
+                trashRetentionDays === 1 ? "zi" : "zile"
+            }`
+            : "";
+        const mesaj = mode === "registry"
+            ? `Elimini „${item.filename}” din registrul local?\n\nAssetul nu există în Atlas. Linkurile din conținut care îl folosesc rămân rupte, iar scanarea le va raporta ca referințe orfane.`
+            : item.atlasId != null
+                ? `Muți „${item.filename}” în coșul Atlas?\n\nFișierul poate fi restaurat${retention} din Coșul media.`
+                : `Ștergi definitiv „${item.filename}”?\n\nFișierul va fi eliminat din registrul local.`;
         if (!confirm(mesaj)) return;
         deletingId = item.id;
         error = "";
         try {
-            const resp = await fetch(`/api/admin/media/${item.id}`, {
+            const query = mode === "registry" ? "?registry=true" : "";
+            const resp = await fetch(`/api/admin/media/${item.id}${query}`, {
                 method: "DELETE",
             });
             const data = (await resp.json().catch(() => ({}))) as {
@@ -151,7 +173,7 @@
                 usage?: UsageRef[];
             };
             if (resp.status === 409 && data.usage?.length) {
-                blocked = { item, usage: data.usage };
+                blocked = { item, usage: data.usage, mode };
                 return;
             }
             if (!resp.ok) {
@@ -164,6 +186,29 @@
         }
     }
 
+    async function togglePin(item: MediaItem) {
+        if (item.atlasId == null) return;
+        pinningId = item.id;
+        error = "";
+        try {
+            const resp = await fetch(`/api/admin/media/${item.id}/pin`, {
+                method: "PUT",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({ pinned: !item.pinned }),
+            });
+            const data = (await resp.json().catch(() => ({}))) as {
+                error?: string;
+            };
+            if (!resp.ok) {
+                error = data.error ?? `Operațiunea a eșuat (${resp.status}).`;
+                return;
+            }
+            await load();
+        } finally {
+            pinningId = null;
+        }
+    }
+
     function cancelBlocked() {
         blocked = null;
     }
@@ -173,7 +218,10 @@
         forceDeleting = true;
         error = "";
         try {
-            const resp = await fetch(`/api/admin/media/${blocked.item.id}?force=true`, {
+            const url = blocked.mode === "registry"
+                ? `/api/admin/media/${blocked.item.id}?force=true&registry=true`
+                : `/api/admin/media/${blocked.item.id}?force=true`;
+            const resp = await fetch(url, {
                 method: "DELETE",
             });
             if (!resp.ok) {
@@ -278,15 +326,38 @@
         <ul class="grid grid-cols-2 gap-3 @sm:grid-cols-3 @2xl:grid-cols-4" role="list">
             {#each filtered as item (item.id)}
                 <li class="overflow-hidden rounded-lg border border-bg-alt bg-white">
-                    {#if item.type === "image"}
+                    {#if item.type === "image" && item.state !== "missing" && item.state !== "purged"}
                         <img src={item.url} alt={item.alt} class="h-32 w-full object-cover" loading="lazy" />
                     {:else}
                         <div class="flex h-32 w-full items-center justify-center bg-bg-alt text-3xl" aria-hidden="true">
-                            {item.type === "video" ? "▶" : "📄"}
+                            {item.state === "missing" || item.state === "purged"
+                                ? "🗑"
+                                : item.type === "video"
+                                    ? "▶"
+                                    : "📄"}
                         </div>
                     {/if}
                     <div class="space-y-1.5 p-2.5">
-                        <p class="truncate text-xs font-medium" title={item.filename}>{item.filename}</p>
+                        <div class="flex items-start gap-1.5">
+                            <p class="min-w-0 flex-1 truncate text-xs font-medium" title={item.filename}>
+                                {item.filename}
+                            </p>
+                            {#if item.pinned}
+                                <span
+                                    class="shrink-0 rounded bg-sunglow/40 px-1.5 py-0.5 text-[10px] font-medium text-text"
+                                    title="Fișier fixat: nu este eliminat automat din coș"
+                                >
+                                    ★ fixat
+                                </span>
+                            {:else if item.state === "missing"}
+                                <span
+                                    class="shrink-0 rounded bg-orange/10 px-1.5 py-0.5 text-[10px] font-medium text-orange"
+                                    title="Atlas nu cunoaște acest asset; linkul public poate fi rupt"
+                                >
+                                    lipsește
+                                </span>
+                            {/if}
+                        </div>
                         <div class="flex flex-wrap gap-1.5">
                             {#if multiple && onPickMany}
                                 <button
@@ -313,28 +384,58 @@
                             >
                                 Copiază URL
                             </button>
-                            <button
-                                type="button"
-                                class="rounded border border-cerry/40 px-2 py-1 text-xs font-medium text-cerry hover:bg-cerry hover:text-white focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
-                                disabled={deletingId === item.id || item.atlasId != null}
-                                title={item.atlasId != null
-                                    ? "Ștergerea asset-urilor Atlas nu este disponibilă încă în biblioteca FTB."
-                                    : "Șterge definitiv fișierul"}
-                                aria-label={`Șterge definitiv ${item.filename}`}
-                                aria-describedby={item.atlasId != null
-                                    ? `atlas-delete-notice-${item.id}`
-                                    : undefined}
-                                onclick={() => remove(item)}
-                            >
-                                {deletingId === item.id ? "Se șterge…" : "Șterge"}
-                            </button>
-                            {#if item.atlasId != null}
-                                <p
-                                    id={`atlas-delete-notice-${item.id}`}
-                                    class="w-full text-xs text-text-muted"
+                            {#if item.atlasId != null && canManage && item.state !== "missing" && item.state !== "purged"}
+                                <button
+                                    type="button"
+                                    class="rounded border border-bg-alt px-2 py-1 text-xs font-medium text-text hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
+                                    disabled={pinningId === item.id || deletingId === item.id}
+                                    aria-pressed={item.pinned ?? false}
+                                    title={item.pinned
+                                        ? "Anulează fixarea: fișierul poate fi eliminat din coș după perioada de retenție"
+                                        : "Fixează: fișierul nu este eliminat automat din coș"}
+                                    onclick={() => togglePin(item)}
                                 >
-                                    Ștergerea asset-urilor Atlas nu este disponibilă încă în biblioteca FTB.
-                                </p>
+                                    {pinningId === item.id
+                                        ? "…"
+                                        : item.pinned
+                                            ? "Anulează fixarea"
+                                            : "Fixează"}
+                                </button>
+                            {/if}
+                            {#if canManage}
+                                {#if item.state === "missing" || item.state === "purged"}
+                                    <button
+                                        type="button"
+                                        class="rounded border border-cerry/40 px-2 py-1 text-xs font-medium text-cerry hover:bg-cerry hover:text-white focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
+                                        disabled={deletingId === item.id || pinningId === item.id}
+                                        title="Assetul nu mai există în Atlas; elimină doar rândul din registru"
+                                        aria-label={`Elimină din registru ${item.filename}`}
+                                        onclick={() => remove(item, "registry")}
+                                    >
+                                        {deletingId === item.id
+                                            ? "Se elimină…"
+                                            : "Elimină din registru"}
+                                    </button>
+                                {:else}
+                                    <button
+                                        type="button"
+                                        class="rounded border border-cerry/40 px-2 py-1 text-xs font-medium text-cerry hover:bg-cerry hover:text-white focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-50"
+                                        disabled={deletingId === item.id || pinningId === item.id}
+                                        title={item.atlasId != null
+                                            ? "Mută în coșul Atlas; fișierul poate fi restaurat"
+                                            : "Șterge definitiv fișierul"}
+                                        aria-label={item.atlasId != null
+                                            ? `Mută în coș ${item.filename}`
+                                            : `Șterge definitiv ${item.filename}`}
+                                        onclick={() => remove(item)}
+                                    >
+                                        {deletingId === item.id
+                                            ? "Se șterge…"
+                                            : item.atlasId != null
+                                                ? "Mută în coș"
+                                                : "Șterge"}
+                                    </button>
+                                {/if}
                             {/if}
                         </div>
                     </div>
@@ -427,7 +528,9 @@
                     >
                         {forceDeleting
                             ? "Se șterge…"
-                            : "Șterge oricum (paginile rămân fără sursă)"}
+                            : blocked.mode === "registry"
+                                ? "Elimină oricum din registru"
+                                : "Șterge oricum (paginile rămân fără sursă)"}
                     </button>
                     <button
                         type="button"

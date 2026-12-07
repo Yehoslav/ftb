@@ -1,7 +1,11 @@
 import { error, json } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
 import { requireUser } from "$lib/server/auth";
-import { listMedia, uploadMedia } from "$lib/server/media";
+import {
+    getTrashRetentionDays,
+    listMedia,
+    uploadMedia,
+} from "$lib/server/media";
 
 const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 
@@ -12,8 +16,11 @@ export const GET: RequestHandler = async ({ cookies, url }) => {
             typeParam === "video" || typeParam === "other"
         ? typeParam
         : undefined;
-    const items = await listMedia(type);
-    return json({ items });
+    const [items, trashRetentionDays] = await Promise.all([
+        listMedia(type),
+        getTrashRetentionDays(),
+    ]);
+    return json({ items, trashRetentionDays });
 };
 
 export const POST: RequestHandler = async ({ cookies, request }) => {

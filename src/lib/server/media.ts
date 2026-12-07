@@ -1,7 +1,14 @@
 import { and, eq, isNull } from "drizzle-orm";
-import { AtlasClient, isUploadAccepted } from "@atlas-media/client";
+import { AtlasClient, AtlasError, isUploadAccepted } from "@atlas-media/client";
+import type {
+    AssetKind,
+    AssetStateName,
+    TrashEntry,
+} from "@atlas-media/client";
 import { db, schema } from "./db";
 import type { NewMediaItem } from "./schema";
+import type { MediaUsageRef } from "./mediaUsage";
+import { scanMediaUsage } from "./mediaUsage";
 
 export class UnsupportedMediaError extends Error {
     readonly status = 415;
@@ -271,39 +278,397 @@ export async function deleteMediaRecord(id: number): Promise<boolean> {
 }
 
 /**
- * Delete a media item from the registry.
- *
- * Atlas-backed assets are blocked until the CMS has a trash/restore flow, so
- * the file is never removed by accident. A registry row without an Atlas asset
- * can be removed locally.
+ * Atlas stores images in their own collection and everything else as a
+ * document, so the registry type decides which collection an asset lives in.
  */
-export async function deleteMedia(
-    id: number,
-): Promise<{ ok: boolean; status: number; message?: string }> {
-    const [row] = await db.select().from(schema.media).where(
-        eq(schema.media.id, id),
-    );
-    if (!row) return { ok: false, status: 404, message: "Fișierul nu există" };
+export function atlasKindFor(type: NewMediaItem["type"]): AssetKind {
+    return type === "image" ? "image" : "document";
+}
 
-    if (row.atlasId) {
+export interface MediaActionResult {
+    ok: boolean;
+    status: number;
+    message?: string;
+}
+
+function mediaActionError(
+    err: unknown,
+    action: "delete" | "restore" | "pin",
+): MediaActionResult | null {
+    if (!(err instanceof AtlasError)) return null;
+
+    if (err.code === "asset_not_found" || err.code === "asset_purged") {
+        return {
+            ok: false,
+            status: err.code === "asset_purged" ? 409 : 404,
+            message: err.code === "asset_purged"
+                ? "Asset-ul a fost eliminat definitiv din Atlas și nu mai poate fi restaurat."
+                : "Atlas nu cunoaște acest asset; registrul local poate fi desincronizat.",
+        };
+    }
+    if (err.code === "asset_retired") {
         return {
             ok: false,
             status: 409,
-            message:
-                "Ștergerea activelor Atlas din CMS nu este disponibilă încă; activul nu a fost modificat.",
+            message: action === "restore"
+                ? "Asset-ul este deja activ."
+                : "Asset-ul este deja în coșul Atlas.",
         };
+    }
+    if (err.code === "invalid_state") {
+        return {
+            ok: false,
+            status: 409,
+            message: "Starea asset-ului nu permite această operațiune.",
+        };
+    }
+    return null;
+}
+
+/**
+ * Move a media item to Atlas's trash (or remove a legacy registry row).
+ *
+ * Atlas keeps trashed assets for its retention window and can restore them
+ * with their asset ID, so every `/media/...` URL keeps working after a
+ * restore. The registry row is intentionally kept: it is what lets the trash
+ * view show a filename and what `findMediaUsage` uses to warn about content
+ * that would break.
+ */
+export async function deleteMedia(id: number): Promise<MediaActionResult> {
+    const [row] = await db.select().from(schema.media).where(
+        eq(schema.media.id, id),
+    );
+    if (!row) {
+        return { ok: false, status: 404, message: "Fișierul nu există" };
+    }
+
+    if (!row.atlasId) {
+        await deleteMediaRecord(id);
+        return { ok: true, status: 200 };
+    }
+
+    try {
+        await createAtlasClient().delete(
+            atlasKindFor(row.type),
+            row.atlasId,
+        );
+    } catch (err) {
+        if (err instanceof AtlasError && err.code === "asset_retired") {
+            // Already in the trash; deleting twice is harmless.
+            return { ok: true, status: 200 };
+        }
+        const mapped = mediaActionError(err, "delete");
+        if (mapped) return mapped;
+        throw err;
+    }
+
+    return { ok: true, status: 200 };
+}
+
+/** Restore an Atlas asset from the trash without changing its asset ID. */
+export async function restoreAtlasAsset(
+    atlasId: string,
+    kind: AssetKind,
+): Promise<MediaActionResult> {
+    try {
+        await createAtlasClient().restore(kind, atlasId);
+    } catch (err) {
+        const mapped = mediaActionError(err, "restore");
+        if (mapped) return mapped;
+        throw err;
+    }
+
+    return { ok: true, status: 200 };
+}
+
+/** Restore a registry item's Atlas asset. */
+export async function restoreMedia(id: number): Promise<MediaActionResult> {
+    const [row] = await db.select().from(schema.media).where(
+        eq(schema.media.id, id),
+    );
+    if (!row) {
+        return { ok: false, status: 404, message: "Fișierul nu există" };
+    }
+    if (!row.atlasId) {
+        return {
+            ok: false,
+            status: 409,
+            message: "Fișierul nu are un asset Atlas de restaurat.",
+        };
+    }
+
+    return await restoreAtlasAsset(row.atlasId, atlasKindFor(row.type));
+}
+
+/**
+ * Mark an asset as in use. Atlas's purge skips pinned assets, so a pinned file
+ * survives the trash retention window even after it is deleted.
+ */
+export async function setAtlasAssetPinned(
+    atlasId: string,
+    kind: AssetKind,
+    pinned: boolean,
+): Promise<MediaActionResult & { pinned?: boolean }> {
+    try {
+        const asset = await createAtlasClient().pin(kind, atlasId, pinned);
+        return { ok: true, status: 200, pinned: asset.pinned };
+    } catch (err) {
+        const mapped = mediaActionError(err, "pin");
+        if (mapped) return mapped;
+        throw err;
+    }
+}
+
+/** Mark a registry item's Atlas asset as pinned or unpinned. */
+export async function setMediaPinned(
+    id: number,
+    pinned: boolean,
+): Promise<MediaActionResult & { pinned?: boolean }> {
+    const [row] = await db.select().from(schema.media).where(
+        eq(schema.media.id, id),
+    );
+    if (!row) {
+        return { ok: false, status: 404, message: "Fișierul nu există" };
+    }
+    if (!row.atlasId) {
+        return {
+            ok: false,
+            status: 409,
+            message: "Fișierul nu are un asset Atlas de fixat.",
+        };
+    }
+
+    return await setAtlasAssetPinned(
+        row.atlasId,
+        atlasKindFor(row.type),
+        pinned,
+    );
+}
+
+/**
+ * Remove a registry row whose Atlas asset is gone for good.
+ *
+ * A trashed asset must be restored from the trash instead, and an active one
+ * must be deleted first; removing its registry row would orphan a live asset.
+ * The Atlas state is re-checked here so a stale browser tab cannot drop the row
+ * of an asset that still exists. If Atlas cannot answer, nothing is removed.
+ */
+export async function removeMediaRegistryRow(
+    id: number,
+): Promise<MediaActionResult> {
+    const [row] = await db.select().from(schema.media).where(
+        eq(schema.media.id, id),
+    );
+    if (!row) {
+        return { ok: false, status: 404, message: "Fișierul nu există" };
+    }
+
+    if (row.atlasId) {
+        let state: AssetStateName;
+        try {
+            const response = await createAtlasClient().states([row.atlasId]);
+            state = response.assets[0]?.state ?? "missing";
+        } catch (err) {
+            console.error("Atlas state lookup failed:", err);
+            return {
+                ok: false,
+                status: 503,
+                message:
+                    "Atlas nu a putut fi interogat; rândul nu a fost eliminat.",
+            };
+        }
+        if (state !== "missing" && state !== "purged") {
+            return {
+                ok: false,
+                status: 409,
+                message: state === "deleted"
+                    ? "Assetul este în coșul Atlas; restaurează-l sau lasă-l să expire înainte de a elimina rândul."
+                    : "Assetul există încă în Atlas; mută-l în coș în loc să elimini rândul.",
+            };
+        }
     }
 
     await deleteMediaRecord(id);
     return { ok: true, status: 200 };
 }
 
-export async function listMedia(type?: NewMediaItem["type"], limit = 60) {
-    if (type) {
-        return db.select().from(schema.media).where(eq(schema.media.type, type))
-            .limit(limit);
+export type MediaRow = typeof schema.media.$inferSelect;
+
+export interface MediaWithState extends MediaRow {
+    state: AssetStateName | null;
+    pinned: boolean;
+}
+
+function chunk<T>(values: T[], size: number): T[][] {
+    const chunks: T[][] = [];
+    for (let index = 0; index < values.length; index += size) {
+        chunks.push(values.slice(index, index + size));
     }
-    return db.select().from(schema.media).limit(limit);
+    return chunks;
+}
+
+/**
+ * Ask Atlas about the lifecycle state of a page of registry rows.
+ *
+ * A failure is not fatal: the media library keeps working with unknown state
+ * instead of going blank because Atlas had a bad moment. Atlas accepts at most
+ * 500 ids per call.
+ */
+async function lookupAtlasStates(
+    ids: string[],
+): Promise<Map<string, { state: AssetStateName; pinned: boolean }>> {
+    const states = new Map<
+        string,
+        { state: AssetStateName; pinned: boolean }
+    >();
+    if (ids.length === 0) return states;
+
+    try {
+        const client = createAtlasClient();
+        for (const batch of chunk(ids, 500)) {
+            const response = await client.states(batch);
+            for (const asset of response.assets) {
+                states.set(asset.id, {
+                    state: asset.state,
+                    pinned: asset.pinned,
+                });
+            }
+        }
+    } catch (err) {
+        console.error("Atlas state lookup failed:", err);
+    }
+
+    return states;
+}
+
+/**
+ * Registry rows for the library, annotated with Atlas state and pin flag.
+ * Trashed and purged assets are excluded: the trash view lists them.
+ */
+export async function listMedia(
+    type?: NewMediaItem["type"],
+    limit = 60,
+): Promise<MediaWithState[]> {
+    const rows = type
+        ? await db.select().from(schema.media).where(
+            eq(schema.media.type, type),
+        ).limit(limit)
+        : await db.select().from(schema.media).limit(limit);
+
+    const atlasIds = rows
+        .map((row) => row.atlasId)
+        .filter((id): id is string => id != null);
+    const states = await lookupAtlasStates(atlasIds);
+
+    return rows
+        .map((row) => {
+            const atlas = row.atlasId ? states.get(row.atlasId) : undefined;
+            return {
+                ...row,
+                state: atlas?.state ?? null,
+                pinned: atlas?.pinned ?? false,
+            };
+        })
+        .filter((row) => row.state !== "deleted" && row.state !== "purged");
+}
+
+export interface TrashMediaItem {
+    atlasId: string;
+    kind: AssetKind;
+    state: "deleted" | "purged";
+    pinned: boolean;
+    deletedAt: number | null;
+    purgedAt: number | null;
+    bytes: number;
+    contentType: string;
+    width: number | null;
+    height: number | null;
+    mediaId: number | null;
+    filename: string;
+    alt: string;
+    usages: MediaUsageRef[];
+}
+
+export interface TrashMediaList {
+    items: TrashMediaItem[];
+    retentionDays: number | null;
+}
+
+/**
+ * Atlas's trash joined with the registry (filename/alt) and the usage scan, so
+ * an editor can see what restoring or purging a file would affect.
+ */
+export async function listTrashMedia(): Promise<TrashMediaList> {
+    const client = createAtlasClient();
+    const [entries, registry, scan, settings] = await Promise.all([
+        (async () => {
+            const all: TrashEntry[] = [];
+            for (let offset = 0;;) {
+                const page = await client.trash({ limit: 500, offset });
+                all.push(...page.assets);
+                offset += page.assets.length;
+                if (page.assets.length === 0 || offset >= page.total) break;
+            }
+            return all;
+        })(),
+        db.select().from(schema.media),
+        scanMediaUsage(),
+        client.settings().catch(() => null),
+    ]);
+
+    const byAtlasId = new Map(
+        registry
+            .filter((row) => row.atlasId != null)
+            .map((row) => [row.atlasId as string, row]),
+    );
+    const usagesByAtlasId = new Map(
+        scan.items
+            .filter((item) => item.atlasId != null)
+            .map((item) => [item.atlasId as string, item.usages]),
+    );
+
+    const items: TrashMediaItem[] = entries
+        .filter((entry) =>
+            entry.state === "deleted" || entry.state === "purged"
+        )
+        .map((entry) => {
+            const row = byAtlasId.get(entry.id);
+            return {
+                atlasId: entry.id,
+                kind: entry.kind,
+                state: entry.state as "deleted" | "purged",
+                pinned: entry.pinned,
+                deletedAt: entry.deleted_at,
+                purgedAt: entry.purged_at,
+                bytes: entry.bytes,
+                contentType: entry.content_type,
+                width: entry.width,
+                height: entry.height,
+                mediaId: row?.id ?? null,
+                filename: row?.filename ?? entry.id,
+                alt: row?.alt ?? "",
+                usages: usagesByAtlasId.get(entry.id) ?? [],
+            };
+        })
+        .sort((a, b) => {
+            if (a.state !== b.state) return a.state === "deleted" ? -1 : 1;
+            return (b.deletedAt ?? 0) - (a.deletedAt ?? 0);
+        });
+
+    return {
+        items,
+        retentionDays: settings?.settings.trash_retention_days ?? null,
+    };
+}
+
+/** Retention window shown next to the delete confirmation in the library. */
+export async function getTrashRetentionDays(): Promise<number | null> {
+    try {
+        const settings = await createAtlasClient().settings();
+        return settings.settings.trash_retention_days;
+    } catch {
+        return null;
+    }
 }
 
 export async function getMediaById(id: number) {

@@ -207,8 +207,12 @@ the database and files on `atlas-data`.
 Atlas is the only media provider. Accepted image/document formats are stored in
 Atlas; unsupported formats fail with a clear error instead of falling back to
 another provider. A connection, readiness, or compatibility failure is reported
-rather than silently switching storage. Atlas-backed deletion through the media
-library is disabled until the CMS has a trash/restore flow.
+rather than silently switching storage. Deleting media moves the Atlas asset to
+its trash; `/admin/media/trash` restores it with the same asset ID, so public
+`/media/...` URLs keep working. Pinned assets are skipped by Atlas's purge and
+survive the retention window. A registry row whose Atlas asset is missing or
+purged can be removed from the library (or from the trash view, for purged
+rows); the action warns when content still references it.
 
 Existing WordPress media was copied into Atlas and never moved or deleted. The
 `media` registry keeps the WP media ID → Atlas asset ID mapping. WordPress
