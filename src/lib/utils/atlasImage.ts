@@ -2,8 +2,11 @@
  * Atlas rendition profiles configured in atlas.toml.
  *
  * Keep this list aligned with `variant_widths` in the committed Atlas config.
+ * The set is derived from the measured CSS sizes our pages actually use
+ * (avatars 320, desktop cards 400, tablet/mobile cards 720, 3x phones 1100,
+ * desktop heroes 1280) rather than generic web defaults.
  */
-export const ATLAS_RENDITION_WIDTHS = [320, 640, 960, 1280] as const;
+export const ATLAS_RENDITION_WIDTHS = [320, 400, 720, 1100, 1280] as const;
 
 export interface AtlasImageSources {
     src: string;
@@ -145,7 +148,7 @@ function setAttribute(tag: string, name: string, value: string): string {
 export function addAtlasResponsiveImagesToHtml(
     html: string,
     dimensionsByAtlasId: ReadonlyMap<string, IntrinsicImageDimensions>,
-    sizes = "(max-width: 768px) 100vw, 768px",
+    sizes = "(max-width: 1279px) 100vw, 1232px",
 ): string {
     return html.replace(/<img\b[^>]*>/gi, (tag) => {
         const rawSrc = readAttribute(tag, "src");

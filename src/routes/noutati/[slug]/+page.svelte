@@ -236,7 +236,7 @@
 								src={rec.featuredImage.node.sourceUrl}
 								width={rec.featuredImage.node.mediaDetails?.width ?? undefined}
 								height={rec.featuredImage.node.mediaDetails?.height ?? undefined}
-								sizes="300px"
+								sizes="(max-width: 1023px) 100vw, 288px"
 								alt=""
 								loading="lazy"
 								decoding="async"

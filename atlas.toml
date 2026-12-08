@@ -1,3 +1,4 @@
 listen_addr = "0.0.0.0:3000"
 data_dir = "/var/lib/atlas"
+variant_widths = [320, 400, 720, 1100, 1280]
 rendition_formats = ["webp"]

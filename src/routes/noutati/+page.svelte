@@ -478,7 +478,7 @@
 						<AtlasImage
 								class="h-full w-full object-cover transition duration-500 group-hover:scale-105"
 								src={post.featuredImage.node.sourceUrl}
-								sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"
+								sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 400px"
 								width={post.featuredImage.node.mediaDetails?.width ?? undefined}
 								height={post.featuredImage.node.mediaDetails?.height ?? undefined}
 								alt=""

@@ -153,7 +153,7 @@
 						alt={ev.title}
 						width={ev.imageWidth}
 						height={ev.imageHeight}
-						sizes="(max-width: 1024px) 100vw, 768px"
+						sizes="(max-width: 1023px) 100vw, 880px"
 						fit="cover"
 						class="w-full rounded-xl object-cover max-h-96"
 						loading="eager"

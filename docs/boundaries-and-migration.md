@@ -104,6 +104,11 @@ Rules:
   backing up one without the other is incomplete.
 - Atlas is the only media provider. Unsupported types fail with an error; there
   is no second provider to fall back to.
+- The rendition widths in `atlas.toml` (`variant_widths = [320, 400, 720, 1100,
+  1280]`) mirror `ATLAS_RENDITION_WIDTHS` in `src/lib/utils/atlasImage.ts`.
+  Change both together; existing assets gain missing widths only through
+  `POST /api/v1/images/{id}/renditions`, and Atlas does not delete renditions
+  from removed widths.
 
 ### WordPress originals
 

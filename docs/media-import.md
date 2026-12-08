@@ -76,8 +76,10 @@ curl -I "$(sqlite3 -readonly .local-db/<copy>.db \
 ```
 
 Every imported row should have an Atlas ID and a serving URL. Renditions at
-320/640/960/1280 are generated for images (WebP with the current
-`rendition_formats` setting in `atlas.toml`).
+the `variant_widths` configured in `atlas.toml` (currently 320/400/720/1100/1280)
+are generated for images (WebP with the current `rendition_formats` setting).
+Assets imported before a width change keep their old renditions until
+`POST /api/v1/images/{id}/renditions` adds the missing ones.
 
 ## 3. Rewrite the references
 

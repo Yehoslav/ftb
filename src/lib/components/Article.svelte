@@ -231,7 +231,7 @@
 			alt={image.alt ?? ''}
 			width={image.width}
 			height={image.height}
-			sizes="(max-width: 768px) 100vw, 768px"
+			sizes="(max-width: 1279px) 100vw, 1232px"
 			loading="eager"
 			fetchpriority="high"
 			class="mb-8 aspect-video w-full rounded-xl object-cover bg-bg-alt"
