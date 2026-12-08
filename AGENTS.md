@@ -212,6 +212,7 @@ Always use these semantic color names (`text-oxford`, `bg-cerry`, `border-bg-alt
 - Public content comes from DB queries in `src/lib/server/queries/` (posts, pages, events, members, team, people).
 - `posts.content` and `pages.content` hold Editor.js block JSON. Block JSON is the only supported format: there is no HTML storage and no on-open conversion. Convert legacy HTML with `deno task content:to-blocks` (see `docs/content-blocks.md`).
 - `PostView`/`PageView` in `src/lib/types/content.ts` are the view shapes produced from DB rows.
+- Media URLs are stored site-relative (`/media/{id}/w720?g=1`) everywhere, including content JSON, galleries and srcset strings. Keep `ATLAS_MEDIA_URL` empty; the dev server and the deployed proxy both answer `/media` from Atlas. `deno task media:normalize-urls` strips an origin that leaked into a database filled elsewhere.
 - News taxonomy lives on `posts.category` and `posts.tags` (JSON array, 1–3 tags); category labels and order are in `src/lib/data/postCategories.ts`.
 - No runtime calls leave the app for content, auth or media except Atlas (media) and Google Sheets (homepage stats).
 - Google Sheets API calls in `src/lib/server/googleSheets.ts` (read-only via `GOOGLE_SHEETS_API_KEY`; doar tab-ul `Info` pentru statisticile de pe homepage — echipa/membri au fost retrase din Sheets după importul unic).

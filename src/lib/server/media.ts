@@ -7,6 +7,7 @@ import type {
     AssetStateName,
     TrashEntry,
 } from "@atlas-media/client";
+import { stripLoopbackMediaOrigins } from "../utils/mediaUrl";
 import { db, schema } from "./db";
 import type { NewMediaItem } from "./schema";
 import type { MediaUsageRef } from "./mediaUsage";
@@ -114,13 +115,18 @@ async function uploadToAtlas(
     const largestRendition = [...asset.renditions].sort(
         (a, b) => b.max_width - a.max_width,
     )[0];
-    const url = kind === "image" && largestRendition
-        ? client.mediaUrl({
-            id: asset.id,
-            width: largestRendition.max_width,
-            generation: asset.generation,
-        })
-        : client.originalUrl(asset.id);
+    // The client prefixes URLs with `ATLAS_MEDIA_URL`. A loopback prefix is a
+    // dev-machine artifact and must never reach the registry: the database is
+    // copied between machines and served through a same-origin `/media` route.
+    const url = stripLoopbackMediaOrigins(
+        kind === "image" && largestRendition
+            ? client.mediaUrl({
+                id: asset.id,
+                width: largestRendition.max_width,
+                generation: asset.generation,
+            })
+            : client.originalUrl(asset.id),
+    );
 
     return {
         atlasId: asset.id,

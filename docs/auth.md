@@ -91,6 +91,8 @@ scaled out.
   (`REVALIDATE_TOKEN` is still accepted as a legacy fallback.)
 - `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` — the account store.
 - `ATLAS_API_URL`, `ATLAS_MEDIA_URL`, `ATLAS_API_TOKEN` — media storage.
+  `ATLAS_MEDIA_URL` is only for serving media from another origin; leave it
+  empty so stored `/media/...` paths stay site-relative.
 
 ## Migration notes
 

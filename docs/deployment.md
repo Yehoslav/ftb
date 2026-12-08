@@ -211,8 +211,23 @@ app image. Do not use the production `.env` for this staging migration.
 Atlas's API port is bound to host loopback only. Configure the staging HTTPS
 reverse proxy to route public `/media/` requests to `http://127.0.0.1:3001`,
 preserving path case. Do not proxy `/api/v1/`, `/healthz`, or `/readyz`; the API
-and its bearer token must remain private. `ATLAS_MEDIA_URL=""` makes the app
-generate same-origin `/media/...` URLs.
+and its bearer token must remain private.
+
+Media paths are stored relative to the site origin (`/media/{id}/w720?g=1`) in
+the registry, post content, galleries and srcset strings, so one database can
+move between a dev machine and a server. `ATLAS_MEDIA_URL` stays empty on a
+deployed instance; the dev server proxies `/media` to Atlas the same way
+(`vite.config.ts`). A database that was filled while `ATLAS_MEDIA_URL` pointed
+at a host origin — a copied dev database is the usual case — still carries those
+absolute URLs; rewrite them in place:
+
+```sh
+deno task media:normalize-urls --dry-run   # counts per table/column
+deno task media:normalize-urls             # strips the origin
+```
+
+On a server without the checkout, pipe the same script into the app container:
+`docker compose exec -T app deno run -A - < scripts/media-normalize-urls.ts`.
 
 Before enabling Atlas uploads, confirm the Atlas health check is healthy, the
 media route returns public assets, and a backup/restore rehearsal covers both
