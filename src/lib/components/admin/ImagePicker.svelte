@@ -8,6 +8,7 @@
 		showAlt?: boolean;
 		label?: string;
 		emptyLabel?: string;
+		uploadContext?: string;
 	}
 
 	let {
@@ -15,7 +16,8 @@
 		alt = $bindable(''),
 		showAlt = false,
 		label = '',
-		emptyLabel = 'Alege o imagine…'
+		emptyLabel = 'Alege o imagine…',
+		uploadContext = 'biblioteca'
 	}: Props = $props();
 
 	let open = $state(false);
@@ -103,7 +105,7 @@
 					×
 				</button>
 			</div>
-			<MediaLibrary imageOnly onPick={onPick} />
+			<MediaLibrary imageOnly uploadContext={uploadContext} onPick={onPick} />
 		</div>
 	</div>
 {/if}

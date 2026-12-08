@@ -41,6 +41,13 @@
         maxSizeBytes?: number;
         uploadOpen?: boolean;
         showUploadButton?: boolean;
+        uploadContext?: string;
+    }
+
+    interface TagFacet {
+        tag: string;
+        kind: "system" | "user";
+        count: number;
     }
 
     const ALLOWED_IMAGE_TYPES = ["image/webp", "image/jpeg", "image/jxl", "image/png"];
@@ -53,7 +60,8 @@
         imageOnly = false,
         maxSizeBytes = 5 * 1024 * 1024,
         uploadOpen = $bindable(false),
-        showUploadButton = true
+        showUploadButton = true,
+        uploadContext = "biblioteca"
     }: Props = $props();
 
     let selected = $state<number[]>([]);
@@ -78,6 +86,8 @@
     let filter = $state<"all" | "image" | "document" | "video">("all");
     let query = $state("");
     let sort = $state<"newest" | "oldest" | "name" | "name-desc">("newest");
+    let selectedTags = $state<string[]>([]);
+    let tagFacets = $state<TagFacet[]>([]);
     let page = $state(1);
     let total = $state(0);
     let fileInput = $state<HTMLInputElement>();
@@ -108,6 +118,9 @@
             if (effectiveFilter !== "all") params.set("type", effectiveFilter);
             const search = query.trim();
             if (search) params.set("q", search);
+            if (selectedTags.length > 0) {
+                params.set("tags", selectedTags.join(","));
+            }
             params.set("sort", sort);
             params.set("page", String(page));
             params.set("pageSize", String(PAGE_SIZE));
@@ -118,10 +131,12 @@
                     items: MediaItem[];
                     total: number;
                     trashRetentionDays: number | null;
+                    tags: TagFacet[];
                 };
                 items = data.items;
                 total = data.total;
                 trashRetentionDays = data.trashRetentionDays;
+                tagFacets = data.tags;
                 selected = selected.filter((id) =>
                     items.some((item) => item.id === id)
                 );
@@ -147,6 +162,21 @@
     function setSort(value: typeof sort) {
         if (sort === value) return;
         sort = value;
+        page = 1;
+        load();
+    }
+
+    function toggleTag(tag: string) {
+        selectedTags = selectedTags.includes(tag)
+            ? selectedTags.filter((value) => value !== tag)
+            : [...selectedTags, tag];
+        page = 1;
+        load();
+    }
+
+    function clearTags() {
+        if (selectedTags.length === 0) return;
+        selectedTags = [];
         page = 1;
         load();
     }
@@ -190,6 +220,7 @@
                 }
                 const form = new FormData();
                 form.append("file", file);
+                form.append("context", uploadContext);
                 const resp = await fetch("/api/admin/media", {
                     method: "POST",
                     body: form,
@@ -260,7 +291,9 @@
             const resp = await fetch("/api/admin/media/import", {
                 method: "POST",
                 headers: { "content-type": "application/json" },
-                body: JSON.stringify({ items: [{ url }] }),
+                body: JSON.stringify({
+                    items: [{ url, context: uploadContext }],
+                }),
             });
             const data = (await resp.json().catch(() => ({}))) as {
                 imported?: MediaItem[];
@@ -598,6 +631,46 @@
             </select>
         </div>
     </div>
+
+    {#if tagFacets.length > 0}
+        <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrează după etichete">
+            {#each tagFacets as facet (`${facet.kind}:${facet.tag}`)}
+                <button
+                    type="button"
+                    class="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-blue {selectedTags.includes(
+                        facet.tag
+                    )
+                        ? 'border-oxford bg-oxford text-white'
+                        : facet.kind === 'system'
+                            ? 'border-bg-alt bg-white text-text hover:bg-bg-alt'
+                            : 'border-blue/30 bg-blue/5 text-oxford hover:bg-blue/10'}"
+                    aria-pressed={selectedTags.includes(facet.tag)}
+                    title={facet.kind === 'system'
+                        ? 'Etichetă de sistem (se adaugă la upload)'
+                        : 'Etichetă definită de utilizator'}
+                    onclick={() => toggleTag(facet.tag)}
+                >
+                    {facet.tag}
+                    <span
+                        class="text-[10px] {selectedTags.includes(facet.tag)
+                            ? 'text-white/70'
+                            : 'text-text-muted'}"
+                    >
+                        {facet.count}
+                    </span>
+                </button>
+            {/each}
+            {#if selectedTags.length > 0}
+                <button
+                    type="button"
+                    class="text-xs font-medium text-oxford underline focus-visible:ring-2 focus-visible:ring-blue"
+                    onclick={clearTags}
+                >
+                    Golește
+                </button>
+            {/if}
+        </div>
+    {/if}
 
     {#if bulkNotice}
         <div

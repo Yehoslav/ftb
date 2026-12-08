@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { AtlasClient, AtlasError, isUploadAccepted } from "@atlas-media/client";
 import type {
@@ -10,7 +10,8 @@ import type {
 import { db, schema } from "./db";
 import type { NewMediaItem } from "./schema";
 import type { MediaUsageRef } from "./mediaUsage";
-import { scanMediaUsage } from "./mediaUsage";
+import { getStoredMediaUsage } from "./mediaUsageSync";
+import { addSystemTag } from "./mediaTags";
 
 export class UnsupportedMediaError extends Error {
     readonly status = 415;
@@ -138,7 +139,12 @@ async function uploadToAtlas(
 export async function uploadMedia(
     file: File,
     uploadedBy: string,
-    metadata?: { alt?: string; title?: string; caption?: string },
+    metadata?: {
+        alt?: string;
+        title?: string;
+        caption?: string;
+        context?: string;
+    },
 ) {
     const uploaded = await uploadToAtlas(file, metadata);
     if (!uploaded) {
@@ -163,6 +169,7 @@ export async function uploadMedia(
             uploadedBy,
         })
         .returning();
+    await addSystemTag(row.id, metadata?.context);
     return row;
 }
 
@@ -182,6 +189,7 @@ export async function importMediaFromUrl(
         title?: string;
         filename?: string;
         wpId?: number;
+        context?: string;
     },
 ) {
     const response = await fetch(sourceUrl, {
@@ -228,6 +236,7 @@ export async function importMediaFromUrl(
         eq(schema.media.atlasId, uploaded.atlasId),
     );
     if (existing) {
+        await addSystemTag(existing.id, metadata?.context);
         return { row: existing, reused: true };
     }
 
@@ -253,6 +262,7 @@ export async function importMediaFromUrl(
             height: uploaded.height,
             uploadedBy,
         }).where(eq(schema.media.id, existingByName.id)).returning();
+        await addSystemTag(updated.id, metadata?.context);
         return { row: updated, reused: false };
     }
 
@@ -270,6 +280,7 @@ export async function importMediaFromUrl(
         uploadedBy,
     }).returning();
 
+    await addSystemTag(row.id, metadata?.context);
     return { row, reused: false };
 }
 
@@ -552,6 +563,7 @@ export type MediaSort = "newest" | "oldest" | "name" | "name-desc";
 export interface MediaListOptions {
     type?: NewMediaItem["type"];
     query?: string;
+    tags?: string[];
     sort?: MediaSort;
     limit?: number;
     offset?: number;
@@ -575,6 +587,7 @@ export async function listMedia(
     const {
         type,
         query,
+        tags,
         sort = "newest",
         limit = 60,
         offset = 0,
@@ -582,6 +595,17 @@ export async function listMedia(
 
     const conditions: SQL[] = [];
     if (type) conditions.push(eq(schema.media.type, type));
+
+    for (const tag of tags ?? []) {
+        conditions.push(
+            inArray(
+                schema.media.id,
+                db.select({ id: schema.mediaTags.mediaId })
+                    .from(schema.mediaTags)
+                    .where(eq(schema.mediaTags.tag, tag)),
+            ),
+        );
+    }
 
     const search = query?.trim();
     if (search) {
@@ -661,7 +685,7 @@ export interface TrashMediaList {
  */
 export async function listTrashMedia(): Promise<TrashMediaList> {
     const client = createAtlasClient();
-    const [entries, registry, scan, settings] = await Promise.all([
+    const [entries, registry, settings] = await Promise.all([
         (async () => {
             const all: TrashEntry[] = [];
             for (let offset = 0;;) {
@@ -673,7 +697,6 @@ export async function listTrashMedia(): Promise<TrashMediaList> {
             return all;
         })(),
         db.select().from(schema.media),
-        scanMediaUsage(),
         client.settings().catch(() => null),
     ]);
 
@@ -682,39 +705,37 @@ export async function listTrashMedia(): Promise<TrashMediaList> {
             .filter((row) => row.atlasId != null)
             .map((row) => [row.atlasId as string, row]),
     );
-    const usagesByAtlasId = new Map(
-        scan.items
-            .filter((item) => item.atlasId != null)
-            .map((item) => [item.atlasId as string, item.usages]),
+
+    const items: TrashMediaItem[] = await Promise.all(
+        entries
+            .filter((entry) =>
+                entry.state === "deleted" || entry.state === "purged"
+            )
+            .map(async (entry) => {
+                const row = byAtlasId.get(entry.id);
+                return {
+                    atlasId: entry.id,
+                    kind: entry.kind,
+                    state: entry.state as "deleted" | "purged",
+                    pinned: entry.pinned,
+                    deletedAt: entry.deleted_at,
+                    purgedAt: entry.purged_at,
+                    bytes: entry.bytes,
+                    contentType: entry.content_type,
+                    width: entry.width,
+                    height: entry.height,
+                    mediaId: row?.id ?? null,
+                    filename: row?.filename ?? entry.id,
+                    alt: row?.alt ?? "",
+                    usages: row ? await getStoredMediaUsage(row.id) : [],
+                };
+            }),
     );
 
-    const items: TrashMediaItem[] = entries
-        .filter((entry) =>
-            entry.state === "deleted" || entry.state === "purged"
-        )
-        .map((entry) => {
-            const row = byAtlasId.get(entry.id);
-            return {
-                atlasId: entry.id,
-                kind: entry.kind,
-                state: entry.state as "deleted" | "purged",
-                pinned: entry.pinned,
-                deletedAt: entry.deleted_at,
-                purgedAt: entry.purged_at,
-                bytes: entry.bytes,
-                contentType: entry.content_type,
-                width: entry.width,
-                height: entry.height,
-                mediaId: row?.id ?? null,
-                filename: row?.filename ?? entry.id,
-                alt: row?.alt ?? "",
-                usages: usagesByAtlasId.get(entry.id) ?? [],
-            };
-        })
-        .sort((a, b) => {
-            if (a.state !== b.state) return a.state === "deleted" ? -1 : 1;
-            return (b.deletedAt ?? 0) - (a.deletedAt ?? 0);
-        });
+    items.sort((a, b) => {
+        if (a.state !== b.state) return a.state === "deleted" ? -1 : 1;
+        return (b.deletedAt ?? 0) - (a.deletedAt ?? 0);
+    });
 
     return {
         items,

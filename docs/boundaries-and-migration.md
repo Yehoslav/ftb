@@ -87,6 +87,7 @@ The FTB app owns:
 - stable Atlas asset IDs referenced from content;
 - alt text, captions, titles, and filenames used editorially;
 - which content item uses which asset;
+- system and editorial tags on assets;
 - gallery positions, featured-image selection, and reference checks;
 - authorization for CMS users.
 

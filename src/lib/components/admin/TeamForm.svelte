@@ -204,7 +204,7 @@
 			</div>
 
 			<div class="rounded-xl border border-bg-alt bg-white p-4">
-				<ImagePicker bind:url={foto} label="Fotografie" />
+				<ImagePicker bind:url={foto} label="Fotografie" uploadContext="profil" />
 			</div>
 
 			<div class="flex flex-col gap-2">

@@ -222,6 +222,60 @@ export const media = sqliteTable("media", {
         .default(sql`(unixepoch())`),
 }, (t) => [uniqueIndex("media_atlas_id_unique").on(t.atlasId)]);
 
+/**
+ * Tags attached to a media item.
+ *
+ * `system` tags come from where the file was uploaded (editor content, cover,
+ * profile photo, logo, …) and are owned by the application. `user` tags are
+ * free-form editorial labels.
+ */
+export const mediaTags = sqliteTable("media_tags", {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    mediaId: integer("media_id")
+        .notNull()
+        .references(() => media.id, { onDelete: "cascade" }),
+    tag: text("tag").notNull(),
+    kind: text("kind", { enum: ["system", "user"] })
+        .notNull()
+        .default("user"),
+    createdAt: integer("created_at", { mode: "timestamp" })
+        .notNull()
+        .default(sql`(unixepoch())`),
+}, (t) => [
+    uniqueIndex("media_tags_media_tag_unique").on(t.mediaId, t.tag),
+    index("media_tags_tag_idx").on(t.tag),
+    index("media_tags_kind_idx").on(t.kind),
+]);
+
+/**
+ * Persisted usage map: which content rows reference a media item, and in which
+ * field. Rebuilt whenever content is saved; the usage scanner audits it against
+ * the actual content.
+ */
+export const mediaUsage = sqliteTable("media_usage", {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    mediaId: integer("media_id")
+        .notNull()
+        .references(() => media.id, { onDelete: "cascade" }),
+    entityType: text("entity_type", {
+        enum: ["post", "page", "event", "team", "person", "member"],
+    }).notNull(),
+    entityId: integer("entity_id").notNull(),
+    field: text("field").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+        .notNull()
+        .default(sql`(unixepoch())`),
+}, (t) => [
+    uniqueIndex("media_usage_unique").on(
+        t.mediaId,
+        t.entityType,
+        t.entityId,
+        t.field,
+    ),
+    index("media_usage_entity_idx").on(t.entityType, t.entityId),
+    index("media_usage_media_idx").on(t.mediaId),
+]);
+
 export const users = sqliteTable("users", {
     id: integer("id").primaryKey({ autoIncrement: true }),
     wpUserId: integer("wp_user_id"),

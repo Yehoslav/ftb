@@ -2,6 +2,7 @@ import { error, json } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
 import { requireUser } from "$lib/server/auth";
 import { getHandler } from "$lib/server/content";
+import { kindForContentType, syncEntityUsage } from "$lib/server/mediaUsageSync";
 import { isContentType } from "$lib/server/validation";
 
 export const GET: RequestHandler = async ({ cookies, params, url }) => {
@@ -34,6 +35,13 @@ export const POST: RequestHandler = async ({ cookies, params, request }) => {
     const handler = getHandler(params.type);
     try {
         const row = await handler.create(body);
+        const created = row as { id?: number } | null;
+        if (created?.id) {
+            await syncEntityUsage(
+                kindForContentType(params.type),
+                created.id,
+            );
+        }
         return json(row, { status: 201 });
     } catch (err) {
         if (err && typeof err === "object" && "issues" in err) {

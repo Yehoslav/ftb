@@ -65,6 +65,7 @@
 	async function uploadImage(file: File): Promise<string> {
 		const form = new FormData();
 		form.append('file', file);
+		form.append('context', 'ghid');
 		const resp = await fetch('/api/admin/media', { method: 'POST', body: form });
 		if (!resp.ok) {
 			const data = (await resp.json().catch(() => ({}))) as { error?: string };
@@ -290,7 +291,7 @@
 			</div>
 
 			<div class="rounded-xl border border-bg-alt bg-white p-4">
-				<ImagePicker bind:url={image} label="Imagine" emptyLabel="Alege o imagine…" />
+				<ImagePicker bind:url={image} label="Imagine" uploadContext="coperta" emptyLabel="Alege o imagine…" />
 			</div>
 		</div>
 	</div>
@@ -317,7 +318,7 @@
 					×
 				</button>
 			</div>
-			<MediaLibrary imageOnly onPick={onPickFromLibrary} />
+			<MediaLibrary imageOnly uploadContext="ghid" onPick={onPickFromLibrary} />
 		</div>
 	</div>
 {/if}

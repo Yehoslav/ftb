@@ -26,7 +26,77 @@ const FIELD_LABELS = {
     logo: "logo",
 } as const;
 
-type FieldKey = keyof typeof FIELD_LABELS;
+export type FieldKey = keyof typeof FIELD_LABELS;
+export { FIELD_LABELS };
+
+/** Raw values of the media-bearing fields for one content row. */
+function entityFieldValues(
+    kind: UsageKind,
+    row: Record<string, unknown>,
+): Array<[FieldKey, unknown]> {
+    switch (kind) {
+        case "post":
+            return [
+                ["content", row.content],
+                ["excerpt", row.excerpt],
+                ["featuredImageUrl", row.featuredImageUrl],
+                ["featuredImageSrcset", row.featuredImageSrcset],
+            ];
+        case "page":
+            return [
+                ["content", row.content],
+                ["image", row.image],
+                ["description", row.description],
+            ];
+        case "event":
+            return [
+                ["content", row.content],
+                ["description", row.description],
+                ["image", row.image],
+                [
+                    "gallery",
+                    Array.isArray(row.gallery) && row.gallery.length > 0
+                        ? JSON.stringify(row.gallery)
+                        : null,
+                ],
+            ];
+        case "team":
+            return [
+                ["foto", row.foto],
+                ["descriere", row.descriere],
+            ];
+        case "person":
+            return [
+                ["foto", row.foto],
+                ["descriere", row.descriere],
+            ];
+        case "member":
+            return [["logo", row.logo]];
+    }
+}
+
+export interface EntityMediaReference {
+    atlasId: string;
+    field: FieldKey;
+}
+
+/**
+ * Every Atlas reference in one content row, with the field that carries it.
+ * Shared by the scanner, the save-time usage sync, and the audit.
+ */
+export function collectEntityReferences(
+    kind: UsageKind,
+    row: Record<string, unknown>,
+): EntityMediaReference[] {
+    const refs: EntityMediaReference[] = [];
+    for (const [field, value] of entityFieldValues(kind, row)) {
+        if (typeof value !== "string" || value.length === 0) continue;
+        for (const atlasId of extractAtlasIds(value)) {
+            refs.push({ atlasId, field });
+        }
+    }
+    return refs;
+}
 
 interface UsageRow {
     id: number;
@@ -49,6 +119,7 @@ export interface MediaScanItem {
     type: string;
     usages: MediaUsageRef[];
     stale: boolean;
+    audit: { missing: number; stale: number };
 }
 
 export interface MediaScanOrphan {
@@ -61,6 +132,8 @@ export interface MediaScanSummary {
     used: number;
     stale: number;
     orphanRefs: number;
+    missing: number;
+    staleRows: number;
 }
 
 export interface MediaScanResult {
@@ -121,6 +194,7 @@ export async function scanMediaUsage(): Promise<MediaScanResult> {
         ]);
 
     const byAtlasId = new Map<string, Map<string, MediaUsageRef>>();
+    const detectedKeys = new Map<string, Set<string>>();
     const textEntries: TextEntry[] = [];
 
     const add = (
@@ -138,49 +212,64 @@ export async function scanMediaUsage(): Promise<MediaScanResult> {
                 byAtlasId.set(atlasId, refs);
             }
             pushRef(refs, kind, row, field);
+
+            let keys = detectedKeys.get(atlasId);
+            if (!keys) {
+                keys = new Set();
+                detectedKeys.set(atlasId, keys);
+            }
+            keys.add(`${kind}:${row.id}:${field}`);
+        }
+    };
+
+    const addEntity = (
+        kind: UsageKind,
+        source: Record<string, unknown>,
+        row: UsageRow,
+    ) => {
+        for (const [field, value] of entityFieldValues(kind, source)) {
+            add(value, kind, row, field);
         }
     };
 
     for (const post of posts) {
-        const row = { id: post.id, slug: post.slug, title: post.title };
-        add(post.content, "post", row, "content");
-        add(post.excerpt, "post", row, "excerpt");
-        add(post.featuredImageUrl, "post", row, "featuredImageUrl");
-        add(post.featuredImageSrcset, "post", row, "featuredImageSrcset");
+        addEntity("post", post, {
+            id: post.id,
+            slug: post.slug,
+            title: post.title,
+        });
     }
 
     for (const page of pages) {
-        const row = { id: page.id, slug: page.slug, title: page.title };
-        add(page.content, "page", row, "content");
-        add(page.image, "page", row, "image");
-        add(page.description, "page", row, "description");
+        addEntity("page", page, {
+            id: page.id,
+            slug: page.slug,
+            title: page.title,
+        });
     }
 
     for (const event of events) {
-        const row = { id: event.id, slug: event.slug, title: event.title };
-        add(event.content, "event", row, "content");
-        add(event.description, "event", row, "description");
-        add(event.image, "event", row, "image");
-        if (Array.isArray(event.gallery) && event.gallery.length > 0) {
-            add(JSON.stringify(event.gallery), "event", row, "gallery");
-        }
+        addEntity("event", event, {
+            id: event.id,
+            slug: event.slug,
+            title: event.title,
+        });
     }
 
     for (const member of team) {
-        const row = { id: member.id, title: member.nume };
-        add(member.foto, "team", row, "foto");
-        add(member.descriere, "team", row, "descriere");
+        addEntity("team", member, { id: member.id, title: member.nume });
     }
 
     for (const person of people) {
-        const row = { id: person.id, slug: person.slug, title: person.nume };
-        add(person.foto, "person", row, "foto");
-        add(person.descriere, "person", row, "descriere");
+        addEntity("person", person, {
+            id: person.id,
+            slug: person.slug,
+            title: person.nume,
+        });
     }
 
     for (const member of members) {
-        const row = { id: member.id, title: member.nume };
-        add(member.logo, "member", row, "logo");
+        addEntity("member", member, { id: member.id, title: member.nume });
     }
 
     const registered = new Set<string>();
@@ -203,12 +292,34 @@ export async function scanMediaUsage(): Promise<MediaScanResult> {
         }
     }
 
+    let stored = new Map<number, Set<string>>();
+    try {
+        const { storedUsageKeys } = await import("./mediaUsageSync");
+        stored = await storedUsageKeys();
+    } catch (err) {
+        console.error("Stored media usage could not be read:", err);
+    }
+
     const items: MediaScanItem[] = mediaRows.map((media) => {
         const usages = media.atlasId
             ? sortRefs(
                 [...(byAtlasId.get(media.atlasId)?.values() ?? [])],
             )
             : legacyUsage.get(media.id) ?? [];
+
+        const detected = media.atlasId
+            ? detectedKeys.get(media.atlasId) ?? new Set<string>()
+            : new Set<string>();
+        const saved = stored.get(media.id) ?? new Set<string>();
+        let missing = 0;
+        let stale = 0;
+        for (const key of detected) {
+            if (!saved.has(key)) missing += 1;
+        }
+        for (const key of saved) {
+            if (!detected.has(key)) stale += 1;
+        }
+
         return {
             id: media.id,
             atlasId: media.atlasId,
@@ -217,6 +328,7 @@ export async function scanMediaUsage(): Promise<MediaScanResult> {
             type: media.type,
             usages,
             stale: usages.length === 0,
+            audit: { missing, stale },
         };
     });
 
@@ -237,6 +349,8 @@ export async function scanMediaUsage(): Promise<MediaScanResult> {
         .sort((a, b) => a.atlasId.localeCompare(b.atlasId));
 
     const stale = items.filter((item) => item.stale).length;
+    const missing = items.reduce((sum, item) => sum + item.audit.missing, 0);
+    const staleRows = items.reduce((sum, item) => sum + item.audit.stale, 0);
 
     return {
         items,
@@ -246,27 +360,8 @@ export async function scanMediaUsage(): Promise<MediaScanResult> {
             used: items.length - stale,
             stale,
             orphanRefs: orphanRefs.length,
+            missing,
+            staleRows,
         },
     };
-}
-
-/**
- * Finds every article / page / event / team / person / member that references
- * the media item. Used to block a deletion that would break published content.
- */
-export async function findMediaUsage(
-    media: { atlasId: string | null; url?: string | null },
-): Promise<MediaUsageRef[]> {
-    const scan = await scanMediaUsage();
-    if (media.atlasId) {
-        const item = scan.items.find((entry) =>
-            entry.atlasId === media.atlasId
-        );
-        return item?.usages ?? [];
-    }
-    if (media.url) {
-        const item = scan.items.find((entry) => entry.url === media.url);
-        return item?.usages ?? [];
-    }
-    return [];
 }

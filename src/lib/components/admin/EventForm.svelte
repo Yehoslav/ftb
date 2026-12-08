@@ -85,6 +85,7 @@
 	async function uploadImage(file: File): Promise<string> {
 		const form = new FormData();
 		form.append('file', file);
+		form.append('context', 'eveniment');
 		const resp = await fetch('/api/admin/media', { method: 'POST', body: form });
 		if (!resp.ok) {
 			const data = (await resp.json().catch(() => ({}))) as { error?: string };
@@ -277,7 +278,7 @@
 					addLabel="+ Adaugă statistică"
 				/>
 
-				<GalleryPicker bind:items={gallery} label="Galerie" />
+				<GalleryPicker bind:items={gallery} label="Galerie" uploadContext="galerie" />
 			</div>
 		</div>
 
@@ -323,7 +324,7 @@
 			</div>
 
 			<div class="space-y-4 rounded-xl border border-bg-alt bg-white p-4">
-				<ImagePicker bind:url={image} label="Imagine" emptyLabel="Alege o imagine…" />
+				<ImagePicker bind:url={image} label="Imagine" uploadContext="coperta" emptyLabel="Alege o imagine…" />
 
 				<div class="border-t border-bg-alt"></div>
 
@@ -379,7 +380,7 @@
 					×
 				</button>
 			</div>
-			<MediaLibrary imageOnly onPick={onPickFromLibrary} />
+			<MediaLibrary imageOnly uploadContext="eveniment" onPick={onPickFromLibrary} />
 		</div>
 	</div>
 {/if}

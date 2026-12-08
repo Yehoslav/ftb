@@ -15,6 +15,7 @@ const importSchema = z.object({
         alt: z.string().max(1000).optional(),
         title: z.string().max(1000).optional(),
         wpId: z.number().int().positive().optional(),
+        context: z.string().max(40).optional(),
     })).min(1).max(MAX_BATCH),
 });
 
@@ -41,7 +42,11 @@ export const POST: RequestHandler = async ({ request, cookies }) => {
 
     for (const item of parsed.data.items) {
         try {
-            const result = await importMediaFromUrl(item.url, user.username, item);
+            const result = await importMediaFromUrl(
+                item.url,
+                user.username,
+                item,
+            );
             const entry = { sourceUrl: item.url, ...result.row };
             (result.reused ? reused : imported).push(entry);
         } catch (err) {

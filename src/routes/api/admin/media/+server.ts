@@ -7,6 +7,7 @@ import {
     type MediaSort,
     uploadMedia,
 } from "$lib/server/media";
+import { listTagFacets } from "$lib/server/mediaTags";
 
 const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 const DEFAULT_PAGE_SIZE = 24;
@@ -38,16 +39,23 @@ export const GET: RequestHandler = async ({ cookies, url }) => {
         : DEFAULT_PAGE_SIZE;
 
     const query = url.searchParams.get("q")?.trim() ?? "";
+    const tags = (url.searchParams.get("tags") ?? "")
+        .split(",")
+        .map((tag) => tag.trim().toLocaleLowerCase("ro"))
+        .filter(Boolean)
+        .slice(0, 10);
 
-    const [result, trashRetentionDays] = await Promise.all([
+    const [result, trashRetentionDays, tagFacets] = await Promise.all([
         listMedia({
             type,
             query: query || undefined,
+            tags: tags.length > 0 ? tags : undefined,
             sort,
             limit: pageSize,
             offset: (page - 1) * pageSize,
         }),
         getTrashRetentionDays(),
+        listTagFacets(),
     ]);
 
     return json({
@@ -56,6 +64,7 @@ export const GET: RequestHandler = async ({ cookies, url }) => {
         page,
         pageSize,
         trashRetentionDays,
+        tags: tagFacets,
     });
 };
 
@@ -83,9 +92,16 @@ export const POST: RequestHandler = async ({ cookies, request }) => {
     const title = typeof form.get("title") === "string"
         ? String(form.get("title"))
         : undefined;
+    const context = typeof form.get("context") === "string"
+        ? String(form.get("context"))
+        : undefined;
 
     try {
-        const row = await uploadMedia(file, user.username, { alt, title });
+        const row = await uploadMedia(file, user.username, {
+            alt,
+            title,
+            context,
+        });
         return json(row, { status: 201 });
     } catch (err) {
         console.error("media upload error:", err);

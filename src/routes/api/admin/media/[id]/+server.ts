@@ -6,7 +6,7 @@ import {
     getMediaById,
     removeMediaRegistryRow,
 } from "$lib/server/media";
-import { findMediaUsage } from "$lib/server/mediaUsage";
+import { findMediaUsage } from "$lib/server/mediaUsageSync";
 
 export const DELETE: RequestHandler = async ({ cookies, params, url }) => {
     await requireUser(cookies);

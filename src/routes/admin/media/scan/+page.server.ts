@@ -1,6 +1,8 @@
-import type { PageServerLoad } from "./$types";
+import { fail } from "@sveltejs/kit";
+import type { Actions, PageServerLoad } from "./$types";
 import { requireUser } from "$lib/server/auth";
 import { getAtlasStates, getTrashRetentionDays } from "$lib/server/media";
+import { rebuildMediaUsage } from "$lib/server/mediaUsageSync";
 import { scanMediaUsage } from "$lib/server/mediaUsage";
 
 export const load: PageServerLoad = async ({ cookies }) => {
@@ -28,4 +30,24 @@ export const load: PageServerLoad = async ({ cookies }) => {
         }),
         trashRetentionDays,
     };
+};
+
+export const actions: Actions = {
+    resync: async ({ cookies }) => {
+        await requireUser(cookies);
+        try {
+            const result = await rebuildMediaUsage();
+            return {
+                success:
+                    `Sincronizat: ${result.references} referințe din ${result.entities} elemente de conținut.`,
+            };
+        } catch (err) {
+            console.error("media usage rebuild failed:", err);
+            return fail(500, {
+                message: err instanceof Error
+                    ? err.message
+                    : "Sincronizarea a eșuat.",
+            });
+        }
+    },
 };

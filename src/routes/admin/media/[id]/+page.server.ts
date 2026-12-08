@@ -14,7 +14,12 @@ import {
     setMediaPinned,
     updateMediaMetadata,
 } from "$lib/server/media";
-import { findMediaUsage } from "$lib/server/mediaUsage";
+import {
+    getMediaTags,
+    listUserTags,
+    replaceUserTags,
+} from "$lib/server/mediaTags";
+import { findMediaUsage } from "$lib/server/mediaUsageSync";
 
 const MAX_ALT_LENGTH = 500;
 const MAX_CAPTION_LENGTH = 1000;
@@ -33,18 +38,29 @@ export const load: PageServerLoad = async ({ cookies, params }) => {
     if (!item) error(404, "Fișierul nu există");
 
     const kind = atlasKindFor(item.type);
-    const [usages, atlas, trashRetentionDays] = await Promise.all([
-        findMediaUsage(item),
-        item.atlasId
-            ? getAtlasAssetDetails(item.atlasId, kind)
-            : Promise.resolve<AtlasAssetDetails>({
-                asset: null,
-                originalUrl: null,
-            }),
-        getTrashRetentionDays(),
-    ]);
+    const [usages, atlas, trashRetentionDays, tags, userTagSuggestions] =
+        await Promise.all([
+            findMediaUsage(item),
+            item.atlasId
+                ? getAtlasAssetDetails(item.atlasId, kind)
+                : Promise.resolve<AtlasAssetDetails>({
+                    asset: null,
+                    originalUrl: null,
+                }),
+            getTrashRetentionDays(),
+            getMediaTags(id),
+            listUserTags(),
+        ]);
 
-    return { item, kind, usages, atlas, trashRetentionDays };
+    return {
+        item,
+        kind,
+        usages,
+        atlas,
+        trashRetentionDays,
+        tags,
+        userTagSuggestions,
+    };
 };
 
 export const actions: Actions = {
@@ -171,6 +187,21 @@ export const actions: Actions = {
             success: added > 0
                 ? `Renditions adăugate: ${added} (generația ${result.generation}).`
                 : "Nu lipsește nicio rendition configurată.",
+        };
+    },
+
+    saveTags: async ({ request, cookies, params }) => {
+        await requireUser(cookies);
+        const id = mediaId(params);
+        const form = await request.formData();
+        const raw = String(form.get("tags") ?? "");
+        const tags = raw.split(",").map((tag) => tag.trim()).filter(Boolean);
+
+        const saved = await replaceUserTags(id, tags);
+        return {
+            success: saved.length > 0
+                ? `Etichete salvate (${saved.length}).`
+                : "Etichetele utilizatorului au fost șterse.",
         };
     },
 };

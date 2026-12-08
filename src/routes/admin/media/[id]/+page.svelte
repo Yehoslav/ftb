@@ -9,7 +9,8 @@
 		RefreshCw,
 		RotateCcw,
 		Save,
-		Trash2
+		Trash2,
+		X
 	} from '@lucide/svelte';
 	import MediaThumbnail from '$lib/components/admin/MediaThumbnail.svelte';
 	import { portal } from '$lib/actions/portal';
@@ -18,6 +19,10 @@
 	let { data, form }: PageProps = $props();
 
 	let copied = $state<string | null>(null);
+	// svelte-ignore state_referenced_locally — one-time init din datele încărcate
+	let userTags = $state<string[]>([...data.tags.user]);
+	let tagInput = $state('');
+	let tagError = $state('');
 	let trashOpen = $state(false);
 	let trashConfirmed = $state(false);
 	let cancelTrashButton = $state<HTMLButtonElement>();
@@ -30,6 +35,39 @@
 	function closeTrash() {
 		trashOpen = false;
 		trashConfirmed = false;
+	}
+
+	function addTag() {
+		tagError = '';
+		const candidates = tagInput
+			.split(',')
+			.map((value) => value.trim().toLocaleLowerCase('ro').replace(/\s+/g, '-'))
+			.filter(Boolean);
+		if (candidates.length === 0) return;
+
+		for (const tag of candidates) {
+			if (!/^[\p{L}\p{N}][\p{L}\p{N}-]{0,31}$/u.test(tag)) {
+				tagError = `Eticheta „${tag}” nu este validă.`;
+				continue;
+			}
+			if (data.tags.system.includes(tag)) {
+				tagError = `„${tag}” este o etichetă de sistem.`;
+				continue;
+			}
+			if (!userTags.includes(tag)) userTags = [...userTags, tag];
+		}
+		tagInput = '';
+	}
+
+	function removeTag(tag: string) {
+		userTags = userTags.filter((value) => value !== tag);
+	}
+
+	function onTagKeydown(event: KeyboardEvent) {
+		if (event.key === 'Enter' || event.key === ',') {
+			event.preventDefault();
+			addTag();
+		}
 	}
 
 	$effect(() => {
@@ -486,6 +524,85 @@
 			>
 				<Save class="h-4 w-4" aria-hidden="true" />
 				Salvează metadatele
+			</button>
+		</form>
+	</section>
+
+	<section class="rounded-xl border border-bg-alt bg-white p-5" aria-labelledby="asset-tags">
+		<div class="flex flex-wrap items-center justify-between gap-2">
+			<h2 id="asset-tags" class="text-lg font-semibold text-text">Etichete</h2>
+			<p class="text-xs text-text-muted">Cele de sistem se adaugă automat la upload.</p>
+		</div>
+
+		{#if data.tags.system.length > 0}
+			<ul class="mt-3 flex flex-wrap gap-1.5" role="list" aria-label="Etichete de sistem">
+				{#each data.tags.system as tag (tag)}
+					<li
+						class="rounded-full bg-bg-alt px-2.5 py-1 text-xs font-medium text-text-muted"
+						title="Etichetă de sistem"
+					>
+						{tag}
+					</li>
+				{/each}
+			</ul>
+		{/if}
+
+		<form method="POST" action="?/saveTags" class="mt-4 space-y-3">
+			<input type="hidden" name="tags" value={userTags.join(',')} />
+			<div class="flex flex-wrap gap-1.5">
+				{#each userTags as tag (tag)}
+					<span
+						class="inline-flex items-center gap-1 rounded-full bg-blue/10 px-2.5 py-1 text-xs font-medium text-oxford"
+					>
+						{tag}
+						<button
+							type="button"
+							class="rounded-full p-0.5 transition-colors hover:bg-cerry/10 hover:text-cerry focus-visible:ring-2 focus-visible:ring-blue"
+							aria-label={`Elimină eticheta ${tag}`}
+							onclick={() => removeTag(tag)}
+						>
+							<X class="h-3 w-3" aria-hidden="true" />
+						</button>
+					</span>
+				{:else}
+					<p class="text-sm text-text-muted">Nicio etichetă de utilizator.</p>
+				{/each}
+			</div>
+
+			<div class="flex flex-wrap gap-2">
+				<label for="asset-tag-input" class="sr-only">Adaugă o etichetă</label>
+				<input
+					id="asset-tag-input"
+					list="asset-tag-suggestions"
+					bind:value={tagInput}
+					onkeydown={onTagKeydown}
+					placeholder="Adaugă o etichetă…"
+					class="min-w-0 flex-1 rounded-lg border border-bg-alt px-3 py-2 text-sm focus:border-oxford focus:outline-2 focus:outline-oxford sm:max-w-xs"
+				/>
+				<button
+					type="button"
+					class="rounded-lg border border-bg-alt px-3 py-2 text-sm font-medium text-text transition-colors hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue"
+					onclick={addTag}
+				>
+					Adaugă
+				</button>
+			</div>
+			<datalist id="asset-tag-suggestions">
+				{#each data.userTagSuggestions as tag (tag)}
+					<option value={tag}></option>
+				{/each}
+			</datalist>
+
+			{#if tagError}
+				<p class="text-sm text-cerry" role="alert">{tagError}</p>
+			{/if}
+
+			<button
+				type="submit"
+				class="inline-flex items-center gap-2 rounded-lg bg-oxford px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-oxford-light focus-visible:ring-2 focus-visible:ring-blue"
+			>
+				<Save class="h-4 w-4" aria-hidden="true" />
+				Salvează etichetele
 			</button>
 		</form>
 	</section>

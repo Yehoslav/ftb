@@ -279,7 +279,7 @@
 			</div>
 
 			<div class="rounded-xl border border-bg-alt bg-white p-4">
-				<ImagePicker bind:url={logo} label="Logo" emptyLabel="Alege logo…" />
+				<ImagePicker bind:url={logo} label="Logo" uploadContext="logo" emptyLabel="Alege logo…" />
 			</div>
 
 			<div class="flex flex-col gap-2">

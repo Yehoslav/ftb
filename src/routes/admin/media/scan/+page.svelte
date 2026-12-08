@@ -18,7 +18,7 @@
 	import MediaThumbnail from '$lib/components/admin/MediaThumbnail.svelte';
 	import type { PageProps } from './$types';
 
-	let { data }: PageProps = $props();
+	let { data, form }: PageProps = $props();
 
 	type Status = 'stale' | 'used' | 'all';
 
@@ -252,8 +252,29 @@
 				<RefreshCw class="h-4 w-4" aria-hidden="true" />
 				Rescanează
 			</a>
+			<form method="POST" action="?/resync">
+				<button
+					type="submit"
+					class="inline-flex items-center gap-1.5 rounded-lg border border-bg-alt bg-white px-3 py-2 text-sm font-medium text-text transition-colors hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue"
+					title="Reconstruiește harta de utilizare din conținutul actual"
+				>
+					<RefreshCw class="h-4 w-4" aria-hidden="true" />
+					Resincronizează
+				</button>
+			</form>
 		</div>
 	</header>
+
+	{#if form?.success}
+		<p class="rounded-lg border border-blue/30 bg-blue/5 p-3 text-sm text-text" role="status">
+			{form.success}
+		</p>
+	{/if}
+	{#if form?.message}
+		<p class="rounded-lg border border-cerry/30 bg-cerry/5 p-3 text-sm text-cerry" role="alert">
+			{form.message}
+		</p>
+	{/if}
 
 	{#if navigating.to}
 		<p class="flex items-center gap-2 text-sm text-text-muted" role="status">
@@ -285,6 +306,20 @@
 			</li>
 		</ul>
 	</section>
+
+	{#if data.summary.missing > 0 || data.summary.staleRows > 0}
+		<section class="rounded-xl border border-orange/30 bg-orange/5 p-4 text-sm" aria-label="Audit utilizare">
+			<p class="font-medium text-text">
+				Harta de utilizare nu este sincronizată cu conținutul.
+			</p>
+			<p class="mt-1 text-text-muted">
+				{data.summary.missing} {data.summary.missing === 1 ? 'referință lipsește' : 'referințe lipsesc'}
+				din hartă, iar {data.summary.staleRows}
+				{data.summary.staleRows === 1 ? 'înregistrare este învechită' : 'înregistrări sunt învechite'}.
+				Folosește „Resincronizează” după ce verifici conținutul.
+			</p>
+		</section>
+	{/if}
 
 	<section class="space-y-3" aria-labelledby="media-scan-results">
 		<div class="flex flex-wrap items-end justify-between gap-3">
@@ -413,6 +448,14 @@
 								{#if !item.atlasId}
 									<span class="rounded-full bg-bg-alt px-2 py-0.5 text-xs font-medium text-text-muted">
 										legacy
+									</span>
+								{/if}
+								{#if item.audit.missing > 0 || item.audit.stale > 0}
+									<span
+										class="rounded-full bg-orange/10 px-2 py-0.5 text-xs font-medium text-orange"
+										title={`${item.audit.missing} referințe lipsesc din hartă, ${item.audit.stale} înregistrări învechite`}
+									>
+										audit {item.audit.missing + item.audit.stale}
 									</span>
 								{/if}
 							</div>

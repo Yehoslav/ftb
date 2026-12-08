@@ -6,12 +6,14 @@
 		items: string[];
 		label?: string;
 		addLabel?: string;
+		uploadContext?: string;
 	}
 
 	let {
 		items = $bindable([]),
 		label = '',
-		addLabel = '+ Alege din bibliotecă'
+		addLabel = '+ Alege din bibliotecă',
+		uploadContext = 'galerie'
 	}: Props = $props();
 
 	let open = $state(false);
@@ -135,7 +137,12 @@
 					×
 				</button>
 			</div>
-			<MediaLibrary imageOnly multiple onPickMany={addFromLibrary} />
+			<MediaLibrary
+				imageOnly
+				multiple
+				uploadContext={uploadContext}
+				onPickMany={addFromLibrary}
+			/>
 		</div>
 	</div>
 {/if}
