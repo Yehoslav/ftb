@@ -1,10 +1,14 @@
 /// <reference lib="deno.ns" />
 
+import { createClient } from "@libsql/client";
+import {
+    baselineMigrations,
+    migrationsFolder,
+} from "../src/lib/server/migrations.ts";
+
 // Standalone Deno tool; keep runtime APIs outside SvelteKit's TypeScript project.
 const LOCAL_DB_DIR = ".local-db";
 const SAFE_NAME = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
-const DRIZZLE_DIR = "drizzle";
-const JOURNAL_PATH = `${DRIZZLE_DIR}/meta/_journal.json`;
 
 function usage(): never {
     console.error(
@@ -75,113 +79,27 @@ async function removeIfPresent(path: string): Promise<void> {
     }
 }
 
-interface JournalEntry {
-    tag: string;
-    when: number;
-}
-
-async function readJournal(): Promise<JournalEntry[]> {
-    const journal = JSON.parse(await Deno.readTextFile(JOURNAL_PATH)) as {
-        entries?: JournalEntry[];
-    };
-    const entries = journal.entries ?? [];
-    if (entries.length === 0) {
-        throw new Error(`${JOURNAL_PATH} declares no migrations`);
-    }
-    return entries;
-}
-
-async function sha256Hex(value: string): Promise<string> {
-    const digest = await crypto.subtle.digest(
-        "SHA-256",
-        new TextEncoder().encode(value),
-    );
-    return Array.from(
-        new Uint8Array(digest),
-        (byte) => byte.toString(16).padStart(2, "0"),
-    ).join("");
-}
-
-// Applies one migration inside a transaction and rolls it back, so the copy
-// only serves as a probe: success means the migration is still pending, failure
-// means its objects are already present. A failed probe leaves an open
-// transaction that SQLite discards when the process exits.
-async function migrationApplies(
-    databasePath: string,
-    migrationPath: string,
-): Promise<boolean> {
-    const sql = await Deno.readTextFile(migrationPath);
-    const child = new Deno.Command("sqlite3", {
-        args: ["-batch", "-bail", databasePath],
-        stdin: "piped",
-        stdout: "null",
-        stderr: "piped",
-    }).spawn();
-
-    const writer = child.stdin.getWriter();
-    await writer.write(new TextEncoder().encode(`BEGIN;\n${sql}\nROLLBACK;\n`));
-    await writer.close();
-
-    const stderrPromise = new Response(child.stderr).text();
-    const status = await child.status;
-    await stderrPromise;
-    return status.success;
-}
-
 // The remote database has schema changes that were never recorded in
-// `__drizzle_migrations`, so a copied journal is empty and `db:migrate` would
-// replay every migration and fail. Record the newest migration already present
-// in the schema so the copy applies only what is genuinely pending.
+// `__drizzle_migrations`, so a copied journal can be empty or stale and
+// `db:migrate` would replay old migrations. Match the copied schema against
+// the committed snapshots and record the newest match.
 async function baselineJournal(databasePath: string): Promise<string> {
-    const journalTable = await runSqlite(
-        databasePath,
-        "SELECT count(*) FROM sqlite_schema WHERE type = 'table' AND name = '__drizzle_migrations';",
-    );
-    if (journalTable === "0") {
-        return "no __drizzle_migrations table; baseline skipped";
-    }
-
-    const recorded = Number(
-        await runSqlite(
-            databasePath,
-            "SELECT count(*) FROM __drizzle_migrations;",
-        ),
-    );
-    if (recorded > 0) {
-        return `copied journal already records ${recorded} migration(s); left unchanged`;
-    }
-
-    const journal = await readJournal();
-    let firstPending = -1;
-    for (let index = 0; index < journal.length; index++) {
-        const path = `${DRIZZLE_DIR}/${journal[index].tag}.sql`;
-        if (await migrationApplies(databasePath, path)) {
-            firstPending = index;
-            break;
+    const client = createClient({ url: `file:${databasePath}` });
+    try {
+        const result = await baselineMigrations(client, migrationsFolder());
+        if (result.baselined) {
+            const detail = result.pending.length > 0
+                ? `db:migrate will apply ${result.pending.join(", ")}`
+                : "no migrations pending";
+            return `journal baselined at ${result.tag}; ${detail}`;
         }
-    }
-
-    if (firstPending === 0) {
+        if (result.pending.length === 0) {
+            return "journal already matches the schema; left unchanged";
+        }
         return "schema is empty; nothing baselined and every migration is pending";
+    } finally {
+        client.close();
     }
-
-    const baselineIndex = firstPending === -1
-        ? journal.length - 1
-        : firstPending - 1;
-    const entry = journal[baselineIndex];
-    const hash = await sha256Hex(
-        await Deno.readTextFile(`${DRIZZLE_DIR}/${entry.tag}.sql`),
-    );
-    await runSqlite(
-        databasePath,
-        `INSERT INTO __drizzle_migrations (id, hash, created_at) VALUES (1, '${hash}', ${entry.when});`,
-    );
-
-    const pending = journal.slice(baselineIndex + 1).map((item) => item.tag);
-    const detail = pending.length > 0
-        ? `db:migrate will apply ${pending.join(", ")}`
-        : "no migrations pending";
-    return `journal baselined at ${entry.tag}; ${detail}`;
 }
 
 const [sourceNameArg, copyNameArg, ...extraArgs] = Deno.args;

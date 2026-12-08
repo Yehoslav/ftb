@@ -27,6 +27,7 @@
 		"db:generate": "deno run -A --env-file npm:drizzle-kit generate",
 		"db:migrate": "deno run -A --env-file npm:drizzle-kit migrate",
 		"db:push": "deno run -A --env-file npm:drizzle-kit push",
+		"db:baseline": "deno run -A --env-file scripts/baseline-migrations.ts",
 		"db:studio": "deno run -A --env-file npm:drizzle-kit studio",
 		"db:copy:turso": "deno run -A scripts/copy-turso-db.ts",
 		"media:inventory": "deno run -A scripts/media-inventory.ts",

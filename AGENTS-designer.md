@@ -123,6 +123,10 @@ git push origin <current-branch>
   pull requests for that step.
 - Never push to `master` and never open a PR into `master`; that's the
   developer's job.
+- Frontend/UI only: never run `deno task db:*` (especially `db:push`), never
+  edit schema files, queries, or backend code. The only database work your
+  `deno task dev` may trigger is the app's own startup migration; if it fails or
+  you think a schema change is needed, stop and ask the developer.
 - Never force-push, never commit secrets, never commit database/env files.
 - If you're unsure how git state works, ask; do not guess with destructive
   commands (`git reset --hard`, `git clean`, force-push).

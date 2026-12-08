@@ -38,6 +38,43 @@ To refresh data, create a new name rather than replacing a snapshot that may be
 used by a test. Remove an old local copy manually only after confirming it is
 not in use.
 
+## Keeping the journal in sync
+
+Changing a table means generating a migration, not pushing the schema:
+
+```sh
+deno task db:generate   # writes drizzle/00XX_*.sql and updates meta/_journal.json
+deno task db:migrate    # applies it to the database selected above
+```
+
+Commit both the generated `.sql` file and the `drizzle/meta/` snapshot/journal
+changes. Run `db:migrate` with the same `TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN`
+overrides described below so it hits the intended local file.
+
+`deno task db:push` updates the live schema **without** recording
+anything in `__drizzle_migrations`, so `drizzle-kit migrate` (also run by the
+dev server at startup) still believes the old migrations are pending and
+replays them. The replay fails on the first statement that touches a column or
+table a push already changed or dropped — typically `SQLITE_ERROR: no such
+column: ...` — and nothing in that batch is applied.
+
+If a push (or a manual schema edit) already happened, re-baseline so the
+journal matches reality:
+
+```sh
+# inspect what the journal currently claims (compare with drizzle/meta/_journal.json)
+sqlite3 -readonly .local-db/<name>.db \
+  "select id, hash, created_at from __drizzle_migrations order by created_at;"
+
+# record the newest snapshot the schema still matches:
+deno task db:baseline
+```
+
+`deno task db:baseline` records the newest committed snapshot whose tables and
+columns match the database, so subsequent migrations apply only what is really
+pending. Pass an explicit tag (`deno task db:baseline 0010_far_morlun`) only
+when the schema has drifted from every snapshot.
+
 ## Run commands against a copy
 
 Set the local file URL and explicitly clear the Turso token on **every**

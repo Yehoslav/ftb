@@ -31,6 +31,9 @@ Staging (headless WP backend): https://ftbromania.ro/incubator
 - `deno task build` — production build
 - `deno task check` — run `svelte-check` for type-checking (uses `tsconfig.json` — do not change)
 - `deno task test` — run the unit tests (password hashing, session tokens)
+- `deno task db:generate` — generate a new committed SQL migration from schema changes (review and commit it)
+- `deno task db:migrate` — apply pending migrations to the configured database
+- `deno task db:baseline` — record the matching snapshot when a database has a schema but no journal (see `docs/local-database.md`)
 - `deno task db:seed:mock-events` — seed future mock events into a **local file** database only (refuses remote URLs)
 - `deno task db:seed:taxonomy` — apply the editorial categories and tags to posts in a **local file** database only
 - `deno task user:create-owner` — create the first admin account (see `docs/auth.md`)
@@ -79,6 +82,15 @@ git rules below — keep using jj. If you are the **design agent**
   process, terminate it by its specific PID. Never use broad patterns/regexes
   (`pkill -f`, `killall`, matching on command lines) that could kill processes
   the developer or designer started themselves (e.g. a running dev server).
+- **Schema changes go through generated migrations, never `db:push`.** Use
+  `deno task db:generate` to commit a SQL migration and update the journal, then
+  `deno task db:migrate` (or the dev server's startup migration) to apply it.
+  `deno task db:push` rewrites the live schema without recording the journal in
+  `__drizzle_migrations`, so the next startup sees stale journal rows and
+  replays old migrations against a newer schema — e.g. `no such column:
+  proiect_slug`. If a push already happened, re-baseline the database so the
+  journal matches the schema: run `deno task db:baseline` (details in
+  `docs/local-database.md`).
 - **Design mode must not touch the backend.** Changes made in Design mode are
   frontend/UI-only and must never modify backend code, data, or infrastructure.
   If a task genuinely requires touching the backend, stop and ask for explicit

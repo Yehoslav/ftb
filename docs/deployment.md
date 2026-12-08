@@ -124,8 +124,16 @@ authoritative until a staging deploy, failed-health rollback, and manual
 rollback have been rehearsed.
 
 The app applies pending migrations at startup, so a Deployd rollout brings the
-database schema up to date without an operator shell on the server. If the
-migration fails, the `init` hook fails and the server does not answer: the
+database schema up to date without an operator shell on the server. Generate
+those migrations with `deno task db:generate` and commit them; never use
+`drizzle-kit push` (`deno task db:push`) against a database the app migrates —
+it changes the schema without recording `__drizzle_migrations`, and the next
+startup replays old migrations against the new schema and fails. When the
+database has a schema but its `__drizzle_migrations` is empty or behind (a
+restored dump, a copy from another server), startup records the newest
+committed snapshot that matches the live tables and columns before migrating;
+when nothing matches it fails and points at `deno task db:baseline <tag>`. If
+the migration fails, the `init` hook fails and the server does not answer: the
 container stays unhealthy and Deployd rolls the image back. Because that
 automatic step can run destructive migrations, take and verify a database
 backup before shipping any schema change that is not backward-compatible, and
