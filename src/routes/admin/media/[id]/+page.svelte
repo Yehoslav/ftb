@@ -228,6 +228,9 @@
 					<MediaThumbnail
 						src={data.item.url}
 						alt={data.item.alt}
+						width={data.item.width}
+						height={data.item.height}
+						sizes="(max-width: 768px) 100vw, 600px"
 						class="h-72 w-full"
 						fit="contain"
 						loading="eager"

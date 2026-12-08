@@ -1,4 +1,5 @@
 <script lang="ts">
+	import AtlasImage from '$lib/components/AtlasImage.svelte';
 	import type { PageProps } from './$types';
 	import type { PostView } from '$lib/types/content';
 	import { stripHtml } from '$lib/utils/html';
@@ -83,10 +84,6 @@
 			.map(([value, count]) => ({ value, label: value, count }))
 			.sort((a, b) => b.value.localeCompare(a.value));
 	});
-
-	function toWebp(srcSet: string | null | undefined): string | undefined {
-		return srcSet?.replace(/\.(jpe?g|png)(\s|,)/gi, '.webp$2');
-	}
 
 	function formatDate(iso: string): string {
 		return new Date(iso).toLocaleString('ro', dateOptions);
@@ -285,24 +282,17 @@
 			<div class="grid min-w-0 lg:grid-cols-[1.15fr_1fr]">
 				<article data-testid="news-featured-main" class="group relative min-w-0 overflow-hidden">
 					{#if featured.featuredImage?.node?.sourceUrl}
-						<picture>
-							<source
-								type="image/webp"
-								srcset={toWebp(featured.featuredImage.node.srcSet)}
-								sizes="(max-width: 1024px) 100vw, 58vw"
-							/>
-							<img
+						<AtlasImage
 								class="absolute inset-0 h-full w-full object-cover opacity-75 transition duration-700 group-hover:scale-105"
 								src={featured.featuredImage.node.sourceUrl}
-								srcset={featured.featuredImage.node.srcSet ?? undefined}
 								sizes="(max-width: 1024px) 100vw, 58vw"
 								width={featured.featuredImage.node.mediaDetails?.width ?? undefined}
 								height={featured.featuredImage.node.mediaDetails?.height ?? undefined}
 								alt=""
 								loading="eager"
+								fetchpriority="high"
 								decoding="async"
 							/>
-						</picture>
 					{:else}
 						<div class="absolute inset-0 bg-gradient-to-br from-oxford via-blue to-oxford-dark"></div>
 					{/if}
@@ -361,9 +351,8 @@
 							>
 								<span class="relative inline-flex h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-white/10">
 									{#if post.featuredImage?.node?.sourceUrl}
-										<img
+										<AtlasImage
 											src={post.featuredImage.node.sourceUrl}
-											srcset={post.featuredImage.node.srcSet ?? undefined}
 											sizes="56px"
 											width={post.featuredImage.node.mediaDetails?.width ?? undefined}
 											height={post.featuredImage.node.mediaDetails?.height ?? undefined}
@@ -486,16 +475,9 @@
 			>
 				<a href={resolve('/noutati/[slug]', { slug: post.slug })} class="block aspect-[16/10] overflow-hidden bg-bg-alt" tabindex="-1" aria-hidden="true">
 					{#if post.featuredImage?.node?.sourceUrl}
-						<picture>
-							<source
-								type="image/webp"
-								srcset={toWebp(post.featuredImage.node.srcSet)}
-								sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"
-							/>
-							<img
+						<AtlasImage
 								class="h-full w-full object-cover transition duration-500 group-hover:scale-105"
 								src={post.featuredImage.node.sourceUrl}
-								srcset={post.featuredImage.node.srcSet ?? undefined}
 								sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"
 								width={post.featuredImage.node.mediaDetails?.width ?? undefined}
 								height={post.featuredImage.node.mediaDetails?.height ?? undefined}
@@ -503,7 +485,6 @@
 								loading="lazy"
 								decoding="async"
 							/>
-						</picture>
 					{:else}
 						<div class="flex h-full w-full items-center justify-center bg-gradient-to-br from-oxford to-blue">
 							<i class="fa-solid fa-newspaper text-4xl text-white/25" aria-hidden="true"></i>

@@ -21,6 +21,8 @@
 		category: data.row.category,
 		featuredImageUrl: data.row.featuredImageUrl,
 		featuredImageAlt: data.row.featuredImageAlt,
+		featuredImageWidth: data.row.featuredImageWidth,
+		featuredImageHeight: data.row.featuredImageHeight,
 		authorPersonId: data.row.authorPersonId,
 		date: dateInput(data.row.date)
 	});

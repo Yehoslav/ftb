@@ -15,6 +15,7 @@
 		Users
 	} from '@lucide/svelte';
 	import ActionMenu from '$lib/components/admin/ActionMenu.svelte';
+	import AtlasImage from '$lib/components/AtlasImage.svelte';
 	import type { LayoutProps } from './$types';
 	import { page } from '$app/state';
 
@@ -99,11 +100,13 @@
 				>
 					{#snippet trigger()}
 						{#if data.avatarUrl}
-							<img
+							<AtlasImage
 								src={data.avatarUrl}
 								alt=""
+								sizes="32px"
 								class="h-8 w-8 shrink-0 rounded-full object-cover"
 								loading="lazy"
+								fit="cover"
 							/>
 						{:else}
 							<span

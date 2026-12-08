@@ -6,11 +6,16 @@ export interface Eveniment {
     location: string;
     description: string;
     image?: string;
+    imageWidth?: number;
+    imageHeight?: number;
     duration?: string;
     financedBy?: { label: string; url: string };
     activities: string[];
     stats: Array<{ label: string; value: string }>;
     gallery: string[];
+    galleryDimensions?: Array<
+        { width: number; height: number } | null
+    >;
     email: string;
     phone: string;
     registrationUrl?: string;

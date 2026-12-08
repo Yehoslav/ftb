@@ -3,8 +3,13 @@ import { db } from "../db";
 import { type Page, pages } from "../schema";
 import { resurseCategorii } from "$lib/data/resurse";
 import type { PageView } from "$lib/types/content";
+import { getAtlasImageDimensionsByUrls } from "../mediaDimensions";
+import { atlasIdFromUrl } from "$lib/utils/atlasImage";
 
-export function toPageView(row: Page): PageView {
+export function toPageView(
+    row: Page,
+    imageDimensions?: { width: number; height: number } | null,
+): PageView {
     return {
         title: row.title,
         slug: row.slug,
@@ -12,7 +17,14 @@ export function toPageView(row: Page): PageView {
         content: row.content,
         date: (row.date ?? row.createdAt).toISOString(),
         modified: (row.modified ?? row.updatedAt).toISOString(),
-        featuredImage: row.image ? { node: { sourceUrl: row.image } } : null,
+        featuredImage: row.image
+            ? {
+                node: {
+                    sourceUrl: row.image,
+                    mediaDetails: imageDimensions ?? null,
+                },
+            }
+            : null,
     };
 }
 
@@ -21,7 +33,12 @@ export async function getPageBySlug(slug: string): Promise<PageView | null> {
         .select()
         .from(pages)
         .where(and(eq(pages.status, "published"), eq(pages.slug, slug)));
-    return row ? toPageView(row) : null;
+    if (!row) return null;
+    const dimensions = row.image
+        ? await getAtlasImageDimensionsByUrls([row.image])
+        : new Map();
+    const id = row.image ? atlasIdFromUrl(row.image) : null;
+    return toPageView(row, id ? dimensions.get(id) : null);
 }
 
 export interface GuideMeta {
@@ -29,6 +46,8 @@ export interface GuideMeta {
     title: string;
     description: string;
     image: string | null;
+    imageWidth?: number;
+    imageHeight?: number;
     categorie: string | null;
     volatility: "timeless" | "volatile" | "critical" | null;
     modified: string;
@@ -59,7 +78,19 @@ export async function getPublishedGuides(): Promise<GuideMeta[]> {
         .from(pages)
         .where(eq(pages.status, "published"))
         .orderBy(pages.menuOrder);
-    return rows.map(toGuideMeta);
+    const dimensions = await getAtlasImageDimensionsByUrls(
+        rows.map((row) => row.image),
+    );
+    return rows.map((row) => {
+        const meta = toGuideMeta(row);
+        const id = row.image ? atlasIdFromUrl(row.image) : null;
+        const size = id ? dimensions.get(id) : undefined;
+        return {
+            ...meta,
+            imageWidth: size?.width,
+            imageHeight: size?.height,
+        };
+    });
 }
 
 export async function getGuideBySlug(slug: string): Promise<GuideData | null> {
@@ -68,8 +99,15 @@ export async function getGuideBySlug(slug: string): Promise<GuideData | null> {
         .from(pages)
         .where(and(eq(pages.status, "published"), eq(pages.slug, slug)));
     if (!row) return null;
+    const dimensions = row.image
+        ? await getAtlasImageDimensionsByUrls([row.image])
+        : new Map();
+    const id = row.image ? atlasIdFromUrl(row.image) : null;
+    const size = id ? dimensions.get(id) : undefined;
     return {
         ...toGuideMeta(row),
+        imageWidth: size?.width,
+        imageHeight: size?.height,
         content: row.content,
         date: (row.date ?? row.createdAt).toISOString(),
     };
@@ -97,4 +135,3 @@ export async function getGuideGroups(): Promise<GuideGroup[]> {
     }
     return groups;
 }
-

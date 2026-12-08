@@ -1,4 +1,5 @@
 <script lang="ts">
+	import AtlasImage from '$lib/components/AtlasImage.svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import type { PageProps } from './$types';
@@ -222,9 +223,12 @@
 					<p class="text-xs text-text-muted mt-0.5">{membru.nume}</p>
 				</div>
 				{#if membru.logo}
-					<img
+					<AtlasImage
 						src={membru.logo}
 						alt={membru.abreviere}
+						width={membru.logoWidth}
+						height={membru.logoHeight}
+						sizes="48px"
 						class="w-12 h-12 object-contain shrink-0"
 						loading="lazy"
 					/>

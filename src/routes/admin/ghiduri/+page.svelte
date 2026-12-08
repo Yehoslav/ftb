@@ -1,4 +1,5 @@
 <script lang="ts">
+	import AtlasImage from '$lib/components/AtlasImage.svelte';
 	import { onMount } from 'svelte';
 	import { resurseCategorii } from '$lib/data/resurse';
 
@@ -8,6 +9,8 @@
 		title: string;
 		description: string;
 		image: string | null;
+		imageWidth?: number | null;
+		imageHeight?: number | null;
 		categorie: string | null;
 		volatility: 'timeless' | 'volatile' | 'critical' | null;
 		menuOrder: number;
@@ -100,11 +103,15 @@
 			{#each items as page (page.id)}
 				<li class="flex flex-wrap items-center gap-4 px-4 py-3 sm:flex-nowrap">
 					{#if page.image}
-						<img
+						<AtlasImage
 							src={page.image}
 							alt=""
+							width={page.imageWidth}
+							height={page.imageHeight}
+							sizes="64px"
 							class="h-12 w-16 shrink-0 rounded-lg object-cover bg-bg-alt"
 							loading="lazy"
+							fit="cover"
 						/>
 					{:else}
 						<span

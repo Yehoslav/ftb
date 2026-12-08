@@ -1,4 +1,5 @@
 <script lang="ts">
+	import AtlasImage from '$lib/components/AtlasImage.svelte';
 	import type { PageProps } from './$types';
 	import { page } from '$app/state';
 	import { stripHtml } from '$lib/utils/html';
@@ -9,6 +10,8 @@
 		src: string;
 		alt: string;
 		caption: string;
+		width?: number;
+		height?: number;
 	}
 
 	let { data }: PageProps = $props();
@@ -95,7 +98,9 @@
 				el,
 				src: el.dataset.fullUrl ?? el.currentSrc ?? el.src,
 				alt: el.getAttribute('alt') ?? '',
-				caption: el.closest('figure')?.querySelector('figcaption')?.textContent?.trim() ?? ''
+				caption: el.closest('figure')?.querySelector('figcaption')?.textContent?.trim() ?? '',
+				width: el.hasAttribute('width') ? el.width : undefined,
+				height: el.hasAttribute('height') ? el.height : undefined
 			};
 		});
 	});
@@ -169,6 +174,14 @@
 <div class="mx-auto w-full max-w-screen-xl px-6 py-16">
 	<Article
 		title={post.title}
+		image={post.featuredImage?.node?.sourceUrl
+			? {
+					src: post.featuredImage.node.sourceUrl,
+					alt: '',
+					width: post.featuredImage.node.mediaDetails?.width,
+					height: post.featuredImage.node.mediaDetails?.height
+				}
+			: undefined}
 		breadcrumbs={[
 			{ href: '/noutati', label: 'Noutăți' },
 			{ label: post.title }
@@ -219,10 +232,11 @@
 				<article class="group overflow-hidden rounded-xl border border-bg-alt bg-white transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md">
 					{#if rec.featuredImage?.node?.sourceUrl}
 						<a href={recUrl} tabindex="-1" aria-hidden="true" class="block aspect-[16/9] overflow-hidden bg-bg-alt">
-							<img
+							<AtlasImage
 								src={rec.featuredImage.node.sourceUrl}
 								width={rec.featuredImage.node.mediaDetails?.width ?? undefined}
 								height={rec.featuredImage.node.mediaDetails?.height ?? undefined}
+								sizes="300px"
 								alt=""
 								loading="lazy"
 								decoding="async"
@@ -301,9 +315,12 @@
 			class="mt-10 flex items-center gap-4 rounded-xl border border-bg-alt bg-white px-5 py-4"
 		>
 			{#if autor.foto}
-				<img
+				<AtlasImage
 					src={autor.foto}
 					alt={autor.nume}
+					width={autor.fotoWidth}
+					height={autor.fotoHeight}
+					sizes="48px"
 					class="h-12 w-12 shrink-0 rounded-full object-cover ring-2 ring-bg-alt"
 					loading="lazy"
 				/>
@@ -339,10 +356,11 @@
 				<article class="group flex flex-col overflow-hidden rounded-xl border border-bg-alt bg-white transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md">
 					<a href={rUrl} class="block aspect-[16/9] overflow-hidden bg-bg-alt" tabindex="-1" aria-hidden="true">
 						{#if r.featuredImage?.node?.sourceUrl}
-							<img
+							<AtlasImage
 								src={r.featuredImage.node.sourceUrl}
 								width={r.featuredImage.node.mediaDetails?.width ?? undefined}
 								height={r.featuredImage.node.mediaDetails?.height ?? undefined}
+								sizes="(max-width: 640px) 100vw, 50vw"
 								alt=""
 								loading="lazy"
 								decoding="async"
@@ -386,12 +404,15 @@
 				×
 			</button>
 			<figure class="m-0">
-				<img
+				<AtlasImage
 					src={current.src}
 					alt={current.alt}
+					width={current.width}
+					height={current.height}
+					sizes="90vw"
 					class="max-h-[80vh] w-full bg-bg object-contain"
-					loading="lazy"
-					decoding="async"
+					loading="eager"
+					fit="contain"
 				/>
 				{#if current.caption}
 					<figcaption class="border-t border-bg-alt px-6 py-4 text-center text-sm text-text-muted">

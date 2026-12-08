@@ -1,4 +1,5 @@
 <script lang="ts">
+	import AtlasImage from '$lib/components/AtlasImage.svelte';
 	import { onMount } from 'svelte';
 
 	interface TeamRow {
@@ -6,6 +7,8 @@
 		nume: string;
 		functii: Array<{ functie: string; categorie: 'birou' | 'extinsa' }>;
 		foto: string | null;
+		fotoWidth?: number | null;
+		fotoHeight?: number | null;
 		ordine: number;
 	}
 
@@ -151,7 +154,15 @@
 						</button>
 					</div>
 					{#if member.foto}
-						<img src={member.foto} alt="" class="h-12 w-12 shrink-0 rounded-full object-cover" loading="lazy" />
+						<AtlasImage
+							src={member.foto}
+							alt=""
+							width={member.fotoWidth}
+							height={member.fotoHeight}
+							sizes="48px"
+							class="h-12 w-12 shrink-0 rounded-full object-cover"
+							loading="lazy"
+						/>
 					{:else}
 						<span
 							class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-oxford/10 text-sm font-semibold text-oxford"

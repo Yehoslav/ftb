@@ -1,15 +1,34 @@
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { db } from "../db";
 import {
-    type Person,
-    type PersonRole,
     people,
     peopleRoles,
+    type Person,
+    type PersonRole,
     posts,
 } from "../schema";
+import { getAtlasImageDimensionsByUrls } from "../mediaDimensions";
+import { atlasIdFromUrl } from "$lib/utils/atlasImage";
 
 export interface PersonWithRoles extends Person {
     roles: PersonRole[];
+    fotoWidth?: number;
+    fotoHeight?: number;
+}
+
+async function personDimensions<T extends { foto: string | null }>(
+    person: T,
+): Promise<T & { fotoWidth?: number; fotoHeight?: number }> {
+    if (!person.foto) return person;
+    const id = atlasIdFromUrl(person.foto);
+    if (!id) return person;
+    const dimensions = await getAtlasImageDimensionsByUrls([person.foto]);
+    const size = dimensions.get(id);
+    return {
+        ...person,
+        fotoWidth: size?.width,
+        fotoHeight: size?.height,
+    };
 }
 
 /** Toate rolurile unei persoane (curente + istoric). */
@@ -18,16 +37,25 @@ export async function getPeopleWithRoles(): Promise<PersonWithRoles[]> {
         db.select().from(people).orderBy(asc(people.ordine), asc(people.nume)),
         db.select().from(peopleRoles).orderBy(asc(peopleRoles.ordine)),
     ]);
+    const dimensions = await getAtlasImageDimensionsByUrls(
+        rows.map((person) => person.foto),
+    );
     const byPerson = new Map<number, PersonRole[]>();
     for (const role of roles) {
         const list = byPerson.get(role.personId) ?? [];
         list.push(role);
         byPerson.set(role.personId, list);
     }
-    return rows.map((person) => ({
-        ...person,
-        roles: byPerson.get(person.id) ?? [],
-    }));
+    return rows.map((person) => {
+        const id = person.foto ? atlasIdFromUrl(person.foto) : null;
+        const size = id ? dimensions.get(id) : undefined;
+        return {
+            ...person,
+            roles: byPerson.get(person.id) ?? [],
+            fotoWidth: size?.width,
+            fotoHeight: size?.height,
+        };
+    });
 }
 
 export async function getPersonBySlug(
@@ -40,7 +68,7 @@ export async function getPersonBySlug(
     const roles = await db.select().from(peopleRoles)
         .where(eq(peopleRoles.personId, person.id))
         .orderBy(asc(peopleRoles.ordine));
-    return { ...person, roles };
+    return { ...await personDimensions(person), roles };
 }
 
 export async function getPersonById(
@@ -51,7 +79,7 @@ export async function getPersonById(
     const roles = await db.select().from(peopleRoles)
         .where(eq(peopleRoles.personId, person.id))
         .orderBy(asc(peopleRoles.ordine));
-    return { ...person, roles };
+    return { ...await personDimensions(person), roles };
 }
 
 export interface PostAuthor {
@@ -59,6 +87,8 @@ export interface PostAuthor {
     slug: string;
     nume: string;
     foto: string | null;
+    fotoWidth?: number;
+    fotoHeight?: number;
     descriere: string | null;
     functii: string[];
 }
@@ -86,10 +116,13 @@ export async function getAuthorForPost(
     const roles = await db
         .select({ functie: peopleRoles.functie })
         .from(peopleRoles)
-        .where(and(eq(peopleRoles.personId, person.id), isNull(peopleRoles.anEnd)))
+        .where(
+            and(eq(peopleRoles.personId, person.id), isNull(peopleRoles.anEnd)),
+        )
         .orderBy(asc(peopleRoles.ordine));
+    const withSize = await personDimensions(person);
     return {
-        ...person,
+        ...withSize,
         functii: roles.map((r) => r.functie),
     };
 }

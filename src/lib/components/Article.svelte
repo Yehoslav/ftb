@@ -1,4 +1,5 @@
 <script lang="ts">
+	import AtlasImage from '$lib/components/AtlasImage.svelte';
 	import type { Snippet } from 'svelte';
 	import { getContext } from 'svelte';
 	import Breadcrumbs from './Breadcrumbs.svelte';
@@ -17,7 +18,7 @@
 	interface Props {
 		title: string;
 		lede?: string;
-		image?: { src: string; alt?: string };
+		image?: { src: string; alt?: string; width?: number | null; height?: number | null };
 		breadcrumbs?: BreadcrumbItem[];
 		metadata?: Snippet;
 		children: Snippet;
@@ -225,10 +226,16 @@
 	{/if}
 
 	{#if image}
-		<img
+		<AtlasImage
 			src={image.src}
 			alt={image.alt ?? ''}
+			width={image.width}
+			height={image.height}
+			sizes="(max-width: 768px) 100vw, 768px"
+			loading="eager"
+			fetchpriority="high"
 			class="mb-8 aspect-video w-full rounded-xl object-cover bg-bg-alt"
+			fit="cover"
 		/>
 	{/if}
 

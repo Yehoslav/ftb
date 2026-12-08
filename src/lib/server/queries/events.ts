@@ -2,6 +2,8 @@ import { eq } from "drizzle-orm";
 import { db } from "../db";
 import { type Event, events } from "../schema";
 import type { Eveniment } from "$lib/data/evenimente";
+import { getAtlasImageDimensionsByUrls } from "../mediaDimensions";
+import { atlasIdFromUrl } from "$lib/utils/atlasImage";
 
 export function toEveniment(row: Event): Eveniment {
     return {
@@ -25,11 +27,32 @@ export function toEveniment(row: Event): Eveniment {
     };
 }
 
+async function addImageDimensions(rows: Event[]): Promise<Eveniment[]> {
+    const dimensions = await getAtlasImageDimensionsByUrls(
+        rows.flatMap((row) => [row.image, ...row.gallery]),
+    );
+
+    return rows.map((row) => {
+        const event = toEveniment(row);
+        const imageId = event.image ? atlasIdFromUrl(event.image) : null;
+        const imageDimensions = imageId ? dimensions.get(imageId) : undefined;
+        return {
+            ...event,
+            imageWidth: imageDimensions?.width,
+            imageHeight: imageDimensions?.height,
+            galleryDimensions: event.gallery.map((url) => {
+                const id = atlasIdFromUrl(url);
+                return id ? dimensions.get(id) ?? null : null;
+            }),
+        };
+    });
+}
+
 export async function getPublishedEvents(): Promise<Eveniment[]> {
     const rows = await db.select().from(events).where(
         eq(events.status, "published"),
     );
-    return rows.map(toEveniment);
+    return addImageDimensions(rows);
 }
 
 export async function getEventBySlug(slug: string): Promise<Eveniment | null> {
@@ -37,5 +60,5 @@ export async function getEventBySlug(slug: string): Promise<Eveniment | null> {
         .select()
         .from(events)
         .where(eq(events.slug, slug));
-    return row ? toEveniment(row) : null;
+    return row ? (await addImageDimensions([row]))[0] : null;
 }

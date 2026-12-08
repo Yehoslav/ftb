@@ -7,6 +7,8 @@ export interface MembruEchipa {
 	nume: string;
 	functii: FunctieEchipa[];
 	foto?: string;
+	fotoWidth?: number;
+	fotoHeight?: number;
 	/** Informații suplimentare, opționale. */
 	descriere?: string;
 	oras?: string;

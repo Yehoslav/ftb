@@ -3,6 +3,8 @@ import { db } from "../db";
 import { type Member, members, team, type TeamMember } from "../schema";
 import type { Membru } from "$lib/data/membre";
 import type { MembruEchipa } from "$lib/data/echipa";
+import { getAtlasImageDimensionsByUrls } from "../mediaDimensions";
+import { atlasIdFromUrl } from "$lib/utils/atlasImage";
 
 export function toMembru(row: Member): Membru {
     return {
@@ -39,7 +41,19 @@ export async function getMembri(): Promise<Membru[]> {
         asc(members.ordine),
         asc(members.id),
     );
-    return rows.map(toMembru);
+    const dimensions = await getAtlasImageDimensionsByUrls(
+        rows.map((row) => row.logo),
+    );
+    return rows.map((row) => {
+        const member = toMembru(row);
+        const id = row.logo ? atlasIdFromUrl(row.logo) : null;
+        const size = id ? dimensions.get(id) : undefined;
+        return {
+            ...member,
+            logoWidth: size?.width,
+            logoHeight: size?.height,
+        };
+    });
 }
 
 export async function getEchipa(): Promise<MembruEchipa[]> {
@@ -47,5 +61,17 @@ export async function getEchipa(): Promise<MembruEchipa[]> {
         asc(team.ordine),
         asc(team.id),
     );
-    return rows.map(toMembruEchipa);
+    const dimensions = await getAtlasImageDimensionsByUrls(
+        rows.map((row) => row.foto),
+    );
+    return rows.map((row) => {
+        const member = toMembruEchipa(row);
+        const id = row.foto ? atlasIdFromUrl(row.foto) : null;
+        const size = id ? dimensions.get(id) : undefined;
+        return {
+            ...member,
+            fotoWidth: size?.width,
+            fotoHeight: size?.height,
+        };
+    });
 }

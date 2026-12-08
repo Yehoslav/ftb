@@ -805,18 +805,24 @@
                                     class="block focus-visible:ring-2 focus-visible:ring-blue"
                                     aria-label={`Deschide detaliile pentru ${item.filename}`}
                                 >
-                                    <MediaThumbnail
-                                        src={item.url}
-                                        alt={item.alt}
-                                        class="h-32 w-full"
+									<MediaThumbnail
+										src={item.url}
+										alt={item.alt}
+										width={item.width}
+										height={item.height}
+										sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+										class="h-32 w-full"
                                         zoom
                                     />
                                 </a>
                             {:else}
-                                <MediaThumbnail
-                                    src={item.url}
-                                    alt={item.alt}
-                                    class="h-32 w-full"
+								<MediaThumbnail
+									src={item.url}
+									alt={item.alt}
+									width={item.width}
+									height={item.height}
+									sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+									class="h-32 w-full"
                                 />
                             {/if}
                         {:else}

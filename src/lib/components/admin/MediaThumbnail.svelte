@@ -1,9 +1,13 @@
 <script lang="ts">
 	import { ImageOff } from '@lucide/svelte';
+	import AtlasImage from '$lib/components/AtlasImage.svelte';
 
 	interface Props {
 		src: string;
 		alt?: string;
+		width?: number | null;
+		height?: number | null;
+		sizes?: string;
 		class?: string;
 		fit?: 'cover' | 'contain';
 		zoom?: boolean;
@@ -13,6 +17,9 @@
 	let {
 		src,
 		alt = '',
+		width,
+		height,
+		sizes,
 		class: className = '',
 		fit = 'cover',
 		zoom = false,
@@ -49,9 +56,12 @@
 		</div>
 	{/if}
 
-	<img
+	<AtlasImage
 		{src}
 		{alt}
+		{width}
+		{height}
+		{sizes}
 		{loading}
 		class="h-full w-full object-cover transition-[opacity,transform] duration-300 {fit === 'contain'
 			? 'object-contain'

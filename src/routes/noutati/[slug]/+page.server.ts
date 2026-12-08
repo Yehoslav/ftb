@@ -9,6 +9,8 @@ import { getAuthorForPost } from "$lib/server/queries/people";
 import { getPublishedEvents } from "$lib/server/queries/events";
 import { readPreview } from "$lib/server/preview";
 import { contentToRenderHtml } from "$lib/editorjsConvert";
+import { getAtlasImageDimensionsByIds } from "$lib/server/mediaDimensions";
+import { extractAtlasIds } from "$lib/server/mediaMatch";
 import type { Post } from "$lib/server/schema";
 import { esteTrecut, sorteazaEvenimente } from "$lib/data/evenimente";
 
@@ -80,7 +82,10 @@ export const load: PageServerLoad = async ({ params, url, parent }) => {
 
     // Content may be Editor.js block JSON (saved by the new editor) or
     // legacy HTML — normalize to HTML for rendering.
-    post.content = contentToRenderHtml(post.content);
+    const imageDimensions = await getAtlasImageDimensionsByIds(
+        extractAtlasIds(post.content),
+    );
+    post.content = contentToRenderHtml(post.content, imageDimensions);
 
     const description = post.excerpt
         ? post.excerpt.replace(/<[^>]+>/g, "").slice(0, 160)

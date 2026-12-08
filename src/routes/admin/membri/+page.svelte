@@ -1,4 +1,5 @@
 <script lang="ts">
+	import AtlasImage from '$lib/components/AtlasImage.svelte';
 	import { onMount } from 'svelte';
 
 	interface MemberRow {
@@ -7,6 +8,8 @@
 		nume: string;
 		oras: string;
 		logo: string | null;
+		logoWidth?: number | null;
+		logoHeight?: number | null;
 		categorii: Array<'fondator' | 'activ' | 'candidat' | 'potential'>;
 		ordine: number;
 	}
@@ -155,7 +158,16 @@
 						</button>
 					</div>
 					{#if member.logo}
-						<img src={member.logo} alt="" class="h-12 w-12 shrink-0 rounded-md object-contain" loading="lazy" />
+						<AtlasImage
+							src={member.logo}
+							alt=""
+							width={member.logoWidth}
+							height={member.logoHeight}
+							sizes="48px"
+							class="h-12 w-12 shrink-0 rounded-md object-contain"
+							loading="lazy"
+							fit="contain"
+						/>
 					{:else}
 						<span
 							class="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-oxford/10 text-sm font-semibold text-oxford"

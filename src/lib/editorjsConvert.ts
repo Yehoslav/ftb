@@ -1,3 +1,5 @@
+import { addAtlasResponsiveImagesToHtml, type IntrinsicImageDimensions } from "$lib/utils/atlasImage";
+
 /**
  * Rendering for content stored as an Editor.js block document.
  *
@@ -181,9 +183,13 @@ export function blocksToHtml(data: EditorjsData): string {
 /** Renders `content` for the public site: block JSON → HTML; else as-is. */
 export function contentToRenderHtml(
     content: string | null | undefined,
+    dimensionsByAtlasId?: ReadonlyMap<string, IntrinsicImageDimensions>,
 ): string {
     if (content == null) return "";
     const blocks = parseBlocks(content);
-    return blocks ? blocksToHtml(blocks) : content;
+    const html = blocks ? blocksToHtml(blocks) : content;
+    return dimensionsByAtlasId
+        ? addAtlasResponsiveImagesToHtml(html, dimensionsByAtlasId)
+        : html;
 }
 

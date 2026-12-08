@@ -1,4 +1,5 @@
 <script lang="ts">
+	import AtlasImage from '$lib/components/AtlasImage.svelte';
 	import type { PageProps } from './$types';
 	import { page } from '$app/state';
 	import Breadcrumbs from '$lib/components/Breadcrumbs.svelte';
@@ -147,11 +148,16 @@
 		<div class="flex-1 min-w-0">
 			{#if ev.image}
 				<div class="anim-hero mb-8">
-					<img
+					<AtlasImage
 						src={ev.image}
 						alt={ev.title}
+						width={ev.imageWidth}
+						height={ev.imageHeight}
+						sizes="(max-width: 1024px) 100vw, 768px"
+						fit="cover"
 						class="w-full rounded-xl object-cover max-h-96"
 						loading="eager"
+						fetchpriority="high"
 						decoding="async"
 					/>
 				</div>
@@ -254,11 +260,14 @@
 				<div class="anim-gallery mt-12 pt-8 border-t border-bg-alt">
 					<h2 class="text-xl font-bold text-text tracking-tight mb-4">Galerie</h2>
 					<div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-						{#each ev.gallery as img}
+						{#each ev.gallery as img, i}
 							<a href={fullSizeUrl(img)} target="_blank" rel="noopener noreferrer" class="block">
-								<img
+								<AtlasImage
 									src={img}
 									alt=""
+									width={ev.galleryDimensions?.[i]?.width}
+									height={ev.galleryDimensions?.[i]?.height}
+									sizes="(max-width: 768px) 50vw, 25vw"
 									class="gallery-img w-full rounded-lg object-cover aspect-square"
 									loading="lazy"
 									decoding="async"

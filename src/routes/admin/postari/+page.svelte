@@ -1,4 +1,5 @@
 <script lang="ts">
+	import AtlasImage from '$lib/components/AtlasImage.svelte';
 	import { onMount } from 'svelte';
 	import type { PageProps } from './$types';
 
@@ -11,6 +12,8 @@
 		status: 'draft' | 'published';
 		date: string;
 		featuredImageUrl: string | null;
+		featuredImageWidth?: number | null;
+		featuredImageHeight?: number | null;
 	}
 
 	type StatusFilter = 'all' | 'draft' | 'published';
@@ -134,11 +137,15 @@
 			{#each items as post (post.id)}
 				<li class="flex flex-wrap items-center gap-4 px-4 py-3 sm:flex-nowrap">
 					{#if post.featuredImageUrl}
-						<img
+						<AtlasImage
 							src={post.featuredImageUrl}
 							alt=""
+							width={post.featuredImageWidth}
+							height={post.featuredImageHeight}
+							sizes="80px"
 							class="h-12 w-20 shrink-0 rounded-md object-cover"
 							loading="lazy"
+							fit="cover"
 						/>
 					{/if}
 					<div class="min-w-0 flex-1">

@@ -533,7 +533,15 @@
 									class="block focus-visible:ring-2 focus-visible:ring-blue"
 									aria-label={`Deschide detaliile pentru ${item.filename}`}
 								>
-									<MediaThumbnail src={item.url} alt="" class="h-32 w-full" zoom />
+									<MediaThumbnail
+										src={item.url}
+										alt=""
+										width={item.width}
+										height={item.height}
+										sizes="(min-width: 1280px) 33vw, (min-width: 640px) 50vw, 100vw"
+										class="h-32 w-full"
+										zoom
+									/>
 								</a>
 							{:else}
 								<div

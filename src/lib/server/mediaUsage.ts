@@ -117,6 +117,8 @@ export interface MediaScanItem {
     filename: string;
     url: string;
     type: string;
+    width: number | null;
+    height: number | null;
     usages: MediaUsageRef[];
     stale: boolean;
     audit: { missing: number; stale: number };
@@ -326,6 +328,8 @@ export async function scanMediaUsage(): Promise<MediaScanResult> {
             filename: media.filename,
             url: media.url,
             type: media.type,
+            width: media.width,
+            height: media.height,
             usages,
             stale: usages.length === 0,
             audit: { missing, stale },

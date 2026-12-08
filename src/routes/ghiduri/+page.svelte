@@ -1,4 +1,5 @@
 <script lang="ts">
+	import AtlasImage from '$lib/components/AtlasImage.svelte';
 	import type { PageProps } from './$types';
 	import PageIntro from '$lib/components/PageIntro.svelte';
 
@@ -40,9 +41,12 @@
 					class="group card-hover block bg-white rounded-xl border border-bg-alt p-5 no-underline"
 				>
 					{#if item.image}
-						<img
+						<AtlasImage
 							src={item.image}
 							alt=""
+							width={item.imageWidth}
+							height={item.imageHeight}
+							sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"
 							class="mb-4 aspect-[16/9] w-full rounded-lg object-cover bg-bg-alt"
 							loading="lazy"
 						/>

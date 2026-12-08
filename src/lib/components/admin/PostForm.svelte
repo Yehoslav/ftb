@@ -25,6 +25,8 @@
 		category: string;
 		featuredImageUrl: string | null;
 		featuredImageAlt: string | null;
+		featuredImageWidth?: number | null;
+		featuredImageHeight?: number | null;
 		authorPersonId?: number | null;
 		date: string;
 	}
@@ -53,6 +55,10 @@
 	let category = $state(post?.category ?? 'actualitati');
 	// svelte-ignore state_referenced_locally — one-time init din datele articolului
 	let featuredImageUrl = $state(post?.featuredImageUrl ?? '');
+	// svelte-ignore state_referenced_locally — one-time init din datele articolului
+	let featuredImageWidth = $state<number | null>(post?.featuredImageWidth ?? null);
+	// svelte-ignore state_referenced_locally — one-time init din datele articolului
+	let featuredImageHeight = $state<number | null>(post?.featuredImageHeight ?? null);
 	// svelte-ignore state_referenced_locally — one-time init din datele articolului
 	let featuredImageAlt = $state(post?.featuredImageAlt ?? '');
 	// svelte-ignore state_referenced_locally — one-time init din datele articolului
@@ -137,6 +143,8 @@
 				category,
 				featuredImageUrl: featuredImageUrl || null,
 				featuredImageAlt: featuredImageAlt || null,
+				featuredImageWidth,
+				featuredImageHeight,
 				authorPersonId: selectedAuthor,
 				date: new Date(date).toISOString()
 			};
@@ -187,6 +195,8 @@
 				category,
 				featuredImageUrl: featuredImageUrl || null,
 				featuredImageAlt: featuredImageAlt || null,
+				featuredImageWidth,
+				featuredImageHeight,
 				date: new Date(date).toISOString(),
 				from: post?.id
 			};
@@ -330,6 +340,8 @@
 				<div class="mt-2">
 					<ImagePicker
 						bind:url={featuredImageUrl}
+						bind:width={featuredImageWidth}
+						bind:height={featuredImageHeight}
 						showAlt={false}
 						uploadContext="coperta"
 						emptyLabel="Alege o copertă…"

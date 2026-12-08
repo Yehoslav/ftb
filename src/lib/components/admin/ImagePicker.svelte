@@ -1,10 +1,13 @@
 <script lang="ts">
+	import AtlasImage from '$lib/components/AtlasImage.svelte';
 	import MediaLibrary from './MediaLibrary.svelte';
 	import { portal } from '$lib/actions/portal';
 
 	interface Props {
 		url?: string | null;
 		alt?: string | null;
+		width?: number | null;
+		height?: number | null;
 		showAlt?: boolean;
 		label?: string;
 		emptyLabel?: string;
@@ -14,6 +17,8 @@
 	let {
 		url = $bindable(''),
 		alt = $bindable(''),
+		width = $bindable(null),
+		height = $bindable(null),
 		showAlt = false,
 		label = '',
 		emptyLabel = 'Alege o imagine…',
@@ -22,8 +27,10 @@
 
 	let open = $state(false);
 
-	function onPick(item: { url: string; alt: string }) {
+	function onPick(item: { url: string; alt: string; width: number | null; height: number | null }) {
 		url = item.url;
+		width = item.width;
+		height = item.height;
 		if (!alt) alt = item.alt;
 		open = false;
 	}
@@ -44,7 +51,15 @@
 	{/if}
 
 	{#if url}
-		<img src={url} alt={alt} class="aspect-video w-full rounded-lg border border-bg-alt object-cover" />
+		<AtlasImage
+			src={url ?? ''}
+			alt={alt ?? ''}
+			{width}
+			{height}
+			sizes="(max-width: 768px) 100vw, 768px"
+			class="aspect-video w-full rounded-lg border border-bg-alt object-cover"
+			fit="cover"
+		/>
 		<div class="flex flex-wrap gap-2">
 			<button
 				type="button"
@@ -55,7 +70,11 @@
 			</button>
 			<button
 				type="button"
-				onclick={() => (url = '')}
+				onclick={() => {
+					url = '';
+					width = null;
+					height = null;
+				}}
 				class="rounded-lg border border-cerry/40 bg-white px-3 py-1.5 text-sm font-medium text-cerry transition-colors hover:bg-cerry hover:text-white focus-visible:ring-2 focus-visible:ring-blue"
 			>
 				Scoate imaginea

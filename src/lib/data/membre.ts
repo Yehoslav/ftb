@@ -10,6 +10,8 @@ export interface Membru {
 	telefon?: string;
 	email?: string;
 	logo?: string;
+	logoWidth?: number;
+	logoHeight?: number;
 	socialLinks?: Record<string, string>;
 	categorii: ('fondator' | 'activ' | 'candidat' | 'potential')[];
 }

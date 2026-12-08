@@ -1,4 +1,5 @@
 <script lang="ts">
+	import AtlasImage from '$lib/components/AtlasImage.svelte';
 	import type { PageProps } from './$types';
 	import PageIntro from '$lib/components/PageIntro.svelte';
 	import { areFunctieIn, functiiDin } from '$lib/data/echipa';
@@ -64,9 +65,12 @@
 				{#each birou as member}
 					<div class="card bg-white rounded-xl border border-bg-alt p-8 flex flex-col items-center text-center gap-4">
 						{#if member.foto}
-							<img
+							<AtlasImage
 								src={member.foto}
 								alt={member.nume}
+								width={member.fotoWidth}
+								height={member.fotoHeight}
+								sizes="80px"
 								class="w-20 h-20 rounded-full object-cover shrink-0"
 								loading="lazy"
 							/>
@@ -91,9 +95,12 @@
 					{#each extinsa as member}
 						<div class="card bg-white rounded-xl border border-bg-alt p-8 flex flex-col items-center text-center gap-4">
 							{#if member.foto}
-								<img
+								<AtlasImage
 									src={member.foto}
 									alt={member.nume}
+									width={member.fotoWidth}
+									height={member.fotoHeight}
+									sizes="80px"
 									class="w-20 h-20 rounded-full object-cover shrink-0"
 									loading="lazy"
 								/>
@@ -135,9 +142,12 @@
 												<p class="text-xs text-text-muted mt-0.5">{membru.oras}, jud. {membru.judet}</p>
 											</div>
 											{#if membru.logo}
-												<img
+												<AtlasImage
 													src={membru.logo}
 													alt={membru.abreviere}
+													width={membru.logoWidth}
+													height={membru.logoHeight}
+													sizes="48px"
 													class="w-12 h-12 object-contain shrink-0"
 													loading="lazy"
 												/>

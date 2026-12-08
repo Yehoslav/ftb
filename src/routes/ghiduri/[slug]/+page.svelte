@@ -77,7 +77,13 @@
 
 <Article
 	title={data.page.title}
-	image={data.page.image ? { src: data.page.image } : undefined}
+	image={data.page.image
+		? {
+				src: data.page.image,
+				width: data.page.imageWidth,
+				height: data.page.imageHeight
+			}
+		: undefined}
 	breadcrumbs={currentCategory
 		? [
 				{ href: '/ghiduri', label: 'Resurse' },

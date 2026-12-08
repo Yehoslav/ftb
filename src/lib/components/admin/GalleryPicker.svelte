@@ -1,4 +1,5 @@
 <script lang="ts">
+	import AtlasImage from '$lib/components/AtlasImage.svelte';
 	import MediaLibrary from './MediaLibrary.svelte';
 	import { portal } from '$lib/actions/portal';
 
@@ -17,9 +18,15 @@
 	}: Props = $props();
 
 	let open = $state(false);
+	let dimensionsByUrl = $state<Record<string, { width: number | null; height: number | null }>>({});
 
-	function addFromLibrary(media: Array<{ url: string }>) {
+	function addFromLibrary(
+		media: Array<{ url: string; width: number | null; height: number | null }>
+	) {
 		const existente = new Set(items);
+		for (const item of media) {
+			dimensionsByUrl[item.url] = { width: item.width, height: item.height };
+		}
 		const noi = media
 			.map((m) => m.url)
 			.filter((url) => url && !existente.has(url));
@@ -61,7 +68,16 @@
 		<ul class="grid grid-cols-2 gap-2 sm:grid-cols-3" role="list">
 			{#each items as url, i (url)}
 				<li class="group relative overflow-hidden rounded-lg border border-bg-alt bg-bg-alt">
-					<img src={url} alt="" class="aspect-[4/3] w-full object-cover" loading="lazy" />
+					<AtlasImage
+						src={url}
+						alt=""
+						width={dimensionsByUrl[url]?.width}
+						height={dimensionsByUrl[url]?.height}
+						sizes="(max-width: 640px) 50vw, 33vw"
+						class="aspect-[4/3] w-full object-cover"
+						loading="lazy"
+						fit="cover"
+					/>
 					<div class="absolute inset-x-1 top-1 flex items-start justify-between">
 						<div class="flex flex-col gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
 							<button

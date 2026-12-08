@@ -1,11 +1,14 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import AtlasImage from '$lib/components/AtlasImage.svelte';
 	import { portal } from '$lib/actions/portal';
 
 	interface PersonOption {
 		id: number;
 		nume: string;
 		foto: string | null;
+		fotoWidth?: number | null;
+		fotoHeight?: number | null;
 		roles: Array<{ functie: string; categorie: string; anStart: number | null; anEnd: number | null }>;
 	}
 
@@ -88,7 +91,14 @@
 	{:else if selected}
 		<div class="flex items-center gap-3 rounded-lg border border-bg-alt bg-bg p-2.5">
 			{#if selected.foto}
-				<img src={selected.foto} alt="" class="h-10 w-10 shrink-0 rounded-full object-cover" />
+				<AtlasImage
+					src={selected.foto}
+					alt=""
+					width={selected.fotoWidth}
+					height={selected.fotoHeight}
+					sizes="40px"
+					class="h-10 w-10 shrink-0 rounded-full object-cover"
+				/>
 			{:else}
 				<div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue text-sm font-bold text-white">
 					{initials(selected.nume)}
@@ -170,7 +180,14 @@
 									aria-checked={selectedId === person.id}
 								>
 									{#if person.foto}
-										<img src={person.foto} alt="" class="h-9 w-9 shrink-0 rounded-full object-cover" />
+										<AtlasImage
+											src={person.foto}
+											alt=""
+											width={person.fotoWidth}
+											height={person.fotoHeight}
+											sizes="36px"
+											class="h-9 w-9 shrink-0 rounded-full object-cover"
+										/>
 									{:else}
 										<div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-light text-xs font-bold text-blue">
 											{initials(person.nume)}
