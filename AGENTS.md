@@ -217,6 +217,7 @@ Always use these semantic color names (`text-oxford`, `bg-cerry`, `border-bg-alt
 - [x] **Event listing/detail** — DB-driven `/evenimente/` (timeline listing + `[slug]` detail) and article sidebar
 - [x] **News taxonomy** — low-cardinality categories plus 1–3 tags per post; backfill via `deno task db:seed:taxonomy`
 - [x] **Pagination** — "Încarcă X articole" batching on noutati, with loaded/total count
+- [ ] **Automatic pre-migration backup** — startup migrations run before serving, but take and verify a DB backup before applying them once Deployd and in-app updates are integrated
 - [ ] **Favicon** — currently the default Svelte logo; replace with FTB brand favicon
 - [ ] **Contact form backend** — native page stub implemented; connect message delivery when the backend approach is chosen
 - [ ] **Atlas SVG support** — the two decorative logos in the `platforme-digitale` guide (Be.Live, StreamYard) are served from `static/legacy-media/` because Atlas answers `415` for `image/svg+xml` on both collections. Move them to Atlas once it gains an SVG `SourceFormat`, then delete that directory

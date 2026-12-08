@@ -19,6 +19,8 @@ WORKDIR /app
 
 COPY --from=build /app/deno.json /app/deno.lock /app/package.json ./
 COPY --from=build /app/node_modules ./node_modules
+# Committed migrations: applied at startup by the init server hook.
+COPY --from=build /app/drizzle ./drizzle
 COPY --from=build /app/.deno-deploy ./.deno-deploy
 
 USER deno

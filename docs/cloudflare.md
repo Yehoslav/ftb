@@ -6,7 +6,7 @@ each step is safe. No application code change is required for the core steps;
 the app-side items are listed separately and stay deferred until needed.
 
 Scope: Cloudflare in front of `ftbromania.ro`, with the existing HTTPS reverse
-proxy sending requests to the app on port 3000. Paths in scope:
+proxy sending requests to the app on port 3200. Paths in scope:
 
 | Path                     | What it is                                    | Exposure                                   |
 | ------------------------ | --------------------------------------------- | ------------------------------------------ |

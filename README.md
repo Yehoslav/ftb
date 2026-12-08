@@ -17,8 +17,7 @@ WordPress has been retired from the runtime.
 ```sh
 nix develop
 cp .env.example .env      # fill in credentials
-deno task db:migrate      # local SQLite via TURSO_DATABASE_URL="file:local.db"
-deno task dev
+deno task dev            # applies pending DB migrations at startup
 ```
 
 ## Local copies of Turso

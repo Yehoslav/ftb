@@ -53,8 +53,9 @@ TURSO_AUTH_TOKEN= deno task db:migrate
 
 The shell environment takes precedence over `.env`, preventing the remote URL
 or token in that file from being used by these commands. Verify the selected
-path before running any migration. Do not run `deno task db:migrate` without
-these overrides when `.env` points at Turso.
+path before running any migration. Do not run `deno task db:migrate` or
+`deno task dev` without these overrides when `.env` points at Turso: the dev
+server applies pending migrations at startup too.
 
 Because the copy arrives baselined, `deno task db:migrate` applies only the
 migrations that are still pending. Confirm the target first:

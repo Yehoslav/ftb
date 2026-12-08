@@ -24,8 +24,8 @@ credentials and secrets. Then run:
 ```sh
 docker compose --env-file versions.env up -d
 docker compose --env-file versions.env ps
-curl -fsS http://127.0.0.1:3000/healthz
-curl -fsS http://127.0.0.1:3000/api/health
+curl -fsS http://127.0.0.1:3200/healthz
+curl -fsS http://127.0.0.1:3200/api/health
 ```
 
 `/healthz` is a liveness check and does not depend on Turso. `/api/health` is
@@ -54,7 +54,7 @@ browser's `https://` origin.
 Leave `ORIGIN` empty for local development. Do not rewrite the `Origin` header
 in the proxy and do not set `kit.csrf.trustedOrigins`; `ORIGIN` is the single
 trusted value. Because the app treats every request as arriving at `ORIGIN`,
-keep the app port on loopback (Compose publishes `127.0.0.1:3000`) and never
+keep the app port on loopback (Compose publishes `127.0.0.1:3200`) and never
 expose it directly.
 
 ## Toolchain versions
@@ -90,10 +90,11 @@ Deployd; `.env` contains application secrets and stays outside version control.
 Do not put secrets in image tags, Compose labels, or the Deployd request queue.
 
 The app listens on container port `8000`, published only to the host loopback
-on port `3000`. The reverse proxy should send FTB requests to
-`127.0.0.1:3000` and set `ORIGIN` in `.env` to the public origin. Turso remains
-external: this Compose project does not migrate, back up, or roll back the
-content database.
+on port `3200`. The reverse proxy should send FTB requests to
+`127.0.0.1:3200` and set `ORIGIN` in `.env` to the public origin. Turso remains
+external: the app applies pending Drizzle migrations at startup (the `init`
+server hook, before the first request), but this Compose project does not back
+up or roll back the content database.
 
 ## Deployd trial
 
@@ -122,9 +123,14 @@ before enabling Deployd's daemon as the release path. Do not make Deployd
 authoritative until a staging deploy, failed-health rollback, and manual
 rollback have been rehearsed.
 
-Image rollback does not undo a Turso migration. Take and verify a database
-backup before any schema change that is not backward-compatible, and keep its
-recovery procedure separate from Deployd.
+The app applies pending migrations at startup, so a Deployd rollout brings the
+database schema up to date without an operator shell on the server. If the
+migration fails, the `init` hook fails and the server does not answer: the
+container stays unhealthy and Deployd rolls the image back. Because that
+automatic step can run destructive migrations, take and verify a database
+backup before shipping any schema change that is not backward-compatible, and
+keep its recovery procedure separate from Deployd. Image rollback does not undo
+a Turso migration.
 
 ## Atlas and WordPress media
 
