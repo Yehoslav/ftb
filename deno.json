@@ -31,6 +31,7 @@
 		"db:studio": "deno run -A --env-file npm:drizzle-kit studio",
 		"db:copy:turso": "deno run -A scripts/copy-turso-db.ts",
 		"media:inventory": "deno run -A scripts/media-inventory.ts",
+		"media:renditions": "deno run -A scripts/atlas-renditions.ts",
 		"media:import": "deno run -A scripts/import-media.ts",
 		"media:sync-usage": "deno run -A --env-file src/scripts/backfill-media-usage.ts",
 		"media:backfill-tags": "deno run -A --env-file src/scripts/backfill-media-tags.ts",
