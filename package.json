@@ -1,7 +1,7 @@
 {
 	"name": "ftb-wp-headless",
 	"private": true,
-	"version": "2026.12.08.3",
+	"version": "2026.12.08.4",
 	"type": "module",
 	"engines": {
 		"node": ">=24"
