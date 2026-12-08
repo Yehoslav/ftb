@@ -310,5 +310,22 @@ tooling and do not mix it with a local-file restore.
 Run `./scripts/atlas-backup.py status` to check readiness and stored bundles,
 and `list` / `delete <id>` to manage bundles Atlas still holds.
 
+### Admin UI: import a set from another server
+
+`/admin/backup` creates, lists, downloads, restores and deletes sets stored in
+`BACKUP_DIR` (default `backups/`). A set downloaded from another server with
+„Descarcă toate” can be uploaded back through the same page; the tar is streamed
+to disk (bounded by `BACKUP_UPLOAD_MAX_BYTES`, 8 GiB by default), extracted with
+only the known set files, and verified against the manifest's SHA-256 values
+before it is registered.
+
+Manifests since format 2 record `app.version` (`FTB_VERSION`), the applied
+Drizzle migration count and timestamp, and Atlas `version`/`api`/`schema_version`
+plus its rendition widths and formats. Restoring a DB whose migration state
+differs from the running app is refused in both directions: migrate the backup
+with the appropriate tooling first. Older manifests without this metadata are
+shown as `legacy` and require an explicit acknowledgement before restore. Atlas
+configuration drift (widths/formats) is reported as a warning, not a refusal.
+
 Cloudflare in front of the admin area is planned separately; see
 `docs/cloudflare.md` for the ordered steps and the origin-lockdown prerequisite.

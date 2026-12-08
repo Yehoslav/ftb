@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { invalidateAll } from '$app/navigation';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -10,6 +11,59 @@
 	let busy = $state(false);
 	let restoreAtlas = $state(true);
 	let restoreDb = $state(true);
+
+	let fileInput = $state<HTMLInputElement | null>(null);
+	let selectedFile = $state<File | null>(null);
+	let uploading = $state(false);
+	let uploadProgress = $state<number | null>(null);
+	let uploadError = $state<string | null>(null);
+	let uploadOk = $state<string | null>(null);
+
+	function onFileChange(event: Event) {
+		const input = event.currentTarget as HTMLInputElement;
+		selectedFile = input.files?.[0] ?? null;
+		uploadError = null;
+		uploadOk = null;
+		uploadProgress = null;
+	}
+
+	function startUpload() {
+		if (!selectedFile || uploading) return;
+		const file = selectedFile;
+		uploading = true;
+		uploadProgress = 0;
+		uploadError = null;
+		uploadOk = null;
+		const xhr = new XMLHttpRequest();
+		xhr.open('POST', '/admin/backup/upload');
+		xhr.setRequestHeader('Content-Type', 'application/x-tar');
+		xhr.upload.onprogress = (event) => {
+			if (event.lengthComputable) uploadProgress = event.loaded / event.total;
+		};
+		xhr.onload = async () => {
+			uploading = false;
+			let body: { name?: string; message?: string } = {};
+			try {
+				body = JSON.parse(xhr.responseText || '{}');
+			} catch {
+				// non-JSON error body
+			}
+			if (xhr.status >= 200 && xhr.status < 300 && body.name) {
+				uploadProgress = 1;
+				uploadOk = `Backup importat: ${body.name}.`;
+				selectedFile = null;
+				if (fileInput) fileInput.value = '';
+				await invalidateAll();
+			} else {
+				uploadError = body.message ?? `Importul a eșuat (HTTP ${xhr.status}).`;
+			}
+		};
+		xhr.onerror = () => {
+			uploading = false;
+			uploadError = 'Rețeaua a eșuat în timpul importului.';
+		};
+		xhr.send(file);
+	}
 
 	const canCreate = $derived(
 		(includeAtlas && data.runtime.atlasConfigured) || (includeDb && data.runtime.dbIsLocal)
@@ -134,6 +188,50 @@
 		</form>
 	</section>
 
+	<section class="rounded-xl border border-bg-alt bg-white p-5" aria-labelledby="import-backup">
+		<h2 id="import-backup" class="text-base font-semibold text-text">Importă backup</h2>
+		<p class="mt-1 text-sm text-text-muted">
+			Încarcă o arhivă <code class="rounded bg-bg px-1">.tar</code> creată cu „Descarcă toate” pe alt server.
+			Arhiva este verificată (manifest + checksum) și adăugată în listă; restaurarea rămâne un pas separat.
+		</p>
+		<div class="mt-4 space-y-3">
+			<input
+				bind:this={fileInput}
+				type="file"
+				accept=".tar,application/x-tar"
+				onchange={onFileChange}
+				disabled={uploading}
+				class="block w-full text-sm text-text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-bg-alt file:px-3 file:py-2 file:text-sm file:font-medium file:text-oxford"
+			/>
+			{#if uploadProgress !== null}
+				<div
+					class="h-2 w-full overflow-hidden rounded-full bg-bg-alt"
+					role="progressbar"
+					aria-label="Progresul încărcării"
+					aria-valuemin="0"
+					aria-valuemax="100"
+					aria-valuenow={Math.round((uploadProgress ?? 0) * 100)}
+				>
+					<div class="h-full rounded-full bg-oxford transition-[width] duration-150" style={`width: ${Math.round((uploadProgress ?? 0) * 100)}%`}></div>
+				</div>
+			{/if}
+			{#if uploadError}
+				<p class="rounded-lg bg-cerry/10 px-4 py-3 text-sm text-cerry" role="alert">{uploadError}</p>
+			{/if}
+			{#if uploadOk}
+				<p class="rounded-lg bg-blue/10 px-4 py-3 text-sm text-oxford" role="status">{uploadOk}</p>
+			{/if}
+			<button
+				type="button"
+				onclick={startUpload}
+				disabled={uploading || !selectedFile}
+				class="rounded-lg bg-oxford px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-oxford-light disabled:cursor-not-allowed disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-blue"
+			>
+				{uploading ? 'Se încarcă…' : 'Încarcă arhiva'}
+			</button>
+		</div>
+	</section>
+
 	<section class="space-y-4" aria-labelledby="existing-backups">
 		<div class="flex items-end justify-between gap-4">
 			<div>
@@ -158,6 +256,11 @@
 									{/if}
 									{#if set.hasAtlas}
 										<span class="rounded-full bg-orange/10 px-2.5 py-1 text-text">Atlas {set.atlasLabel}{set.shallow ? ' · shallow' : ''}</span>
+									{/if}
+									{#if set.legacy}
+										<span class="rounded-full bg-orange/10 px-2.5 py-1 text-text" title="Fără informații de versiune">legacy</span>
+									{:else if set.appVersion}
+										<span class="rounded-full bg-bg-alt px-2.5 py-1 text-text-muted">v{set.appVersion}</span>
 									{/if}
 								</div>
 							</div>
@@ -184,6 +287,12 @@
 
 								<form method="POST" action="?/restore" use:enhance={onEnhance} class="space-y-3">
 									<input type="hidden" name="name" value={set.name} />
+									{#if set.legacy}
+										<label class="flex items-start gap-2 rounded-lg bg-orange/10 p-3 text-sm text-text">
+											<input type="checkbox" name="acknowledgeLegacy" class="mt-0.5" />
+											<span>Backup legacy (fără versiunea aplicației sau schema DB). Am verificat manual că este compatibil cu această instanță.</span>
+										</label>
+									{/if}
 									<div class="flex flex-wrap gap-4 text-sm">
 										<label class="flex items-center gap-2">
 											<input type="checkbox" name="restoreDb" checked={set.hasDb && data.runtime.dbIsLocal} disabled={!set.hasDb || !data.runtime.dbIsLocal} />
@@ -242,6 +351,7 @@
 			<li>„Shallow” omite renditions Atlas (mai mic); imaginile pot fi regenerate după restore.</li>
 			<li>Pentru restore pe serverul de producție, metoda recomandată rămâne scriptul <code class="rounded bg-bg px-1">scripts/atlas-backup.py</code> cu aplicația oprită. UI-ul este util pentru admin/instanțe locale și pentru operații Atlas.</li>
 			<li>Backup-urile DB locale nu se aplică Turso remote; folosește uneltele Turso pentru remote.</li>
+			<li>Restaurarea DB este refuzată dacă schema din backup diferă de cea a aplicației; migrează backup-ul cu uneltele potrivite înainte.</li>
 		</ul>
 	</section>
 </div>

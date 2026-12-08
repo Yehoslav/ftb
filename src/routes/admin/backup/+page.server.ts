@@ -31,6 +31,8 @@ export const load: PageServerLoad = async ({ cookies }) => {
             hasAtlas: Boolean(s.manifest.atlas),
             hasDb: Boolean(s.manifest.database),
             shallow: s.shallow,
+            legacy: !s.manifest.app,
+            appVersion: s.manifest.app?.version ?? null,
         })),
         atlas,
         runtime,
@@ -64,6 +66,7 @@ export const actions: Actions = {
         const name = String(form.get("name") ?? "");
         const restoreAtlas = form.get("restoreAtlas") === "on";
         const restoreDb = form.get("restoreDb") === "on";
+        const acknowledgeLegacy = form.get("acknowledgeLegacy") === "on";
         const confirm = String(form.get("confirm") ?? "");
         if (confirm !== name) {
             return fail(400, {
@@ -74,6 +77,7 @@ export const actions: Actions = {
             const result = await restoreBackupSet(name, {
                 restoreAtlas,
                 restoreDb,
+                acknowledgeLegacy,
             });
             const parts: string[] = [];
             if (result.atlas) {
@@ -86,8 +90,12 @@ export const actions: Actions = {
             if (result.database) {
                 parts.push(`DB restaurată (${result.database.target})`);
             }
-            const warn = result.atlas?.warnings?.length
-                ? ` Atenție: ${result.atlas.warnings.join("; ")}`
+            const warnings = [
+                ...(result.warnings ?? []),
+                ...(result.atlas?.warnings ?? []),
+            ];
+            const warn = warnings.length
+                ? ` Atenție: ${warnings.join("; ")}`
                 : "";
             return { success: `${parts.join(". ")}.${warn}` };
         } catch (err) {

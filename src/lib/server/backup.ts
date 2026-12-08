@@ -1,5 +1,6 @@
 import {
     mkdir,
+    open,
     readdir,
     readFile,
     rename,
@@ -9,25 +10,45 @@ import {
 } from "node:fs/promises";
 import { createReadStream, createWriteStream } from "node:fs";
 import path from "node:path";
-import { Readable } from "node:stream";
+import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { getClient } from "./db";
 
-const BACKUP_FORMAT = 1;
+const BACKUP_FORMAT = 2;
+const SUPPORTED_BACKUP_FORMATS = new Set([1, 2]);
 const MANIFEST_NAME = "manifest.json";
 const SUMS_NAME = "SHA256SUMS";
 const ATLAS_NAME = "atlas.tar";
 const DB_NAME = "app-db.sqlite3";
+const IMPORT_FILES = new Set([MANIFEST_NAME, SUMS_NAME, ATLAS_NAME, DB_NAME]);
 const DEFAULT_TIMEOUT = 300_000;
+const DEFAULT_UPLOAD_LIMIT = 8 * 1024 ** 3;
+
+export type MigrationState = {
+    count: number;
+    lastAt: number | null;
+};
+
+export type BackupAppInfo = {
+    version: string;
+    migration_count: number | null;
+    migration_last_at: number | null;
+};
 
 export type BackupManifest = {
     format_version: number;
     created_at: number;
+    app?: BackupAppInfo;
     atlas?: {
         file: string;
         bytes: number;
         sha256: string;
         created_at: number;
+        version?: string | null;
+        api?: number | null;
+        schema_version?: number | null;
+        rendition_widths?: number[];
+        formats?: string[];
         manifest: Record<string, unknown>;
     };
     database?: {
@@ -38,6 +59,18 @@ export type BackupManifest = {
         integrity: string;
         foreign_key_violations: number;
     };
+};
+
+export type BackupCompatibilityContext = {
+    appVersion: string;
+    migrations: MigrationState | null;
+    atlas: { rendition_widths?: number[]; formats?: string[] } | null;
+};
+
+export type BackupCompatibility = {
+    legacy: boolean;
+    refusal: string | null;
+    warnings: string[];
 };
 
 export type BackupSetInfo = {
@@ -87,6 +120,43 @@ function atlasConfig() {
     const token = process.env.ATLAS_API_TOKEN;
     if (!token) throw new Error("ATLAS_API_TOKEN nu este configurat.");
     return { baseUrl, token };
+}
+
+function appVersion(): string {
+    return process.env.FTB_VERSION?.trim() || "dev";
+}
+
+async function readMigrationState(
+    client: { execute: (sql: string) => Promise<{ rows: any[] }> },
+): Promise<MigrationState | null> {
+    try {
+        const result = await client.execute(
+            "select count(*) as count, max(created_at) as last_at from __drizzle_migrations",
+        );
+        const row = result.rows[0];
+        return {
+            count: Number(row?.count ?? 0),
+            lastAt: row?.last_at == null ? null : Number(row.last_at),
+        };
+    } catch {
+        return null;
+    }
+}
+
+async function snapshotMigrationState(
+    filePath: string,
+): Promise<MigrationState | null> {
+    const { createClient } = await import("@libsql/client");
+    const client = createClient({ url: `file:${filePath}` });
+    try {
+        return await readMigrationState(client);
+    } finally {
+        client.close();
+    }
+}
+
+async function liveMigrationState(): Promise<MigrationState | null> {
+    return readMigrationState(getClient());
 }
 
 async function sha256File(filePath: string): Promise<string> {
@@ -386,13 +456,23 @@ export async function createBackupSet(
         const manifest: BackupManifest = {
             format_version: BACKUP_FORMAT,
             created_at: Math.floor(Date.now() / 1000),
+            app: {
+                version: appVersion(),
+                migration_count: null,
+                migration_last_at: null,
+            },
         };
 
         // Snapshot DB first (so the Atlas bundle can only contain extra assets).
         if (opts.includeDb) {
-            manifest.database = await snapshotDatabase(
-                path.join(work, DB_NAME),
-            );
+            const dbPath = path.join(work, DB_NAME);
+            manifest.database = await snapshotDatabase(dbPath);
+            const migrations = await snapshotMigrationState(dbPath);
+            manifest.app = {
+                version: manifest.app?.version ?? appVersion(),
+                migration_count: migrations?.count ?? null,
+                migration_last_at: migrations?.lastAt ?? null,
+            };
         }
 
         if (opts.includeAtlas) {
@@ -426,6 +506,11 @@ export async function createBackupSet(
                 );
             }
 
+            const atlasManifest = (created.manifest ?? {}) as Record<
+                string,
+                unknown
+            >;
+            const schemaVersion = Number(atlasManifest.schema_version);
             manifest.atlas = {
                 file: ATLAS_NAME,
                 bytes,
@@ -433,7 +518,14 @@ export async function createBackupSet(
                 created_at: Number(
                     created.created_at ?? Math.floor(Date.now() / 1000),
                 ),
-                manifest: (created.manifest ?? {}) as Record<string, unknown>,
+                version: ready.version ?? null,
+                api: ready.api ?? null,
+                schema_version: Number.isFinite(schemaVersion)
+                    ? schemaVersion
+                    : null,
+                rendition_widths: ready.rendition_widths ?? [],
+                formats: ready.formats ?? [],
+                manifest: atlasManifest,
             };
 
             if (!opts.keepRemote) {
@@ -539,12 +631,109 @@ async function replaceLocalDatabase(
 export type RestoreOptions = {
     restoreAtlas: boolean;
     restoreDb: boolean;
+    acknowledgeLegacy?: boolean;
 };
 
 export type RestoreResult = {
     atlas?: { assets?: number; renditions?: number; warnings?: string[] };
     database?: { target: string };
+    warnings?: string[];
 };
+
+/**
+ * Compare a backup manifest with the running app. A schema mismatch (either
+ * direction) is a refusal: the old backup has to be migrated with the right
+ * tooling first. A legacy manifest (written before version metadata) has no
+ * basis for comparison, so it only warns and needs an explicit acknowledgement.
+ */
+export function assessBackupCompatibility(
+    manifest: BackupManifest,
+    context: BackupCompatibilityContext,
+): BackupCompatibility {
+    const warnings: string[] = [];
+
+    if (!manifest.app) {
+        return {
+            legacy: true,
+            refusal: null,
+            warnings: [
+                "Backup legacy: nu conține versiunea aplicației sau schema DB, deci compatibilitatea nu poate fi verificată.",
+            ],
+        };
+    }
+
+    if (manifest.database) {
+        const live = context.migrations;
+        const backupCount = manifest.app.migration_count;
+        const backupLastAt = manifest.app.migration_last_at;
+        if (
+            live && backupCount != null &&
+            (backupCount !== live.count || backupLastAt !== live.lastAt)
+        ) {
+            const direction = backupCount < live.count
+                ? "mai vechi"
+                : "mai nou";
+            return {
+                legacy: false,
+                refusal:
+                    `Backup-ul bazei de date este ${direction} decât schema aplicației ` +
+                    `(backup: ${backupCount} migrări, aplicație: ${live.count}). ` +
+                    "Restaurarea DB a fost refuzată; migrează backup-ul cu uneltele potrivite înainte de restore.",
+                warnings,
+            };
+        }
+        if (!live || backupCount == null) {
+            warnings.push(
+                "Schema DB din backup nu a putut fi comparată cu cea curentă.",
+            );
+        }
+    }
+
+    if (manifest.atlas) {
+        const widths = manifest.atlas.rendition_widths ?? [];
+        const current = context.atlas?.rendition_widths ?? [];
+        if (widths.length && current.length && widths.join() !== current.join()) {
+            warnings.push(
+                `Rendition widths diferă (backup: ${widths.join("/")}, Atlas: ${current.join("/")}).`,
+            );
+        }
+        const formats = manifest.atlas.formats ?? [];
+        const currentFormats = context.atlas?.formats ?? [];
+        if (
+            formats.length && currentFormats.length &&
+            [...formats].sort().join() !== [...currentFormats].sort().join()
+        ) {
+            warnings.push(
+                `Formatele de renditions diferă (backup: ${formats.join("/")}, Atlas: ${currentFormats.join("/")}).`,
+            );
+        }
+    }
+
+    if (manifest.app.version !== context.appVersion) {
+        warnings.push(
+            `Backup-ul provine din versiunea ${manifest.app.version}, aplicația rulează ${context.appVersion}.`,
+        );
+    }
+
+    return { legacy: false, refusal: null, warnings };
+}
+
+async function compatibilityContext(): Promise<BackupCompatibilityContext> {
+    const [migrations, ready] = await Promise.all([
+        liveMigrationState(),
+        getAtlasReady(),
+    ]);
+    return {
+        appVersion: appVersion(),
+        migrations,
+        atlas: ready
+            ? {
+                rendition_widths: ready.rendition_widths,
+                formats: ready.formats,
+            }
+            : null,
+    };
+}
 
 export async function restoreBackupSet(
     name: string,
@@ -557,7 +746,28 @@ export async function restoreBackupSet(
     const manifest = JSON.parse(
         await readFile(path.join(dir, MANIFEST_NAME), "utf8"),
     ) as BackupManifest;
-    const result: RestoreResult = {};
+    if (!SUPPORTED_BACKUP_FORMATS.has(Number(manifest.format_version))) {
+        throw new Error(
+            `Format de backup nesuportat (${manifest.format_version}).`,
+        );
+    }
+    const compatibility = assessBackupCompatibility(
+        manifest,
+        await compatibilityContext(),
+    );
+    const warnings = [...compatibility.warnings];
+    if (compatibility.refusal) {
+        // A stale DB only blocks a DB restore; the Atlas archive can still be
+        // restored from the same set.
+        if (opts.restoreDb) throw new Error(compatibility.refusal);
+        warnings.push(compatibility.refusal);
+    }
+    if (compatibility.legacy && !opts.acknowledgeLegacy) {
+        throw new Error(
+            "Backup legacy fără informații de versiune. Confirmă explicit înainte de restore.",
+        );
+    }
+    const result: RestoreResult = { warnings };
 
     // Restore Atlas first, then DB (matches script ordering).
     if (opts.restoreAtlas) {
@@ -783,4 +993,242 @@ export async function* backupSetTarStream(
         if (pad > 0) yield new Uint8Array(pad);
     }
     yield new Uint8Array(TAR_BLOCK * 2);
+}
+
+function tarString(block: Buffer, offset: number, length: number): string {
+    const slice = block.subarray(offset, offset + length);
+    const end = slice.indexOf(0);
+    return slice.subarray(0, end === -1 ? slice.length : end).toString("utf8");
+}
+
+function tarOctal(block: Buffer, offset: number, length: number): number {
+    const raw = tarString(block, offset, length).trim();
+    if (!/^[0-7]+$/.test(raw)) {
+        throw new Error("Header tar invalid (valoare octală).");
+    }
+    return Number.parseInt(raw, 8);
+}
+
+/**
+ * Extract a backup set tar (the format produced by the download endpoint)
+ * into `destination`, accepting only the known set files. Rejects path
+ * traversal, duplicates, symlinks and any other entry type.
+ */
+async function extractBackupTar(
+    archivePath: string,
+    destination: string,
+): Promise<void> {
+    const handle = await open(archivePath, "r");
+    try {
+        const header = Buffer.alloc(TAR_BLOCK);
+        const seen = new Set<string>();
+        let offset = 0;
+        while (true) {
+            const { bytesRead } = await handle.read(
+                header,
+                0,
+                TAR_BLOCK,
+                offset,
+            );
+            if (bytesRead === 0) break;
+            if (bytesRead !== TAR_BLOCK) {
+                throw new Error("Arhiva tar este trunchiată.");
+            }
+            offset += TAR_BLOCK;
+            if (header.every((byte) => byte === 0)) break;
+
+            const name = tarString(header, 0, 100);
+            const prefix = tarString(header, 345, 155);
+            const fullName = prefix ? `${prefix}/${name}` : name;
+            const size = tarOctal(header, 124, 12);
+            const storedChecksum = tarOctal(header, 148, 8);
+            let checksum = 0;
+            for (let i = 0; i < TAR_BLOCK; i++) {
+                checksum += i >= 148 && i < 156 ? 0x20 : header[i];
+            }
+            if (checksum !== storedChecksum) {
+                throw new Error("Header tar invalid (checksum).");
+            }
+            const type = header[156];
+            if (type !== 0 && type !== 0x30) {
+                throw new Error(
+                    `Tip de intrare nesuportat în arhivă (${String.fromCharCode(type)}).`,
+                );
+            }
+            if (
+                fullName.startsWith("/") ||
+                fullName.split("/").some((part) => part === ".." || part === ".")
+            ) {
+                throw new Error(`Cale nesigură în arhivă: ${fullName}`);
+            }
+            const base = path.posix.basename(fullName);
+            if (!IMPORT_FILES.has(base)) {
+                throw new Error(`Fișier neașteptat în arhivă: ${fullName}`);
+            }
+            if (seen.has(base)) {
+                throw new Error(`Fișier duplicat în arhivă: ${base}`);
+            }
+            seen.add(base);
+
+            const out = createWriteStream(path.join(destination, base));
+            let remaining = size;
+            try {
+                while (remaining > 0) {
+                    const chunkSize = Math.min(1024 * 1024, remaining);
+                    const chunk = Buffer.alloc(chunkSize);
+                    const read = await handle.read(
+                        chunk,
+                        0,
+                        chunkSize,
+                        offset,
+                    );
+                    if (read.bytesRead === 0) {
+                        throw new Error("Arhiva tar este trunchiată.");
+                    }
+                    offset += read.bytesRead;
+                    remaining -= read.bytesRead;
+                    if (!out.write(chunk.subarray(0, read.bytesRead))) {
+                        await new Promise<void>((resolve, reject) => {
+                            out.once("drain", resolve);
+                            out.once("error", reject);
+                        });
+                    }
+                }
+                await new Promise<void>((resolve, reject) => {
+                    out.end((err?: Error | null) =>
+                        err ? reject(err) : resolve()
+                    );
+                });
+            } catch (err) {
+                out.destroy();
+                throw err;
+            }
+            offset += tarPadding(size);
+        }
+        if (!seen.has(MANIFEST_NAME)) {
+            throw new Error("Arhiva nu conține manifest.json.");
+        }
+    } finally {
+        await handle.close();
+    }
+}
+
+export type ImportedBackup = { name: string; manifest: BackupManifest };
+
+/**
+ * Register an uploaded backup set: extract to a staging directory, verify the
+ * manifest and its checksums, then move it into the backups directory under a
+ * name derived from the manifest timestamp.
+ */
+export async function importBackupArchive(
+    archivePath: string,
+): Promise<ImportedBackup> {
+    const root = backupsRoot();
+    await mkdir(root, { recursive: true });
+    const work = path.join(root, `.import-${process.pid}-${Date.now()}`);
+    await mkdir(work, { recursive: false });
+    try {
+        await extractBackupTar(archivePath, work);
+        let manifest: BackupManifest;
+        try {
+            manifest = JSON.parse(
+                await readFile(path.join(work, MANIFEST_NAME), "utf8"),
+            ) as BackupManifest;
+        } catch {
+            throw new Error("manifest.json este invalid.");
+        }
+        if (!SUPPORTED_BACKUP_FORMATS.has(Number(manifest.format_version))) {
+            throw new Error(
+                `Format de backup nesuportat (${manifest.format_version}).`,
+            );
+        }
+        const expected: { file: string; sha256?: string }[] = [];
+        if (manifest.atlas) {
+            expected.push({
+                file: manifest.atlas.file || ATLAS_NAME,
+                sha256: manifest.atlas.sha256,
+            });
+        }
+        if (manifest.database) {
+            expected.push({
+                file: manifest.database.file || DB_NAME,
+                sha256: manifest.database.sha256,
+            });
+        }
+        if (expected.length === 0) {
+            throw new Error("Backup-ul nu conține nicio componentă.");
+        }
+        for (const entry of expected) {
+            const filePath = path.join(work, path.basename(entry.file));
+            const st = await stat(filePath).catch(() => null);
+            if (!st?.isFile()) {
+                throw new Error(`Lipsește din arhivă: ${entry.file}`);
+            }
+            if (entry.sha256 && (await sha256File(filePath)) !== entry.sha256) {
+                throw new Error(
+                    `Checksum invalid pentru ${entry.file}: arhiva este coruptă sau incompletă.`,
+                );
+            }
+        }
+
+        const stamp = utcStamp(
+            Number(manifest.created_at) || Math.floor(Date.now() / 1000),
+        );
+        let name = `backup-${stamp}`;
+        let dest = path.join(root, name);
+        if (await stat(dest).catch(() => null)) {
+            name = `backup-${stamp}-${Date.now() % 100000}`;
+            dest = path.join(root, name);
+        }
+        await rename(work, dest);
+        return { name, manifest };
+    } catch (err) {
+        await rm(work, { recursive: true, force: true }).catch(() => null);
+        throw err;
+    }
+}
+
+export function backupUploadLimitBytes(): number {
+    const configured = Number(process.env.BACKUP_UPLOAD_MAX_BYTES);
+    return Number.isFinite(configured) && configured > 0
+        ? configured
+        : DEFAULT_UPLOAD_LIMIT;
+}
+
+/**
+ * Stream an uploaded tar to disk (bounded by `limit`) and register it. The
+ * body is never buffered in memory as a whole.
+ */
+export async function receiveBackupArchive(
+    body: ReadableStream<Uint8Array>,
+    limit = backupUploadLimitBytes(),
+): Promise<ImportedBackup> {
+    const root = backupsRoot();
+    await mkdir(root, { recursive: true });
+    const tmp = path.join(root, `.upload-${process.pid}-${Date.now()}.tar.part`);
+    try {
+        let total = 0;
+        const guard = new Transform({
+            transform(chunk, _encoding, callback) {
+                total += chunk.length;
+                if (total > limit) {
+                    callback(
+                        new Error(
+                            `Arhiva depășește limita de ${formatBytes(limit)}.`,
+                        ),
+                    );
+                    return;
+                }
+                callback(null, chunk);
+            },
+        });
+        await pipeline(
+            Readable.fromWeb(body as any),
+            guard,
+            createWriteStream(tmp),
+        );
+        return await importBackupArchive(tmp);
+    } finally {
+        await rm(tmp, { force: true }).catch(() => null);
+    }
 }
