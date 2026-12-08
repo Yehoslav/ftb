@@ -102,6 +102,9 @@
 		</p>
 	</header>
 
+	{#if data.backupsError}
+		<p class="rounded-lg bg-cerry/10 px-4 py-3 text-sm text-cerry" role="alert">{data.backupsError}</p>
+	{/if}
 	{#if form?.message}
 		<p class="rounded-lg bg-cerry/10 px-4 py-3 text-sm text-cerry" role="alert">{form.message}</p>
 	{/if}

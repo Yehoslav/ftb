@@ -13,12 +13,21 @@ import {
 
 export const load: PageServerLoad = async ({ cookies }) => {
     await requireAdmin(cookies);
-    const [sets, atlas, runtime] = await Promise.all([
-        listBackupSets(),
+    let sets: Awaited<ReturnType<typeof listBackupSets>> = [];
+    let backupsError: string | null = null;
+    try {
+        sets = await listBackupSets();
+    } catch (err) {
+        backupsError = err instanceof Error
+            ? `Directorul de backup nu este disponibil: ${err.message}`
+            : "Directorul de backup nu este disponibil.";
+    }
+    const [atlas, runtime] = await Promise.all([
         getAtlasReady(),
         Promise.resolve(getBackupRuntimeInfo()),
     ]);
     return {
+        backupsError,
         sets: sets.map((s) => ({
             name: s.name,
             createdAt: s.createdAt,

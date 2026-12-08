@@ -313,7 +313,8 @@ and `list` / `delete <id>` to manage bundles Atlas still holds.
 ### Admin UI: import a set from another server
 
 `/admin/backup` creates, lists, downloads, restores and deletes sets stored in
-`BACKUP_DIR` (default `backups/`). A set downloaded from another server with
+`BACKUP_DIR` (default `backups/`; Compose sets `/data/backups` so sets live on
+the host-mounted data volume and survive container recreation). A set downloaded from another server with
 „Descarcă toate” can be uploaded back through the same page; the tar is streamed
 to disk (bounded by `BACKUP_UPLOAD_MAX_BYTES`, 8 GiB by default), extracted with
 only the known set files, and verified against the manifest's SHA-256 values
