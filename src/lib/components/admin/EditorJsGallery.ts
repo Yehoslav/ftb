@@ -31,7 +31,8 @@ export interface GalleryConfig {
     pickImage?: (insert: (url: string, alt?: string) => void) => void;
 }
 
-const GALLERY_ICON = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="9" height="11" rx="2"/><rect x="13" y="2" width="9" height="5" rx="2"/><rect x="13" y="11" width="9" height="11" rx="2"/></svg>`;
+const GALLERY_ICON =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="9" height="11" rx="2"/><rect x="13" y="2" width="9" height="5" rx="2"/><rect x="13" y="11" width="9" height="11" rx="2"/></svg>`;
 
 export default class EditorJsGallery implements BlockTool {
     static readonly toolbox: ToolboxConfig = {
@@ -89,8 +90,10 @@ export default class EditorJsGallery implements BlockTool {
     private normalize(data: GalleryData | undefined): GalleryData {
         const images = Array.isArray(data?.images)
             ? data.images.filter(
-                  (img) => img && typeof img === "object" && typeof img.url === "string",
-              )
+                (img) =>
+                    img && typeof img === "object" &&
+                    typeof img.url === "string",
+            )
             : [];
         return { images };
     }
@@ -120,7 +123,10 @@ export default class EditorJsGallery implements BlockTool {
                 const remove = document.createElement("button");
                 remove.type = "button";
                 remove.className = "ej-gallery__remove";
-                remove.setAttribute("aria-label", "Șterge imaginea din galerie");
+                remove.setAttribute(
+                    "aria-label",
+                    "Șterge imaginea din galerie",
+                );
                 remove.innerHTML =
                     '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
                 remove.addEventListener("click", (event: MouseEvent) => {
@@ -128,7 +134,9 @@ export default class EditorJsGallery implements BlockTool {
                     event.stopPropagation();
                     const index = this._data.images.indexOf(image);
                     if (index !== -1) {
-                        this.commit(this._data.images.filter((_, i) => i !== index));
+                        this.commit(
+                            this._data.images.filter((_, i) => i !== index),
+                        );
                     }
                 });
                 figure.appendChild(remove);
@@ -148,7 +156,10 @@ export default class EditorJsGallery implements BlockTool {
                 event.preventDefault();
                 event.stopPropagation();
                 this.config.pickImage?.((url, alt) => {
-                    this.commit([...this._data.images, { url, caption: alt ?? "" }]);
+                    this.commit([...this._data.images, {
+                        url,
+                        caption: alt ?? "",
+                    }]);
                 });
             });
             wrapper.appendChild(add);

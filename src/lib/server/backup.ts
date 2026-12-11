@@ -692,9 +692,13 @@ export function assessBackupCompatibility(
     if (manifest.atlas) {
         const widths = manifest.atlas.rendition_widths ?? [];
         const current = context.atlas?.rendition_widths ?? [];
-        if (widths.length && current.length && widths.join() !== current.join()) {
+        if (
+            widths.length && current.length && widths.join() !== current.join()
+        ) {
             warnings.push(
-                `Rendition widths diferă (backup: ${widths.join("/")}, Atlas: ${current.join("/")}).`,
+                `Rendition widths diferă (backup: ${widths.join("/")}, Atlas: ${
+                    current.join("/")
+                }).`,
             );
         }
         const formats = manifest.atlas.formats ?? [];
@@ -704,7 +708,9 @@ export function assessBackupCompatibility(
             [...formats].sort().join() !== [...currentFormats].sort().join()
         ) {
             warnings.push(
-                `Formatele de renditions diferă (backup: ${formats.join("/")}, Atlas: ${currentFormats.join("/")}).`,
+                `Formatele de renditions diferă (backup: ${
+                    formats.join("/")
+                }, Atlas: ${currentFormats.join("/")}).`,
             );
         }
     }
@@ -1052,12 +1058,16 @@ async function extractBackupTar(
             const type = header[156];
             if (type !== 0 && type !== 0x30) {
                 throw new Error(
-                    `Tip de intrare nesuportat în arhivă (${String.fromCharCode(type)}).`,
+                    `Tip de intrare nesuportat în arhivă (${
+                        String.fromCharCode(type)
+                    }).`,
                 );
             }
             if (
                 fullName.startsWith("/") ||
-                fullName.split("/").some((part) => part === ".." || part === ".")
+                fullName.split("/").some((part) =>
+                    part === ".." || part === "."
+                )
             ) {
                 throw new Error(`Cale nesigură în arhivă: ${fullName}`);
             }
@@ -1205,7 +1215,10 @@ export async function receiveBackupArchive(
 ): Promise<ImportedBackup> {
     const root = backupsRoot();
     await mkdir(root, { recursive: true });
-    const tmp = path.join(root, `.upload-${process.pid}-${Date.now()}.tar.part`);
+    const tmp = path.join(
+        root,
+        `.upload-${process.pid}-${Date.now()}.tar.part`,
+    );
     try {
         let total = 0;
         const guard = new Transform({

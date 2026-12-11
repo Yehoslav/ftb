@@ -1,70 +1,70 @@
 name: App image
 
 on:
-  push:
-    branches:
-      - master
-    tags:
-      - "v*"
-  pull_request:
+    push:
+        branches:
+            - master
+        tags:
+            - "v*"
+    pull_request:
 
 permissions:
-  contents: read
+    contents: read
 
 jobs:
-  image:
-    runs-on: ubuntu-latest
-    env:
-      PUBLIC_DEMO: "0"
-    permissions:
-      contents: read
-      packages: write
-    steps:
-      - name: Check out source
-        uses: actions/checkout@v4
+    image:
+        runs-on: ubuntu-latest
+        env:
+            PUBLIC_DEMO: "0"
+        permissions:
+            contents: read
+            packages: write
+        steps:
+            - name: Check out source
+              uses: actions/checkout@v4
 
-      - name: Read the pinned Deno version
-        run: echo "DENO_VERSION=$(cat .dvmrc)" >> "$GITHUB_ENV"
+            - name: Read the pinned Deno version
+              run: echo "DENO_VERSION=$(cat .dvmrc)" >> "$GITHUB_ENV"
 
-      - name: Set up Deno
-        uses: denoland/setup-deno@v2
-        with:
-          deno-version-file: .dvmrc
+            - name: Set up Deno
+              uses: denoland/setup-deno@v2
+              with:
+                  deno-version-file: .dvmrc
 
-      - name: Check the toolchain declarations agree
-        run: deno task check:versions
+            - name: Check the toolchain declarations agree
+              run: deno task check:versions
 
-      - name: Type-check
-        run: deno task check
+            - name: Type-check
+              run: deno task check
 
-      - name: Set up Buildx
-        uses: docker/setup-buildx-action@v3
+            - name: Set up Buildx
+              uses: docker/setup-buildx-action@v3
 
-      - name: Log in to GHCR
-        if: github.event_name != 'pull_request'
-        uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+            - name: Log in to GHCR
+              if: github.event_name != 'pull_request'
+              uses: docker/login-action@v3
+              with:
+                  registry: ghcr.io
+                  username: ${{ github.actor }}
+                  password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Prepare image metadata
-        id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ghcr.io/yehoslav/ftb
-          tags: |
-            type=sha,format=long,prefix=sha-
-            type=ref,event=tag
+            - name: Prepare image metadata
+              id: meta
+              uses: docker/metadata-action@v5
+              with:
+                  images: ghcr.io/yehoslav/ftb
+                  tags: |
+                      type=sha,format=long,prefix=sha-
+                      type=ref,event=tag
 
-      - name: Build and publish
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          push: ${{ github.event_name != 'pull_request' }}
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          build-args: |
-            DENO_VERSION=${{ env.DENO_VERSION }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+            - name: Build and publish
+              uses: docker/build-push-action@v6
+              with:
+                  context: .
+                  push: ${{ github.event_name != 'pull_request' }}
+                  tags: ${{ steps.meta.outputs.tags }}
+                  labels: ${{ steps.meta.outputs.labels }}
+                  build-args: |
+                      DENO_VERSION=${{ env.DENO_VERSION }}
+                  cache-from: type=gha
+                  cache-to: type=gha,mode=max

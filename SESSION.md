@@ -3,6 +3,7 @@
 ## Realizat
 
 ### Design system
+
 - Paletă monochromatic oxford (navy) + albastru accent
 - Fundaluri: `--color-bg` (off-white cald)
 - Culori adăugate: `oxford-dark`, `blue-light`, `blue-muted`
@@ -10,20 +11,24 @@
 - Font Rubik, spațiere generoasă, minim decorațiuni
 
 ### Navigare (Header.svelte)
+
 - Dropdown "Organizație" (Despre Noi, Echipă) + "Activități" (Proiecte, Membre, Noutăți)
 - Desktop: hover/click, Mobile: accordion
 - Fix bug gap între buton și dropdown (wrapper `pt-1`)
 
 ### Pagini
+
 - Design unitar pe toate paginile: homepage, despre-noi, echipa, membre, proiecte, noutăți (list + articol), contact
 - Homepage: hero, stats (Grist), what-we-do, 3 articole recente, membre, quick-links, CTA
 - Noutăți: infinite-scroll "load more" (API `/api/posts` + client-side append)
 
 ### Cache
+
 - Grist cache in-memory (1h TTL) + `clearGristCache()` la `/api/revalidate`
 - Același pattern ca WP GraphQL cache
 
 ### Optimizare imagini
+
 - Tipuri WP: `srcSet`, `sizes`, `mediaDetails` adăugate
 - Query-uri GraphQL actualizate în toate server files
 - Homepage: `<picture>` cu WebP `<source>`, srcSet, sizes, width/height, lazy/eager, decoding async
@@ -42,8 +47,8 @@
 
 ## Comenzi utile
 
-| Comandă | Descriere |
-|---|---|
-| `deno task dev` | Dev server |
+| Comandă           | Descriere                                                                       |
+| ----------------- | ------------------------------------------------------------------------------- |
+| `deno task dev`   | Dev server                                                                      |
 | `deno task check` | Type-check (0 erori așteptate, 2 warnings `state_referenced_locally` cunoscute) |
-| `deno task build` | Production build |
+| `deno task build` | Production build                                                                |

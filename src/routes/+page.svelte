@@ -6,10 +6,11 @@
 	import { isSectionLabelsEnabled } from "$lib/stores/devToggles.svelte";
 	import RomaniaMap from "$lib/components/RomaniaMap.svelte";
 	import {
-		judetByCity,
+		judetPentruMembru,
 		romaniaJudete,
 		type JudetId,
 	} from "$lib/data/romaniaJudete";
+	import type { Membru } from "$lib/data/membre";
 	import { areFunctieIn, listaFunctii, type MembruEchipa } from "$lib/data/echipa";
 
 	let { data }: PageProps = $props();
@@ -95,20 +96,25 @@
 		body: "Din 2021 construim o comunitate care-i ajută pe tinerii basarabeni să studieze, să se integreze și să se implice — de la primii pași ai admisiei până la evenimente cu impact civic.",
 	} as const;
 
-	/* Județe cu organizații membre — pentru harta României (unirea orașelor → județe) */
-	const judeteCuMembri = $derived(
-		oraseCuMembri.reduce<{ id: JudetId; name: string; count: number }[]>((acc, c) => {
-			const id = judetByCity[c.oras];
-			if (!id) return acc;
-			const found = acc.find((a) => a.id === id);
-			if (found) {
-				found.count += c.count;
-			} else {
-				acc.push({ id, name: romaniaJudete[id].name, count: c.count });
-			}
-			return acc;
-		}, [])
-	);
+	/* Județe cu organizații membre — grupare pentru harta României */
+	const judeteCuMembri = $derived.by(() => {
+		const grupuri = new Map<
+			JudetId,
+			{ id: JudetId; name: string; count: number; membri: Membru[] }
+		>();
+		for (const membru of data.membri) {
+			const id = judetPentruMembru(membru.oras, membru.judet);
+			if (!id) continue;
+			const grup = grupuri.get(id) ??
+				{ id, name: romaniaJudete[id].name, count: 0, membri: [] };
+			grup.membri.push(membru);
+			grup.count += 1;
+			grupuri.set(id, grup);
+		}
+		return [...grupuri.values()].sort(
+			(a, b) => b.count - a.count || a.name.localeCompare(b.name, "ro"),
+		);
+	});
 </script>
 
 <svelte:head>
@@ -750,13 +756,13 @@
 							<p class="text-xs font-semibold uppercase tracking-widest text-text-muted">
 								Județele unde suntem prezenți
 							</p>
-							<div class="mt-3 overflow-hidden rounded-2xl border border-bg-alt bg-bg p-4">
+							<div class="mt-3 rounded-2xl border border-bg-alt bg-bg p-4">
 								<RomaniaMap highlight={judeteCuMembri} />
 							</div>
 							<p class="mt-4 text-sm text-text-muted leading-relaxed">
 								{judeteCuMembri.length} de județe, prin cele {stats[0].val || "17"} de
-								asociații membre. Trece cu cursorul peste un județ ca să afli câte organizații
-								activează acolo.
+								asociații membre. Treci cu cursorul sau apasă pe un județ ca să vezi
+								organizațiile din el.
 							</p>
 						</div>
 					{/if}

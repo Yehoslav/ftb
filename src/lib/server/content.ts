@@ -116,7 +116,10 @@ const postsHandler: ContentHandler = {
         if (input.slug) input.slug = await uniqueSlug("posts", input.slug, id);
         const [row] = await db
             .update(schema.posts)
-            .set({ ...patchFrom(input as Record<string, unknown>, data), updatedAt: new Date() })
+            .set({
+                ...patchFrom(input as Record<string, unknown>, data),
+                updatedAt: new Date(),
+            })
             .where(eq(schema.posts.id, id))
             .returning();
         return row ?? null;
@@ -165,7 +168,10 @@ const pagesHandler: ContentHandler = {
         if (input.slug) input.slug = await uniqueSlug("pages", input.slug, id);
         const [row] = await db
             .update(schema.pages)
-            .set({ ...patchFrom(input as Record<string, unknown>, data), updatedAt: new Date() })
+            .set({
+                ...patchFrom(input as Record<string, unknown>, data),
+                updatedAt: new Date(),
+            })
             .where(eq(schema.pages.id, id))
             .returning();
         return row ?? null;
@@ -214,7 +220,10 @@ const eventsHandler: ContentHandler = {
         if (input.slug) input.slug = await uniqueSlug("events", input.slug, id);
         const [row] = await db
             .update(schema.events)
-            .set({ ...patchFrom(input as Record<string, unknown>, data), updatedAt: new Date() })
+            .set({
+                ...patchFrom(input as Record<string, unknown>, data),
+                updatedAt: new Date(),
+            })
             .where(eq(schema.events.id, id))
             .returning();
         return row ?? null;
@@ -264,7 +273,10 @@ const membersHandler: ContentHandler = {
         const input = memberUpdateSchema.parse(data);
         const [row] = await db
             .update(schema.members)
-            .set({ ...patchFrom(input as Record<string, unknown>, data), updatedAt: new Date() })
+            .set({
+                ...patchFrom(input as Record<string, unknown>, data),
+                updatedAt: new Date(),
+            })
             .where(eq(schema.members.id, id))
             .returning();
         return row ?? null;
@@ -314,7 +326,10 @@ const teamHandler: ContentHandler = {
         const input = teamUpdateSchema.parse(data);
         const [row] = await db
             .update(schema.team)
-            .set({ ...patchFrom(input as Record<string, unknown>, data), updatedAt: new Date() })
+            .set({
+                ...patchFrom(input as Record<string, unknown>, data),
+                updatedAt: new Date(),
+            })
             .where(eq(schema.team.id, id))
             .returning();
         return row ?? null;
@@ -393,7 +408,10 @@ const personsHandler: ContentHandler = {
         const rolesIn = (data as { roles?: unknown }).roles;
         const [row] = await db
             .update(schema.people)
-            .set({ ...patchFrom(input as Record<string, unknown>, data), updatedAt: new Date() })
+            .set({
+                ...patchFrom(input as Record<string, unknown>, data),
+                updatedAt: new Date(),
+            })
             .where(eq(schema.people.id, id))
             .returning();
         if (row && Array.isArray(rolesIn)) {
@@ -468,7 +486,9 @@ export async function reorderContent(
 ): Promise<void> {
     await getClient().batch(
         ids.map((id, index) => ({
-            sql: `UPDATE ${reorderableTables[type]} SET ordine = ? WHERE id = ?`,
+            sql: `UPDATE ${
+                reorderableTables[type]
+            } SET ordine = ? WHERE id = ?`,
             args: [index, id],
         })),
         "write",

@@ -10,7 +10,9 @@ export const load: PageServerLoad = async ({ cookies, params }) => {
     const id = Number(params.id);
     if (!Number.isInteger(id) || id <= 0) error(404, "Organizația nu există");
 
-    const [row] = await db.select().from(schema.members).where(eq(schema.members.id, id));
+    const [row] = await db.select().from(schema.members).where(
+        eq(schema.members.id, id),
+    );
     if (!row) error(404, "Organizația nu există");
 
     return { row };

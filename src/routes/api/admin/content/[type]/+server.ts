@@ -2,7 +2,10 @@ import { error, json } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
 import { requireUser } from "$lib/server/auth";
 import { getHandler } from "$lib/server/content";
-import { kindForContentType, syncEntityUsage } from "$lib/server/mediaUsageSync";
+import {
+    kindForContentType,
+    syncEntityUsage,
+} from "$lib/server/mediaUsageSync";
 import { isContentType } from "$lib/server/validation";
 
 export const GET: RequestHandler = async ({ cookies, params, url }) => {

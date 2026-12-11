@@ -1,83 +1,83 @@
 {
-  "version": "7",
-  "dialect": "sqlite",
-  "entries": [
-    {
-      "idx": 0,
-      "version": "6",
-      "when": 1788365681259,
-      "tag": "0000_spooky_the_hunter",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "6",
-      "when": 1788710848043,
-      "tag": "0001_mean_slipstream",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "6",
-      "when": 1788870782936,
-      "tag": "0002_pages_image",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "6",
-      "when": 1788873599567,
-      "tag": "0003_project_links",
-      "breakpoints": true
-    },
-    {
-      "idx": 4,
-      "version": "6",
-      "when": 1788873827222,
-      "tag": "0004_drop_event_project_cols",
-      "breakpoints": true
-    },
-    {
-      "idx": 5,
-      "version": "6",
-      "when": 1789039690281,
-      "tag": "0005_messy_toad",
-      "breakpoints": true
-    },
-    {
-      "idx": 6,
-      "version": "6",
-      "when": 1795963808793,
-      "tag": "0006_complex_kulan_gath",
-      "breakpoints": true
-    },
-    {
-      "idx": 7,
-      "version": "6",
-      "when": 1795981821920,
-      "tag": "0007_local_auth",
-      "breakpoints": true
-    },
-    {
-      "idx": 8,
-      "version": "6",
-      "when": 1796047749495,
-      "tag": "0008_drop_projects",
-      "breakpoints": true
-    },
-    {
-      "idx": 9,
-      "version": "6",
-      "when": 1796059281523,
-      "tag": "0009_post_tags",
-      "breakpoints": true
-    },
-    {
-      "idx": 10,
-      "version": "6",
-      "when": 1796686699661,
-      "tag": "0010_far_morlun",
-      "breakpoints": true
-    }
-  ]
+    "version": "7",
+    "dialect": "sqlite",
+    "entries": [
+        {
+            "idx": 0,
+            "version": "6",
+            "when": 1788365681259,
+            "tag": "0000_spooky_the_hunter",
+            "breakpoints": true
+        },
+        {
+            "idx": 1,
+            "version": "6",
+            "when": 1788710848043,
+            "tag": "0001_mean_slipstream",
+            "breakpoints": true
+        },
+        {
+            "idx": 2,
+            "version": "6",
+            "when": 1788870782936,
+            "tag": "0002_pages_image",
+            "breakpoints": true
+        },
+        {
+            "idx": 3,
+            "version": "6",
+            "when": 1788873599567,
+            "tag": "0003_project_links",
+            "breakpoints": true
+        },
+        {
+            "idx": 4,
+            "version": "6",
+            "when": 1788873827222,
+            "tag": "0004_drop_event_project_cols",
+            "breakpoints": true
+        },
+        {
+            "idx": 5,
+            "version": "6",
+            "when": 1789039690281,
+            "tag": "0005_messy_toad",
+            "breakpoints": true
+        },
+        {
+            "idx": 6,
+            "version": "6",
+            "when": 1795963808793,
+            "tag": "0006_complex_kulan_gath",
+            "breakpoints": true
+        },
+        {
+            "idx": 7,
+            "version": "6",
+            "when": 1795981821920,
+            "tag": "0007_local_auth",
+            "breakpoints": true
+        },
+        {
+            "idx": 8,
+            "version": "6",
+            "when": 1796047749495,
+            "tag": "0008_drop_projects",
+            "breakpoints": true
+        },
+        {
+            "idx": 9,
+            "version": "6",
+            "when": 1796059281523,
+            "tag": "0009_post_tags",
+            "breakpoints": true
+        },
+        {
+            "idx": 10,
+            "version": "6",
+            "when": 1796686699661,
+            "tag": "0010_far_morlun",
+            "breakpoints": true
+        }
+    ]
 }

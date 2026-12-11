@@ -9,21 +9,21 @@ Staging (headless WP backend): https://ftbromania.ro/incubator
 
 ## Tech stack
 
-| Layer | Technology |
-|---|---|
-| Framework | Svelte 5 (runes mode) + SvelteKit 2 |
-| Language | TypeScript (strict) |
-| CSS | Tailwind CSS v4 (`@theme` directives, `@tailwindcss/vite` plugin) |
-| Icons | Font Awesome 7.2 (brands, solid, regular) — minimal CSS in `/static/fa/css/fa-bare.min.css` with only the icons used on the site (19: brands + UI incl. chevron-down/up); full webfonts in `/static/fa/webfonts/` |
-| Font | Rubik (self-hosted woff2 in `/static/fonts/`, `@font-face` in `layout.css`) |
-| Runtime | Deno (Node compat via `deno.json`); keep runtime-specific code at the edges for a future Node migration |
-| Build | Vite 7 |
-| Adapter | `@deno/svelte-adapter` |
-| VCS | Jujutsu (jj) for the developer — repo is a colocated `jj` working copy (`.jj` + `.git`), so `git` works too and shows `(no branch)` on the working copy; git branches mirror jj bookmarks. The designer (Valeria) uses plain `git` via feature branches. See "Collaboration & Git workflow" below. |
-| Backend | First-party CMS in this app (Turso DB + `/admin`); no external CMS runtime |
-| Data layer | Turso/SQLite DB is the source of truth for public content; Google Sheets API supplies homepage stats (Info tab) only |
-| Media | Atlas owns bytes/renditions and public URLs; the app owns editorial metadata and stable asset references |
-| Contact form | Native frontend stub; message-delivery backend pending |
+| Layer        | Technology                                                                                                                                                                                                                                                                                         |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Framework    | Svelte 5 (runes mode) + SvelteKit 2                                                                                                                                                                                                                                                                |
+| Language     | TypeScript (strict)                                                                                                                                                                                                                                                                                |
+| CSS          | Tailwind CSS v4 (`@theme` directives, `@tailwindcss/vite` plugin)                                                                                                                                                                                                                                  |
+| Icons        | Font Awesome 7.2 (brands, solid, regular) — minimal CSS in `/static/fa/css/fa-bare.min.css` with only the icons used on the site (19: brands + UI incl. chevron-down/up); full webfonts in `/static/fa/webfonts/`                                                                                  |
+| Font         | Rubik (self-hosted woff2 in `/static/fonts/`, `@font-face` in `layout.css`)                                                                                                                                                                                                                        |
+| Runtime      | Deno (Node compat via `deno.json`); keep runtime-specific code at the edges for a future Node migration                                                                                                                                                                                            |
+| Build        | Vite 7                                                                                                                                                                                                                                                                                             |
+| Adapter      | `@deno/svelte-adapter`                                                                                                                                                                                                                                                                             |
+| VCS          | Jujutsu (jj) for the developer — repo is a colocated `jj` working copy (`.jj` + `.git`), so `git` works too and shows `(no branch)` on the working copy; git branches mirror jj bookmarks. The designer (Valeria) uses plain `git` via feature branches. See "Collaboration & Git workflow" below. |
+| Backend      | First-party CMS in this app (Turso DB + `/admin`); no external CMS runtime                                                                                                                                                                                                                         |
+| Data layer   | Turso/SQLite DB is the source of truth for public content; Google Sheets API supplies homepage stats (Info tab) only                                                                                                                                                                               |
+| Media        | Atlas owns bytes/renditions and public URLs; the app owns editorial metadata and stable asset references                                                                                                                                                                                           |
+| Contact form | Native frontend stub; message-delivery backend pending                                                                                                                                                                                                                                             |
 
 ## Commands
 
@@ -47,6 +47,7 @@ Two people work on this repo with different tooling. It is a colocated Jujutsu
 working copy, so both `jj` and `git` operate on the same commits.
 
 **Who uses what**
+
 - **Developer (you):** Jujutsu. Works on jj change graph; `master` is a jj
   bookmark that maps to GitHub's `master`. History is published to GitHub with
   `jj git push --bookmark master` (after `jj git import`).
@@ -55,9 +56,11 @@ working copy, so both `jj` and `git` operate on the same commits.
   `AGENTS-designer.md` and are enforced by the `design` agent (opencode).
 
 **Branch model**
+
 ```
 master  →  design/valeria  →  vb/<feature>  ──(direct merge)──▶  design/valeria  →(dev PR)→  master
 ```
+
 - `master` — canonical branch on GitHub; the developer pushes jj work here.
 - `design/valeria` — the designer's long-lived integration branch, always kept in
   sync with `master`. All her feature work accumulates here, so it is never lost
@@ -157,19 +160,19 @@ src/
 ## Brand colors (from `src/routes/layout.css` — do not change)
 
 ```css
---color-cerry:      oklch(0.5048 0.1938 27.86);  /* #BA1818 */
---color-red:        oklch(0.6048 0.215 28.87);   /* #E63429 */
---color-oxford:     oklch(0.3848 0.141 273.69);  /* #2F378D */
---color-blue:       oklch(0.5349 0.1375 247.85); /* #1071B8 */
---color-sunglow:    oklch(0.8764 0.1657 91.03);  /* #FFD136 */
---color-orange:     oklch(0.7459 0.1616 62.51);  /* #F39222 */
---color-cerry-light:  oklch(0.65 0.18 27.86);
---color-cerry-dark:   oklch(0.40 0.18 27.86);
+--color-cerry: oklch(0.5048 0.1938 27.86); /* #BA1818 */
+--color-red: oklch(0.6048 0.215 28.87); /* #E63429 */
+--color-oxford: oklch(0.3848 0.141 273.69); /* #2F378D */
+--color-blue: oklch(0.5349 0.1375 247.85); /* #1071B8 */
+--color-sunglow: oklch(0.8764 0.1657 91.03); /* #FFD136 */
+--color-orange: oklch(0.7459 0.1616 62.51); /* #F39222 */
+--color-cerry-light: oklch(0.65 0.18 27.86);
+--color-cerry-dark: oklch(0.40 0.18 27.86);
 --color-oxford-light: oklch(0.50 0.10 273.69);
---color-bg:            oklch(0.97 0.01 90);
---color-bg-alt:        oklch(0.94 0.01 90);
---color-text:          oklch(0.15 0.02 273.69);
---color-text-muted:    oklch(0.45 0.02 273.69);
+--color-bg: oklch(0.97 0.01 90);
+--color-bg-alt: oklch(0.94 0.01 90);
+--color-text: oklch(0.15 0.02 273.69);
+--color-text-muted: oklch(0.45 0.02 273.69);
 ```
 
 Always use these semantic color names (`text-oxford`, `bg-cerry`, `border-bg-alt`, etc.) — never hardcode hex values.
@@ -177,12 +180,14 @@ Always use these semantic color names (`text-oxford`, `bg-cerry`, `border-bg-alt
 ## UI & accessibility standards
 
 ### General principles
+
 - All UI must meet **WCAG 2.1 AA** minimum.
 - Responsive design: mobile-first, breakpoints at `sm:640` `md:768` `lg:1024` `xl:1280`.
 - Use semantic HTML elements (`<nav>`, `<main>`, `<section>`, `<article>`, `<h1>`-`<h6>`, `<ul>`/`<ol>`).
 - Every interactive element must be keyboard accessible.
 
 ### Accessibility checklist
+
 - All images must have `alt` text (use `alt=""` for decorative images).
 - Buttons and links must have discernible text or `aria-label`.
 - Color is never the sole indicator of state (e.g., active nav links use background color AND text changes).
@@ -193,6 +198,7 @@ Always use these semantic color names (`text-oxford`, `bg-cerry`, `border-bg-alt
 - Mobile hamburger menu must have `aria-label` and `aria-expanded` state.
 
 ### Svelte 5 runes conventions
+
 - Use `$state()` for reactive local state.
 - Use `$derived()` for computed values.
 - Use `$effect()` for side effects.
@@ -201,12 +207,14 @@ Always use these semantic color names (`text-oxford`, `bg-cerry`, `border-bg-alt
 - Use Svelte 5 snippets (`{#snippet}` / `{@render}`) over slots.
 
 ### Component conventions
+
 - One component per file, named `PascalCase.svelte`.
 - Props defined via TypeScript `interface Props` at the top of `<script>`.
 - Destructure props with `$props()` default values inline.
 - Scoped styles within `<style>` block; use Tailwind utilities primarily.
 
 ### Data flow
+
 - Server load functions in `+page.server.ts` / `+layout.server.ts`.
 - Data passed to page components via `data` prop typed with `PageProps`.
 - Public content comes from DB queries in `src/lib/server/queries/` (posts, pages, events, members, team, people).
@@ -236,25 +244,30 @@ Always use these semantic color names (`text-oxford`, `bg-cerry`, `border-bg-alt
 - [ ] **Atlas SVG support** — the two decorative logos in the `platforme-digitale` guide (Be.Live, StreamYard) are served from `static/legacy-media/` because Atlas answers `415` for `image/svg+xml` on both collections. Move them to Atlas once it gains an SVG `SourceFormat`, then delete that directory
 
 ### 🔴 Security
+
 - [x] **Auth on `/api/revalidate`** — Bearer token via `REVALIDATE_TOKEN` env var
 - [x] **Local admin auth** — accounts, PBKDF2 passwords, signed sessions and first-run owner creation (`docs/auth.md`); no external auth provider
 - [x] **`rel="noopener noreferrer"`** — added to Footer + member org external links
 
 ### 🟠 Performance
+
 - [x] **Font Awesome JS → webfont CSS** — JS bundles replaced with CSS + woff2 webfonts (~84KB vs ~1.7MB)
 - [x] **FA CSS minimal subset** — `fa-bare.min.css` includes only the 15 used icons (2.4KB vs 75KB for full CSS)
 - [ ] **FA woff2 subsetting** — `pyftsubset` or `glyphhanger` can trim the 3 webfonts (currently 244KB) to only the codepoints in `fa-bare.min.css`; worth doing when icon set is stable
 
 ### 🟡 Accessibility
+
 - [x] **Skip-to-content link** — first focusable element, slides in on Tab
 - [x] **Header dropdown keyboard navigation** — Arrow keys, Home/End, Escape, focusout close
 
 ### 🟢 UX / Housekeeping
+
 - [x] **Custom `+error.svelte`** — branded error page with 404 detection, nav links back to homepage / noutati
 - [x] **Dead resource tags on homepage** — stale `href="#"` replaced with real `/ghiduri#` links
 - [x] **Unused `wpEvents` fetch** — removed orphaned GraphQL query + `EventsQueryResult` type
 
 ### 📄 Ghiduri (pages)
+
 - [x] **Ghiduri în DB + admin CRUD** — `pages` table: `image` column (migration `0002`); `/admin/ghiduri` (listare, `new`, `[id]` edit; `GuideForm.svelte` cu EditorJs + MediaLibrary); card activ în dashboard + nav
 - [x] **Listing & layout DB-driven** — `/ghiduri` + sidebar + `[slug]` article vin din `getPublishedGuides`/`getGuideBySlug`/`getGuideGroups` (queries în `src/lib/server/queries/pages.ts`); `src/lib/data/resurse.ts` redus la categorii + tipul `Volatility`
 - [x] **`/admitere`, `/student-in-romania`, sitemap** — consumă ghidurile din DB (nu mai e hardcodat)

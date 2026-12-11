@@ -29,8 +29,8 @@ small-scope manual/professional prototypes, and Passes 7–9 (connections/freshn
 4. **The navbar vs. homepage "mismatch" is an intentional prototype hypothesis:**
    - Homepage onboarding = for the student (and provisional audiences).
    - Persistent navbar (org-centric groups) = for member orgs / partners.
-   Two surfaces, two mental models, different audiences. Do not erase the distinction by default,
-   but test direct landings, mobile navigation and escape hatches before treating it as final.
+     Two surfaces, two mental models, different audiences. Do not erase the distinction by default,
+     but test direct landings, mobile navigation and escape hatches before treating it as final.
 5. **`/admitere` vs `/ghiduri#admitere` is intentional:** `/admitere` is a high-level **hub**
    (big picture), `/ghiduri` contains **problem-tuned** detail guides. A hub/detail split
    mirroring the project hub/edition system.
@@ -89,46 +89,50 @@ Build/check/accessibility QA remains necessary, but is not evidence that the IA 
 
 Keep this as a small working table beside the prototype backlog:
 
-| Field | Question |
-|---|---|
-| Audience task | What answer/action does this destination enable? |
-| Learning goal | What prototype hypothesis does it test? |
-| Minimum content | What must be real enough for a meaningful test? |
-| Canonical source | WP, Sheets, approved document, local manual, or demo sample? |
+| Field                | Question                                                         |
+| -------------------- | ---------------------------------------------------------------- |
+| Audience task        | What answer/action does this destination enable?                 |
+| Learning goal        | What prototype hypothesis does it test?                          |
+| Minimum content      | What must be real enough for a meaningful test?                  |
+| Canonical source     | WP, Sheets, approved document, local manual, or demo sample?     |
 | Approval/publication | Who approves it, and is it public/redacted/restricted/demo-only? |
-| Maintenance | Responsible role, review cadence and correction path? |
-| Keep/split criterion | What evidence justifies retaining a separate destination? |
+| Maintenance          | Responsible role, review cadence and correction path?            |
+| Keep/split criterion | What evidence justifies retaining a separate destination?        |
 
 ---
 
 ## 1. Audience model
 
 **A · The Student** (primary / intended audience)
+
 - A1 **Prospective** — high-schooler in Moldova, pre-arrival. "How do I get in?" (admitere, visa, papers)
 - A2 **Enrolled** — student now in Romania. "Papers, language, transport, my city" (guides, city orgs)
 - A3 **Engaged** — wants opportunity / civic work. "Funding, projects, volunteering" (guides, projects)
 
 **B · The Member / Organisation** (secondary, internal)
+
 - B1 **Org leaders** — governance, network, docs, funding (structura, transparenta)
 - B2 **Volunteers / coordinators** — what's running, who's who, where to help (projects, echipa, events)
 
 **C · The Partner / Funder / Sponsor / Donor / Institution** (the "face of the org")
+
 - Shared need: legitimacy, track record, impact, leadership and transparency.
 - Different jobs must still be tested: institutional due diligence, programme/funding fit,
   sponsorship value, donation intent and the route to a responsible contact. Avoid “investor” unless
   a concrete social-investment model makes that term accurate.
 
 **D · Public / Media / Diaspora community**
+
 - What the org is, latest news, national days, events.
 
 ### Audience → primary surface mapping
 
-| Audience | Primary surface | Secondary |
-|---|---|---|
-| A1–A3 | Homepage onboarding → `/ghiduri`, `/admitere`, `/organizatii-studentesti`, events, `/despre-noi` | projects |
-| B1–B2 | Header nav (Organizație / Activități) → `/org/*` (structura, transparenta), `/proiecte`, `/org/impact` | parteneriate |
-| C | `/org` hub, `/org/structura-organizatie`, `/org/transparenta`, `/org/parteneriate`, `/org/impact` (proof) | `/proiecte` |
-| D | `/despre-noi`, `/noutati`, `/evenimente` | contact, socials |
+| Audience | Primary surface                                                                                           | Secondary        |
+| -------- | --------------------------------------------------------------------------------------------------------- | ---------------- |
+| A1–A3    | Homepage onboarding → `/ghiduri`, `/admitere`, `/organizatii-studentesti`, events, `/despre-noi`          | projects         |
+| B1–B2    | Header nav (Organizație / Activități) → `/org/*` (structura, transparenta), `/proiecte`, `/org/impact`    | parteneriate     |
+| C        | `/org` hub, `/org/structura-organizatie`, `/org/transparenta`, `/org/parteneriate`, `/org/impact` (proof) | `/proiecte`      |
+| D        | `/despre-noi`, `/noutati`, `/evenimente`                                                                  | contact, socials |
 
 ---
 
@@ -138,18 +142,18 @@ Decided (updated under the approved `/org` structure): the member-org info is **
 pages tuned to different audiences** (NOT a lossy merge):
 
 - **`/organizatii-studentesti`** (was `/organizatii-membre`) — optimised for **students (A2)**.
-  *Discovery by city.* Generic — includes organisations that are NOT FTB members but can help
+  _Discovery by city._ Generic — includes organisations that are NOT FTB members but can help
   students choose a city (data to confirm with colleagues).
   - "Găsește asociația ta" / "Organizații pe orașe".
-   - Priority axis = **city**. Minimal interactivity. Benefit-oriented: one line on "what they do
-     for students", contact, social.
-   - Prototype question: is organisation discovery itself the task, or does the student need a
-     broader city-support page (housing, university services, paperwork, transport, community,
-     urgent contacts) in which organisations are one resource type?
-   - Data/governance prerequisite for non-FTB entries: source, inclusion criteria, explicit
-     FTB/non-FTB affiliation label, last-check date, correction/reporting path and removal owner.
-     The current `Membri` sheet does not yet contain non-members or “what we do for students” copy.
-- **`/org/structura-organizatie`** — optimised for **members & partners (B1/C)**. *Governance & network.*
+  - Priority axis = **city**. Minimal interactivity. Benefit-oriented: one line on "what they do
+    for students", contact, social.
+  - Prototype question: is organisation discovery itself the task, or does the student need a
+    broader city-support page (housing, university services, paperwork, transport, community,
+    urgent contacts) in which organisations are one resource type?
+  - Data/governance prerequisite for non-FTB entries: source, inclusion criteria, explicit
+    FTB/non-FTB affiliation label, last-check date, correction/reporting path and removal owner.
+    The current `Membri` sheet does not yet contain non-members or “what we do for students” copy.
+- **`/org/structura-organizatie`** — optimised for **members & partners (B1/C)**. _Governance & network._
   - "Structura organizației" — **fondatori / activi / candidați / potențiali** with legal/contact
     details, PLUS **leadership (echipa)** as part of governance.
   - Laconic & formal — the organisational face, legitimacy for partners/institutions.
@@ -221,6 +225,7 @@ and making a student-facing `/organizatii-membre` — the end result is the same
 ```
 
 ### Working structural decisions
+
 1. `/org` namespace = audience-C front door; its hub carries the terse "federation at a glance"
    (replaces a `/despre-noi` for C). `/despre-noi` stays warm + student-facing, OUTSIDE `/org`.
 2. `/echipa` merged into `/org/structura-organizatie` (leadership = governance). No separate route.
@@ -241,6 +246,7 @@ and making a student-facing `/organizatii-membre` — the end result is the same
    assumed to follow either the sitemap or homepage cards exactly.
 
 ### Cross-links (web-of-knowledge; repetition across pages, not within)
+
 - `/despre-noi` ↔ `/org` (warm vs. terse identity)
 - `/org/structura-organizatie` ↔ `/organizatii-studentesti` (governance vs. city discovery)
 - `/org/impact` ↔ `/proiecte` (report vs. showcase) and ↔ `/org/transparenta` (results vs. annual report)
@@ -252,18 +258,20 @@ and making a student-facing `/organizatii-membre` — the end result is the same
 
 ## 4.5 B-audience (members / volunteers) — approved
 
-> Brainstormed with the user. B is *information-heavy, not flashy* — the goal is a public
+> Brainstormed with the user. B is _information-heavy, not flashy_ — the goal is a public
 > **"read the manual" knowledge base** + **official record**, so anyone (BC member, coordinator,
 > volunteer, member-org leader, candidate) can look up rules/procedures instead of asking.
 > NOT an operations/planning tool (they use Google services for that). The site is a public,
 > readily-accessible reference — the "read the man pages" idea.
 
 ### Why this matters (volatility)
+
 Student orgs churn leadership every 2–4 years (3yr bachelor, +1yr for popular masters). The site
 acts as **institutional memory + onboarding**: candidates consult the archive to "know what to
 expect", and new BC members get a first-100-days guide instead of re-learning everything.
 
 ### Content-source decision (locked)
+
 - Existing `/ghiduri` guides stay **WP-hosted** (already there; unchanged).
 - **NEW `/org/manual` pages are authorable as local Markdown via `mdsvex`** — cheaper to author
   since they don't exist in WP yet; can migrate to WP later, or change the editing/admin model
@@ -278,6 +286,7 @@ expect", and new BC members get a first-100-days guide instead of re-learning ev
   mirroring `resurse.ts` (same routes, no new dependency).
 
 ### Where B lives (inside `/org`, no new top-level pages)
+
 ```
 /org
 ├── /org/structura-organizatie        governance + leadership + member network +
@@ -293,6 +302,7 @@ expect", and new BC members get a first-100-days guide instead of re-learning ev
 ```
 
 ### `/org/manual` subpages (full scope)
+
 - `nou-in-bc` — first-100-days onboarding for incoming BC
 - `functii-roluri` — BC roles, duties, time commitment → links to PV archive
 - `regulamente` — membership-admission rule, ROOF, code of conduct (links → transparenta docs)
@@ -321,17 +331,20 @@ with the explicit review record below.
 - “Ultima verificare” follows the same evidence rule as student guides; until then use “Actualizat”.
 
 ### Split (legal/administrative vs operational)
+
 - **`/org/transparenta`** = official record: legal/constitutive docs (statute, ROOF, membership
   regulation, policies), financials, annual reports, **PV/decisions archive** (subpath).
 - **`/org/manual`** = operational knowledge base: procedures, roles, onboarding, templates, FAQ,
   training. The manual **links to** transparenta docs rather than duplicating them.
 
 ### Guide migrations from student `/ghiduri` (with redirects)
+
 - Move to `/org/manual`: `ghid-secretariat-organizational`, `oportunitati-de-finantare`,
   `ghid-de-scriere-a-proiectelor`.
 - **Keep** in student `/ghiduri`: `ghid-de-implicare-civica-pentru-tineri` (general-youth).
 
 ### Principles carried over
+
 - Repetition allowed across pages, not within a single page.
 - Each page may ship on the protected/noindexed demo with visibly labelled `Placeholder` samples for
   still-missing content (so colleagues see what's required); approved real data (e.g. PVs, documents)
@@ -348,15 +361,17 @@ with the explicit review record below.
 > media contact into `/contact`; add structure only if representative tasks fail.
 
 ### The one nuance to watch
+
 - `/despre-noi` becomes **student-facing** under the plan, yet it is D's natural "who is FTB?" page
   and a commonly-shared URL. Keep a **society/diaspora-facing identity framing** alongside the
   student warmth — "what the org is/does for the diaspora & Romania" — so journalists and diaspora
-   still get the org's societal role. This is **tone/copy, not a structural change**.
+  still get the org's societal role. This is **tone/copy, not a structural change**.
 - Validate at least one media and one diaspora task before concluding that tone alone is sufficient:
   e.g. find verified organisational facts/spokesperson contact; find a public event or way to connect.
   A press route is still unnecessary unless those tasks cannot be served elsewhere.
 
 ### Perspective/tone shifts to apply (cheap, positive-image)
+
 1. `/despre-noi` — dual framing: warm-for-students **+** society/diaspora identity.
 2. News/event intros (`/noutati`, `/evenimente`) — lean into "what we build for the diaspora &
    Romania", culture / national-day moments (e.g. `ziua-nationala`), and community openness
@@ -376,9 +391,10 @@ template (TOC, breadcrumb, reading time, "Actualizat" date, in-category related 
 **extended into a deliberate, reusable pattern**, not built greenfield.
 
 ### 4.7.1 New route `/student-in-romania` — the settled-student hub
+
 - Fills the missing **"ongoing student"** mid-journey branch. `/admitere` stays **admission-only**
   (calendars, admission-specific events); the student who has arrived/enrolled gets a dedicated hub.
-- **Name is intentional:** must read as *student life* (not travel/places) for a student already
+- **Name is intentional:** must read as _student life_ (not travel/places) for a student already
   settled in Romania.
 - **Content: composite hub **curating existing surfaces — practical guides (ședere, transport, limba
   română, vizitează România, minus admission-only items), community by city →
@@ -395,6 +411,7 @@ template (TOC, breadcrumb, reading time, "Actualizat" date, in-category related 
   lead to the broader city-support concept described in §2.
 
 ### 4.7.2 `CrossLinks` connector pattern — the "web of knowledge" backbone
+
 - **`src/lib/data/connections.ts`** — edge map `Record<sourceSlug, { nextStep?, relatedProjects?,
   external?, relatedEvents? }>`. Seed minimal & high-value; grow iteratively as flows develop.
   Migrate to WP GraphQL when taxonomies/relations are final (**keep the interface stable**) to ease
@@ -406,6 +423,7 @@ template (TOC, breadcrumb, reading time, "Actualizat" date, in-category related 
   Cite the relevant authority near the claim/section it supports, not only as a generic page-level link.
 
 ### 4.7.3 Freshness + volatility (`FreshnessStamp.svelte`)
+
 - Timestamp source for publication/editing = **WP `modified`** (extend `Page` query + `WPPage` type).
   It is not a verification source.
 - Label is a **function of a volatility tier** (`volatility` on each `ResurseItem`):
@@ -424,6 +442,7 @@ template (TOC, breadcrumb, reading time, "Actualizat" date, in-category related 
   role and response expectation.
 
 ### 4.7.4 Data-files principle
+
 - `connections.ts` + `volatility` (in `resurse.ts`) hold **only structural/editorial metadata**
   (edges, volatility tiers) — not substantive content. WP stays the single content source.
   These files are a **starting point, subject to change** as we develop.
@@ -436,15 +455,16 @@ Passes below use the canonical `/org` structure from §4. Historical top-level p
 longer implementation instructions.
 
 ### Pass 0 — Foundation: the `Placeholder` system (build FIRST)
+
 Unlocks everything; lets every page self-document required content.
 
 > **Status: DONE** (implemented + `deno task check` = 0 errors from these files).
 
 - **`src/lib/stores/devToggles.svelte.ts`** — Svelte 5 runes module store holding all dev toggles.
   Each persisted to its own `localStorage` key, **off by default**:
-  - `ftb:placeholders`  → `isPlaceholdersEnabled/set/togglePlaceholders`
+  - `ftb:placeholders` → `isPlaceholdersEnabled/set/togglePlaceholders`
   - `ftb:sectionLabels` → `isSectionLabelsEnabled/set/toggleSectionLabels`
-  (Consolidates the placholder toggle AND the homepage section-labels toggle here.)
+    (Consolidates the placholder toggle AND the homepage section-labels toggle here.)
 - **`src/lib/components/Placeholder.svelte`**
   - Props: `label`, `id?`, `tone` (`info|warning|content`), `children` (Snippet = sample content).
   - **Off** (default): renders only `children` (sample content) — page looks clean/real.
@@ -457,7 +477,7 @@ Unlocks everything; lets every page self-document required content.
   toggles as switch rows. Currently hosts:
   - **Conținut lipsă** (placeholders) — with count badge + "jump to next block" (`[data-placeholder]` scan).
   - **Etichete secțiuni** (homepage design comments).
-  Keyboard accessible (Esc closes, `menuitemcheckbox` semantics). Extensible for future toggles.
+    Keyboard accessible (Esc closes, `menuitemcheckbox` semantics). Extensible for future toggles.
 - **`src/routes/+layout.svelte`** — renders `<DevMenu />` after `<Footer />`.
 - **Homepage (`/`)** — the previous standalone floating `labels` button was removed; the
   `sectionLabel` snippet now reads `isSectionLabelsEnabled()` from the shared store (so the
@@ -466,6 +486,7 @@ Unlocks everything; lets every page self-document required content.
 - **Usage:** wrap unfinished content with `<Placeholder label="..."> <sample/> </Placeholder>`.
 
 ### Pass 1 — IA restructure (routes + nav + sitemap)
+
 - **1a. Prototype brief + content readiness:** for every §4 route, record audience task, minimum
   content, source, approver, maintainer, review cadence and whether it is demo-only. Reconcile
   canonical member/impact figures before using them as credibility claims.
@@ -503,6 +524,7 @@ Unlocks everything; lets every page self-document required content.
   destinations before adding transparency/legal trust markers.
 
 ### Pass 2 — UI/UX consistency (adapt all pages to the homepage system)
+
 - **2a.** Unify page intro patterns (3 → 2 models):
   - Type H (brand hero): homepage, `/admitere`, `/despre-noi`.
   - Type P (title + divider + optional lede) for all inner pages — standardize spacing/typography
@@ -527,6 +549,7 @@ Unlocks everything; lets every page self-document required content.
   guidance, and accessible/stable alternatives for published PDFs or Drive documents.
 
 ### Pass 7 — Knowledge-web & trust foundations
+
 - **7a.** `resurse.ts`: add `volatility: 'timeless' | 'volatile' | 'critical'` per item (seed:
   visa/ședere/admitere/**transport** = `critical`; news/culture/reports = `timeless`; tips/storage = `volatile`).
 - **7b.** WP `Page` query + `WPPage` type: fetch `modified` (`ghiduri/[slug]/+page.server.ts`).
@@ -539,6 +562,7 @@ Unlocks everything; lets every page self-document required content.
 - `deno task check` + `deno task build` green.
 
 ### Pass 8 — `/student-in-romania` (settled-student hub) + journey chaining
+
 - **8a.** Create `src/routes/student-in-romania/` composite hub (guides / city orgs / projects /
   events / news via connections + existing data sources). Add no substantive content model unless
   testing identifies a gap; multi-source page assembly is still required.
@@ -549,6 +573,7 @@ Unlocks everything; lets every page self-document required content.
 - **8f.** Sitemap and tested nav/homepage entry.
 
 ### Pass 9 — Journey QA
+
 - Run the §0.2 representative tasks from homepage and direct landings on mobile and desktop.
 - Record completion, wrong path/backtracking, time/confidence, interpretation of trust labels and
   official exits; adjust labels, route boundaries and `connections.ts` edges from evidence.
@@ -556,6 +581,7 @@ Unlocks everything; lets every page self-document required content.
   documents, broken official links and expired review claims.
 
 ### Later passes
+
 - Driven by needs as they arise; IA will iterate.
 - Edges (`connections.ts`) → WP GraphQL once taxonomies/relations are final (keep `CrossLinks`
   interface stable; ease content addition).
@@ -566,6 +592,7 @@ Unlocks everything; lets every page self-document required content.
   needed for the prototype.
 
 ### Open — discuss next session
+
 - **Conditionally compiling a route out of production** (for placeholder/experiment pages shown to
   colleagues but not shipped to prod). **Preferred: Option A**:
   - **Option A (PREFERRED). Loader flag** — `if (!SHOW) error(404)`; route file stays in bundle
@@ -619,6 +646,7 @@ Unlocks everything; lets every page self-document required content.
 ---
 
 ## 7. Reference — known UI/UX debt (from analysis)
+
 - 3 distinct page-intro patterns.
 - `/despre-noi` hex literals + Unsplash stock.
 - Text-only header logo vs real logo in footer.

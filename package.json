@@ -1,49 +1,49 @@
 {
-	"name": "ftb-wp-headless",
-	"private": true,
-	"version": "2026.12.08.4",
-	"type": "module",
-	"engines": {
-		"node": ">=24"
-	},
-	"scripts": {
-		"dev": "deno task dev",
-		"build": "deno task build",
-		"preview": "deno task preview",
-		"prepare": "deno task prepare",
-		"check": "deno task check",
-		"check:watch": "deno task check:watch",
-		"check:versions": "deno task check:versions"
-	},
-	"dependencies": {
-		"@editorjs/code": "^2.9.4",
-		"@editorjs/delimiter": "^1.4.2",
-		"@editorjs/editorjs": "2.31.6",
-		"@editorjs/embed": "^2.8.0",
-		"@editorjs/header": "^2.8.9",
-		"@editorjs/image": "^2.10.3",
-		"@editorjs/list": "^2.0.9",
-		"@editorjs/paragraph": "^2.11.7",
-		"@editorjs/quote": "^2.7.6",
-		"@editorjs/table": "^2.4.6",
-		"@deno/svelte-adapter": "^0.2.2",
-		"@atlas-media/client": "npm:@jsr/atlas-media__client@0.2.1",
-		"@libsql/client": "^0.18.0",
-		"@lucide/svelte": "^1.88.0",
-		"drizzle-orm": "^0.45.2",
-		"editorjs-inline-tool": "^0.4.0",
-		"editorjs-undo": "2.0.28",
-		"zod": "^4.5.4"
-	},
-	"devDependencies": {
-		"@sveltejs/kit": "^2.50.2",
-		"@sveltejs/vite-plugin-svelte": "^6.2.4",
-		"@tailwindcss/vite": "^4.1.18",
-		"drizzle-kit": "^0.31.10",
-		"svelte": "^5.51.0",
-		"svelte-check": "^4.3.6",
-		"tailwindcss": "^4.1.18",
-		"typescript": "^5.9.3",
-		"vite": "^7.3.1"
-	}
+    "name": "ftb-wp-headless",
+    "private": true,
+    "version": "2026.12.08.4",
+    "type": "module",
+    "engines": {
+        "node": ">=24"
+    },
+    "scripts": {
+        "dev": "deno task dev",
+        "build": "deno task build",
+        "preview": "deno task preview",
+        "prepare": "deno task prepare",
+        "check": "deno task check",
+        "check:watch": "deno task check:watch",
+        "check:versions": "deno task check:versions"
+    },
+    "dependencies": {
+        "@editorjs/code": "^2.9.4",
+        "@editorjs/delimiter": "^1.4.2",
+        "@editorjs/editorjs": "2.31.6",
+        "@editorjs/embed": "^2.8.0",
+        "@editorjs/header": "^2.8.9",
+        "@editorjs/image": "^2.10.3",
+        "@editorjs/list": "^2.0.9",
+        "@editorjs/paragraph": "^2.11.7",
+        "@editorjs/quote": "^2.7.6",
+        "@editorjs/table": "^2.4.6",
+        "@deno/svelte-adapter": "^0.2.2",
+        "@atlas-media/client": "npm:@jsr/atlas-media__client@0.2.1",
+        "@libsql/client": "^0.18.0",
+        "@lucide/svelte": "^1.88.0",
+        "drizzle-orm": "^0.45.2",
+        "editorjs-inline-tool": "^0.4.0",
+        "editorjs-undo": "2.0.28",
+        "zod": "^4.5.4"
+    },
+    "devDependencies": {
+        "@sveltejs/kit": "^2.50.2",
+        "@sveltejs/vite-plugin-svelte": "^6.2.4",
+        "@tailwindcss/vite": "^4.1.18",
+        "drizzle-kit": "^0.31.10",
+        "svelte": "^5.51.0",
+        "svelte-check": "^4.3.6",
+        "tailwindcss": "^4.1.18",
+        "typescript": "^5.9.3",
+        "vite": "^7.3.1"
+    }
 }

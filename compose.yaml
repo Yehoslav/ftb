@@ -1,65 +1,65 @@
 name: ftb
 
 services:
-  app:
-    image: ghcr.io/yehoslav/ftb:${FTB_VERSION}
-    restart: unless-stopped
-    stop_grace_period: 30s
-    env_file:
-      - .env
-    environment:
-      ATLAS_API_URL: http://atlas:3000
-      # Backup sets live on the mounted data volume: /app itself is read-only
-      # for the unprivileged container user.
-      BACKUP_DIR: /data/backups
-      # Image tag recorded in backup manifests for compatibility checks.
-      FTB_VERSION: ${FTB_VERSION:-dev}
-    ports:
-      - "127.0.0.1:3200:8000"
-    volumes:
-      # Host directory for a local-file database (test/staging without Turso).
-      # Point TURSO_DATABASE_URL at file:/data/ftb.sqlite3 to use it; when the
-      # app uses Turso this mount stays unused. Must be writable by UID 1993.
-      - ./data:/data
-    healthcheck:
-      test:
-        - CMD
-        - deno
-        - eval
-        - --allow-net=127.0.0.1:8000
-        - "const response = await fetch('http://127.0.0.1:8000/healthz'); if (!response.ok) Deno.exit(1);"
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 30s
+    app:
+        image: ghcr.io/yehoslav/ftb:${FTB_VERSION}
+        restart: unless-stopped
+        stop_grace_period: 30s
+        env_file:
+            - .env
+        environment:
+            ATLAS_API_URL: http://atlas:3000
+            # Backup sets live on the mounted data volume: /app itself is read-only
+            # for the unprivileged container user.
+            BACKUP_DIR: /data/backups
+            # Image tag recorded in backup manifests for compatibility checks.
+            FTB_VERSION: ${FTB_VERSION:-dev}
+        ports:
+            - "127.0.0.1:3200:8000"
+        volumes:
+            # Host directory for a local-file database (test/staging without Turso).
+            # Point TURSO_DATABASE_URL at file:/data/ftb.sqlite3 to use it; when the
+            # app uses Turso this mount stays unused. Must be writable by UID 1993.
+            - ./data:/data
+        healthcheck:
+            test:
+                - CMD
+                - deno
+                - eval
+                - --allow-net=127.0.0.1:8000
+                - "const response = await fetch('http://127.0.0.1:8000/healthz'); if (!response.ok) Deno.exit(1);"
+            interval: 30s
+            timeout: 5s
+            retries: 3
+            start_period: 30s
 
-  atlas:
-    image: ghcr.io/yehoslav/atlas:${ATLAS_VERSION:-unset}
-    profiles: ["atlas"]
-    restart: unless-stopped
-    env_file:
-      - atlas.env
-    environment:
-      # Committed configuration (WebP-only renditions, listen address, data
-      # directory). The token stays in the private atlas.env.
-      ATLAS_CONFIG: /etc/atlas/atlas.toml
-    ports:
-      - "127.0.0.1:3001:3000"
-    volumes:
-      - atlas-data:/var/lib/atlas
-      - ./atlas.toml:/etc/atlas/atlas.toml:ro
-    healthcheck:
-      test:
-        - CMD
-        - wget
-        - -q
-        - -O
-        - /dev/null
-        - http://127.0.0.1:3000/readyz
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 10s
+    atlas:
+        image: ghcr.io/yehoslav/atlas:${ATLAS_VERSION:-unset}
+        profiles: ["atlas"]
+        restart: unless-stopped
+        env_file:
+            - atlas.env
+        environment:
+            # Committed configuration (WebP-only renditions, listen address, data
+            # directory). The token stays in the private atlas.env.
+            ATLAS_CONFIG: /etc/atlas/atlas.toml
+        ports:
+            - "127.0.0.1:3001:3000"
+        volumes:
+            - atlas-data:/var/lib/atlas
+            - ./atlas.toml:/etc/atlas/atlas.toml:ro
+        healthcheck:
+            test:
+                - CMD
+                - wget
+                - -q
+                - -O
+                - /dev/null
+                - http://127.0.0.1:3000/readyz
+            interval: 30s
+            timeout: 5s
+            retries: 3
+            start_period: 10s
 
 volumes:
-  atlas-data:
+    atlas-data:

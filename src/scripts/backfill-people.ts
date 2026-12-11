@@ -16,13 +16,17 @@ type Functie = { functie: string; categorie: "birou" | "extinsa" };
 type TeamRow = typeof team.$inferSelect;
 
 const norm = (s: string) =>
-    s.toLocaleLowerCase("ro").normalize("NFD").replace(/\p{Diacritic}/gu, "").trim();
+    s.toLocaleLowerCase("ro").normalize("NFD").replace(/\p{Diacritic}/gu, "")
+        .trim();
 
 const teamRows: TeamRow[] = await db.select().from(team);
 
 // Merge pe nume normalizat (ca la importul din Sheets: rânduri duplicate
 // cu același nume devin o singură persoană cu funcțiile combinate).
-const grupate = new Map<string, { nume: string; functii: Functie[]; sursa: TeamRow }>();
+const grupate = new Map<
+    string,
+    { nume: string; functii: Functie[]; sursa: TeamRow }
+>();
 for (const row of teamRows) {
     const key = norm(row.nume);
     if (grupate.has(key)) {

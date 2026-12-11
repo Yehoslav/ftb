@@ -15,21 +15,21 @@ organisations** at the data level.
 
 ## Public pages
 
-| Area | Routes |
-|---|---|
-| Home | `/` |
-| News | `/noutati`, `/noutati/[slug]` |
-| Guides | `/ghiduri`, `/ghiduri/[slug]` |
-| Events | `/evenimente`, `/evenimente/[slug]` |
-| Projects | `/proiecte`, `/proiecte/[slug]`, `/proiecte/[slug]/[editieSlug]`, `/proiecte/[slug]/arhiva` |
-| Organisation | `/org`, `/org/structura-organizatie`, `/org/transparenta`, `/org/manual`, `/org/manual/[slug]` |
-| People | `/echipa` |
-| Member organisations | `/organizatii-membre`, `/organizatii-studentesti` |
-| Admission | `/admitere` |
-| Student life | `/student-in-romania` |
-| Contact | `/contact` |
-| Partners | `/parteneri` |
-| Legacy aliases | `/actualitati` → `/noutati`, `/events` → `/evenimente`, `/resurse` → `/ghiduri`, `/transparenta` → `/org/transparenta`, `/admitere-in-romania` → `/admitere` |
+| Area                 | Routes                                                                                                                                                       |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Home                 | `/`                                                                                                                                                          |
+| News                 | `/noutati`, `/noutati/[slug]`                                                                                                                                |
+| Guides               | `/ghiduri`, `/ghiduri/[slug]`                                                                                                                                |
+| Events               | `/evenimente`, `/evenimente/[slug]`                                                                                                                          |
+| Projects             | `/proiecte`, `/proiecte/[slug]`, `/proiecte/[slug]/[editieSlug]`, `/proiecte/[slug]/arhiva`                                                                  |
+| Organisation         | `/org`, `/org/structura-organizatie`, `/org/transparenta`, `/org/manual`, `/org/manual/[slug]`                                                               |
+| People               | `/echipa`                                                                                                                                                    |
+| Member organisations | `/organizatii-membre`, `/organizatii-studentesti`                                                                                                            |
+| Admission            | `/admitere`                                                                                                                                                  |
+| Student life         | `/student-in-romania`                                                                                                                                        |
+| Contact              | `/contact`                                                                                                                                                   |
+| Partners             | `/parteneri`                                                                                                                                                 |
+| Legacy aliases       | `/actualitati` → `/noutati`, `/events` → `/evenimente`, `/resurse` → `/ghiduri`, `/transparenta` → `/org/transparenta`, `/admitere-in-romania` → `/admitere` |
 
 ## Navigation before this change
 
@@ -48,19 +48,19 @@ with the label “Vreau să mă implic”.
 
 The Turso/SQLite database is the source of truth for public content:
 
-| Table | Role |
-|---|---|
-| `posts` | News articles, stored as Editor.js block JSON |
-| `pages` | Guides and other page content, stored as Editor.js block JSON |
-| `projects` | Project hubs and yearly editions, including statistics, materials, galleries, and status |
-| `events` | Event listing/detail content |
-| `project_links` | Many-to-many links between a project family and posts, pages, or events |
-| `members` | Member organisations |
-| `team` | Team members and their roles |
-| `people` | People records used by the team/member views |
-| `people_roles` | Multiple roles per person |
-| `media` | Media registry with Atlas asset IDs and legacy WordPress provenance |
-| `users` | Local admin accounts and password hashes |
+| Table           | Role                                                                                     |
+| --------------- | ---------------------------------------------------------------------------------------- |
+| `posts`         | News articles, stored as Editor.js block JSON                                            |
+| `pages`         | Guides and other page content, stored as Editor.js block JSON                            |
+| `projects`      | Project hubs and yearly editions, including statistics, materials, galleries, and status |
+| `events`        | Event listing/detail content                                                             |
+| `project_links` | Many-to-many links between a project family and posts, pages, or events                  |
+| `members`       | Member organisations                                                                     |
+| `team`          | Team members and their roles                                                             |
+| `people`        | People records used by the team/member views                                             |
+| `people_roles`  | Multiple roles per person                                                                |
+| `media`         | Media registry with Atlas asset IDs and legacy WordPress provenance                      |
+| `users`         | Local admin accounts and password hashes                                                 |
 
 Media bytes and renditions live in Atlas. Homepage statistics are the only
 Google Sheets read. Admin authentication is local, with PBKDF2 passwords and

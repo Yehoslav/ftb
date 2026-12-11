@@ -1,4 +1,4 @@
-import { PUBLIC_DEMO } from '$env/static/public';
+import { PUBLIC_DEMO } from "$env/static/public";
 
 /**
  * True when this build targets the colleague-facing demo site. The server hook
@@ -8,4 +8,4 @@ import { PUBLIC_DEMO } from '$env/static/public';
  * the runtime environment variable controls the response header. Do not gate
  * on $app/environment dev — the demo is a production build.
  */
-export const isDemo = ['1', 'true', 'TRUE'].includes(PUBLIC_DEMO);
+export const isDemo = ["1", "true", "TRUE"].includes(PUBLIC_DEMO);

@@ -40,14 +40,14 @@ and local migration commands are in
 
 ## Commands
 
-| Command | What it does |
-| --- | --- |
-| `deno task dev` | Development server, with `.env` loaded |
-| `deno task build` | Production build |
-| `deno task preview` | Preview the production build |
-| `deno task check` | `svelte-check` type checking |
-| `deno task check:versions` | Toolchain version consistency |
-| `deno task db:*` | Migrations, seeds, and one-time imports |
+| Command                    | What it does                            |
+| -------------------------- | --------------------------------------- |
+| `deno task dev`            | Development server, with `.env` loaded  |
+| `deno task build`          | Production build                        |
+| `deno task preview`        | Preview the production build            |
+| `deno task check`          | `svelte-check` type checking            |
+| `deno task check:versions` | Toolchain version consistency           |
+| `deno task db:*`           | Migrations, seeds, and one-time imports |
 
 `package.json` scripts delegate to the same tasks, so `npm run dev` behaves
 identically; `deno task` is the documented entry point.

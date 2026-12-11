@@ -134,7 +134,9 @@ export const personCreateSchema = z.object({
     descriere: z.string().nullish(),
     oras: z.string().nullish(),
     email: z.string().nullish(),
-    socials: z.array(z.object({ label: z.string().min(1), url: z.string().url() }))
+    socials: z.array(
+        z.object({ label: z.string().min(1), url: z.string().url() }),
+    )
         .default([]),
     ordine: z.number().int().default(0),
 });
