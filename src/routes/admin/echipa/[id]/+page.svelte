@@ -12,8 +12,7 @@
 		descriere: data.row.descriere,
 		oras: data.row.oras,
 		email: data.row.email,
-		socials: data.row.socials,
-		ordine: data.row.ordine
+		socials: data.row.socials
 	});
 </script>
 

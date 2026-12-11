@@ -1,5 +1,6 @@
 <script lang="ts">
 	import AtlasImage from '$lib/components/AtlasImage.svelte';
+	import SortableRows from '$lib/components/admin/SortableRows.svelte';
 	import { onMount } from 'svelte';
 
 	interface MemberRow {
@@ -26,7 +27,8 @@
 	let loading = $state(true);
 	let error = $state('');
 	let deleting = $state<number | null>(null);
-	let reordering = $state(false);
+	let savingOrder = $state(false);
+	let orderSaved = $state(false);
 
 	const initials = (name: string) =>
 		name
@@ -36,6 +38,16 @@
 			.map((p) => p[0])
 			.join('')
 			.toUpperCase();
+
+	const isFondator = (member: MemberRow) => member.categorii.includes('fondator');
+
+	/*
+	 * The API returns the rows sorted by `ordine`; founders always sit on top,
+	 * exactly like the public grid, so this list is what visitors will see.
+	 */
+	const displayed = $derived(
+		[...items].sort((a, b) => Number(isFondator(b)) - Number(isFondator(a)))
+	);
 
 	async function load() {
 		loading = true;
@@ -54,32 +66,29 @@
 		}
 	}
 
-	async function move(i: number, dir: -1 | 1) {
-		const j = i + dir;
-		if (j < 0 || j >= items.length) return;
-		const a = items[i];
-		const b = items[j];
-		reordering = true;
+	async function persistOrder(next: MemberRow[]) {
+		if (savingOrder) return;
+		savingOrder = true;
+		error = '';
+		items = next.map((member, index) => ({ ...member, ordine: index }));
 		try {
-			const results = await Promise.all([
-				fetch(`/api/admin/content/members/${a.id}`, {
-					method: 'PUT',
-					headers: { 'Content-Type': 'application/json' },
-					body: JSON.stringify({ ordine: b.ordine })
-				}),
-				fetch(`/api/admin/content/members/${b.id}`, {
-					method: 'PUT',
-					headers: { 'Content-Type': 'application/json' },
-					body: JSON.stringify({ ordine: a.ordine })
-				})
-			]);
-			if (!results.every((r) => r.ok)) {
-				error = 'Reordonarea a eșuat.';
+			const resp = await fetch('/api/admin/content/members/reorder', {
+				method: 'PUT',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ ids: next.map((member) => member.id) })
+			});
+			if (!resp.ok) {
+				error = `Reordonarea a eșuat (${resp.status}).`;
+				await load();
 				return;
 			}
+			orderSaved = true;
+			setTimeout(() => (orderSaved = false), 2500);
+		} catch {
+			error = 'Reordonarea a eșuat.';
 			await load();
 		} finally {
-			reordering = false;
+			savingOrder = false;
 		}
 	}
 
@@ -124,6 +133,11 @@
 	{#if error}
 		<p class="rounded-lg bg-cerry/10 px-4 py-3 text-sm text-cerry" role="alert">{error}</p>
 	{/if}
+	{#if orderSaved}
+		<p class="rounded-lg bg-blue/10 px-4 py-3 text-sm text-blue" role="status">
+			Ordinea a fost salvată.
+		</p>
+	{/if}
 
 	{#if loading}
 		<p class="text-sm text-text-muted">Se încarcă…</p>
@@ -132,95 +146,82 @@
 			Nu există organizații membre.
 		</p>
 	{:else}
-		<ul class="divide-y divide-bg-alt rounded-xl border border-bg-alt bg-white" role="list">
-			{#each items as member, i (member.id)}
-				<li class="flex flex-wrap items-center gap-4 px-4 py-3 sm:flex-nowrap">
-					<div class="flex flex-col">
-						<button
-							type="button"
-							class="flex h-7 w-7 items-center justify-center rounded border border-bg-alt text-xs text-text-muted hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-40"
-							title="Mută mai sus"
-							aria-label={`Mută „{member.abreviere}” mai sus în listă`}
-							disabled={reordering || i === 0}
-							onclick={() => move(i, -1)}
-						>
-							▲
-						</button>
-						<button
-							type="button"
-							class="mt-1 flex h-7 w-7 items-center justify-center rounded border border-bg-alt text-xs text-text-muted hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-40"
-							title="Mută mai jos"
-							aria-label={`Mută „{member.abreviere}” mai jos în listă`}
-							disabled={reordering || i === items.length - 1}
-							onclick={() => move(i, 1)}
-						>
-							▼
-						</button>
+		<p class="text-xs text-text-muted">
+			Ordinea din listă este ordinea de pe site. Trage de mâner sau folosește săgețile
+			pentru a muta o organizație. Organizațiile fondatoare rămân mereu primele.
+		</p>
+		<SortableRows
+			items={displayed}
+			id={(member) => member.id}
+			labelOf={(member) => `${member.abreviere} — ${member.nume}`}
+			groupOf={(member) => (isFondator(member) ? 'fondator' : 'activ')}
+			disabled={savingOrder}
+			onReorder={persistOrder}
+		>
+			{#snippet row(member)}
+				{#if member.logo}
+					<AtlasImage
+						src={member.logo}
+						alt=""
+						width={member.logoWidth}
+						height={member.logoHeight}
+						sizes="48px"
+						class="h-12 w-12 shrink-0 rounded-md object-contain"
+						loading="lazy"
+						fit="contain"
+					/>
+				{:else}
+					<span
+						class="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-oxford/10 text-sm font-semibold text-oxford"
+						aria-hidden="true"
+					>
+						{initials(member.abreviere || member.nume)}
+					</span>
+				{/if}
+				<div class="min-w-0 flex-1">
+					<a
+						href="/admin/membri/{member.id}"
+						class="block truncate text-sm font-medium text-text no-underline hover:text-oxford focus-visible:ring-2 focus-visible:ring-blue"
+					>
+						{member.abreviere}
+						<span class="text-text-muted">— {member.nume}</span>
+					</a>
+					<p class="truncate text-xs text-text-muted">{member.oras}</p>
+				</div>
+				{#if member.categorii.length > 0}
+					<div class="flex shrink-0 flex-wrap gap-1">
+						{#each member.categorii as cat}
+							<span
+								class="rounded-full px-2 py-0.5 text-xs font-medium {cat === 'fondator'
+									? 'bg-cerry/10 text-cerry'
+									: cat === 'activ'
+										? 'bg-oxford/10 text-oxford'
+										: cat === 'candidat'
+											? 'bg-blue/10 text-blue'
+											: 'bg-bg-alt text-text-muted'}"
+							>
+								{CAT_LABEL[cat]}
+							</span>
+						{/each}
 					</div>
-					{#if member.logo}
-						<AtlasImage
-							src={member.logo}
-							alt=""
-							width={member.logoWidth}
-							height={member.logoHeight}
-							sizes="48px"
-							class="h-12 w-12 shrink-0 rounded-md object-contain"
-							loading="lazy"
-							fit="contain"
-						/>
-					{:else}
-						<span
-							class="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-oxford/10 text-sm font-semibold text-oxford"
-							aria-hidden="true"
-						>
-							{initials(member.abreviere || member.nume)}
-						</span>
-					{/if}
-					<div class="min-w-0 flex-1">
-						<a
-							href="/admin/membri/{member.id}"
-							class="block truncate text-sm font-medium text-text no-underline hover:text-oxford focus-visible:ring-2 focus-visible:ring-blue"
-						>
-							{member.abreviere}
-							<span class="text-text-muted">— {member.nume}</span>
-						</a>
-						<p class="truncate text-xs text-text-muted">{member.oras}</p>
-					</div>
-					{#if member.categorii.length > 0}
-						<div class="flex shrink-0 flex-wrap gap-1">
-							{#each member.categorii as cat}
-								<span
-									class="rounded-full px-2 py-0.5 text-xs font-medium {cat === 'fondator'
-										? 'bg-cerry/10 text-cerry'
-										: cat === 'activ'
-											? 'bg-oxford/10 text-oxford'
-											: cat === 'candidat'
-												? 'bg-blue/10 text-blue'
-												: 'bg-bg-alt text-text-muted'}"
-								>
-									{CAT_LABEL[cat]}
-								</span>
-							{/each}
-						</div>
-					{/if}
-					<div class="flex shrink-0 gap-2">
-						<a
-							href="/admin/membri/{member.id}"
-							class="rounded-md border border-bg-alt px-2.5 py-1 text-xs font-medium text-oxford no-underline hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue"
-						>
-							Editează
-						</a>
-						<button
-							type="button"
-							class="rounded-md border border-bg-alt px-2.5 py-1 text-xs font-medium text-cerry hover:bg-cerry/10 focus-visible:ring-2 focus-visible:ring-cerry disabled:opacity-50"
-							disabled={deleting === member.id}
-							onclick={() => remove(member.id)}
-						>
-							{deleting === member.id ? '…' : 'Șterge'}
-						</button>
-					</div>
-				</li>
-			{/each}
-		</ul>
+				{/if}
+				<div class="flex shrink-0 gap-2">
+					<a
+						href="/admin/membri/{member.id}"
+						class="rounded-md border border-bg-alt px-2.5 py-1 text-xs font-medium text-oxford no-underline hover:bg-bg-alt focus-visible:ring-2 focus-visible:ring-blue"
+					>
+						Editează
+					</a>
+					<button
+						type="button"
+						class="rounded-md border border-bg-alt px-2.5 py-1 text-xs font-medium text-cerry hover:bg-cerry/10 focus-visible:ring-2 focus-visible:ring-cerry disabled:opacity-50"
+						disabled={deleting === member.id}
+						onclick={() => remove(member.id)}
+					>
+						{deleting === member.id ? '…' : 'Șterge'}
+					</button>
+				</div>
+			{/snippet}
+		</SortableRows>
 	{/if}
 </div>

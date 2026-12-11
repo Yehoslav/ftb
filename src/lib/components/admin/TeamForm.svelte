@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { onMount } from 'svelte';
 	import FunctiiEditor from './FunctiiEditor.svelte';
 	import ImagePicker from './ImagePicker.svelte';
 	import LabelValueListEditor from './LabelValueListEditor.svelte';
@@ -14,7 +13,6 @@
 		email?: string | null;
 		foto?: string | null;
 		socials?: Array<{ label: string; url: string }>;
-		ordine: number;
 	}
 
 	interface Props {
@@ -36,26 +34,10 @@
 	let socials = $state<Array<{ label: string; value: string }>>(
 		(member?.socials ?? []).map((s) => ({ label: s.label, value: s.url }))
 	);
-	let ordine = $state<number>(member?.ordine ?? 0);
 
 	let saving = $state(false);
 	let error = $state('');
 	let saved = $state(false);
-
-	async function loadMaxOrdine() {
-		const resp = await fetch('/api/admin/content/team?limit=100');
-		if (!resp.ok) return;
-		const data = (await resp.json()) as { items: Array<{ ordine: number }> };
-		if (data.items.length > 0) {
-			ordine = Math.max(...data.items.map((i) => i.ordine)) + 1;
-		} else {
-			ordine = 0;
-		}
-	}
-
-	onMount(() => {
-		if (isNew) void loadMaxOrdine();
-	});
 
 	const inputClass =
 		'w-full rounded-lg border border-bg-alt px-3.5 py-2.5 text-sm focus:border-oxford focus:outline-2 focus:outline-oxford';
@@ -86,8 +68,7 @@
 				email: clean(email),
 				socials: socials
 				.filter((s) => s.label.trim() && s.value.trim())
-				.map((s) => ({ label: s.label.trim(), url: s.value.trim() })),
-				ordine
+				.map((s) => ({ label: s.label.trim(), url: s.value.trim() }))
 			};
 			const resp = isNew
 				? await fetch('/api/admin/content/team', {
@@ -188,18 +169,6 @@
 				<div>
 					<label for="team-email" class="mb-1.5 block text-sm font-medium text-text">Email (opțional)</label>
 					<input id="team-email" type="email" bind:value={email} class={inputClass} placeholder="nume@ftbromania.ro" />
-				</div>
-
-				<div>
-					<label for="team-ordine" class="mb-1.5 block text-sm font-medium text-text">Ordine de afișare</label>
-					<input
-						id="team-ordine"
-						type="number"
-						min="0"
-						step="1"
-						bind:value={ordine}
-						class={inputClass}
-					/>
 				</div>
 			</div>
 

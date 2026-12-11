@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { onMount } from 'svelte';
 	import ImagePicker from './ImagePicker.svelte';
 	import LabelValueListEditor from './LabelValueListEditor.svelte';
 
@@ -26,7 +25,6 @@
 		logo?: string | null;
 		socialLinks?: Record<string, string>;
 		categorii?: Array<'fondator' | 'activ' | 'candidat' | 'potential'>;
-		ordine: number;
 	}
 
 	interface Props {
@@ -54,23 +52,10 @@
 	let categorii = $state<Array<'fondator' | 'activ' | 'candidat' | 'potential'>>(
 		member?.categorii ?? []
 	);
-	let ordine = $state<number>(member?.ordine ?? 0);
 
 	let saving = $state(false);
 	let error = $state('');
 	let saved = $state(false);
-
-	async function loadMaxOrdine() {
-		const resp = await fetch('/api/admin/content/members?limit=100');
-		if (!resp.ok) return;
-		const data = (await resp.json()) as { items: Array<{ ordine: number }> };
-		const max = data.items.reduce((m, i) => Math.max(m, i.ordine), -1);
-		ordine = max + 1;
-	}
-
-	onMount(() => {
-		if (isNew) void loadMaxOrdine();
-	});
 
 	function toggleCategorie(value: (typeof CATEGORII)[number]['value']) {
 		categorii = categorii.includes(value)
@@ -112,8 +97,7 @@
 				email: clean(email),
 				logo: logo || null,
 				socialLinks: socialRecord,
-				categorii,
-				ordine
+				categorii
 			};
 			const resp = isNew
 				? await fetch('/api/admin/content/members', {
@@ -271,10 +255,6 @@
 				<div>
 					<label for="member-email" class="mb-1.5 block text-sm font-medium text-text">Email</label>
 					<input id="member-email" type="email" bind:value={email} class={inputClass} />
-				</div>
-				<div>
-					<label for="member-ordine" class="mb-1.5 block text-sm font-medium text-text">Ordine de afișare</label>
-					<input id="member-ordine" type="number" min="0" step="1" bind:value={ordine} class={inputClass} />
 				</div>
 			</div>
 

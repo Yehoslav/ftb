@@ -18,8 +18,7 @@
 		email: data.row.email,
 		logo: data.row.logo,
 		socialLinks: data.row.socialLinks,
-		categorii: data.row.categorii,
-		ordine: data.row.ordine
+		categorii: data.row.categorii
 	});
 </script>
 

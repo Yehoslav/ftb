@@ -9,14 +9,14 @@
 	const birou = $derived(data.echipa.filter((m) => areFunctieIn(m, 'birou')));
 	const extinsa = $derived(data.echipa.filter((m) => areFunctieIn(m, 'extinsa')));
 
-	const membriOrdonati = $derived(
-		[...data.membri].sort((a, b) => {
-			const af = a.categorii.includes('fondator') ? 0 : 1;
-			const bf = b.categorii.includes('fondator') ? 0 : 1;
-			if (af !== bf) return af - bf;
-			return a.abreviere.localeCompare(b.abreviere, 'ro');
-		})
-	);
+	/*
+	 * Founders first, then the stored `ordine` — the same order the admin list
+	 * shows, which is the order that list edits.
+	 */
+	const membriOrdonati = $derived([
+		...data.membri.filter((m) => m.categorii.includes('fondator')),
+		...data.membri.filter((m) => !m.categorii.includes('fondator'))
+	]);
 
 	function isFondator(categorii: string[]): boolean {
 		return categorii.includes('fondator');

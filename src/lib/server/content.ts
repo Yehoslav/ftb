@@ -1,4 +1,4 @@
-import { count, desc, eq, type SQL } from "drizzle-orm";
+import { count, desc, eq, max, type SQL } from "drizzle-orm";
 import { db, getClient, schema } from "./db";
 import type { PersonRole } from "./schema";
 import {
@@ -249,7 +249,15 @@ const membersHandler: ContentHandler = {
     },
     async create(data) {
         const input = memberCreateSchema.parse(data);
-        const [row] = await db.insert(schema.members).values(input).returning();
+        // New rows always land at the end; the order is only edited by
+        // reordering the list, never from the edit form.
+        const [{ value: last }] = await db
+            .select({ value: max(schema.members.ordine) })
+            .from(schema.members);
+        const [row] = await db.insert(schema.members).values({
+            ...input,
+            ordine: (last ?? -1) + 1,
+        }).returning();
         return row;
     },
     async update(id, data) {
@@ -291,7 +299,15 @@ const teamHandler: ContentHandler = {
     },
     async create(data) {
         const input = teamCreateSchema.parse(data);
-        const [row] = await db.insert(schema.team).values(input).returning();
+        // Same rule as members: new rows are appended, order is edited from
+        // the list only.
+        const [{ value: last }] = await db
+            .select({ value: max(schema.team.ordine) })
+            .from(schema.team);
+        const [row] = await db.insert(schema.team).values({
+            ...input,
+            ordine: (last ?? -1) + 1,
+        }).returning();
         return row;
     },
     async update(id, data) {
@@ -423,4 +439,38 @@ const handlers: Record<ContentType, ContentHandler> = {
 
 export function getHandler(type: ContentType): ContentHandler {
     return handlers[type];
+}
+
+/**
+ * Content types whose rows carry an `ordine` column and are reordered from
+ * their admin list. The table names are hardcoded (never interpolated from
+ * user input) because the reorder is a bulk raw update.
+ */
+const reorderableTables = {
+    members: "members",
+    team: "team",
+    people: "people",
+} as const;
+
+export type ReorderableType = keyof typeof reorderableTables;
+
+export function isReorderable(type: string): type is ReorderableType {
+    return type in reorderableTables;
+}
+
+/**
+ * Persist the display order of a list. `ids` is the visual order: the first
+ * id gets `ordine = 0`, and so on.
+ */
+export async function reorderContent(
+    type: ReorderableType,
+    ids: number[],
+): Promise<void> {
+    await getClient().batch(
+        ids.map((id, index) => ({
+            sql: `UPDATE ${reorderableTables[type]} SET ordine = ? WHERE id = ?`,
+            args: [index, id],
+        })),
+        "write",
+    );
 }
