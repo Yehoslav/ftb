@@ -24,8 +24,8 @@
 	];
 
 	const exempleImpact = $derived([
-		{ label: 'Asociații membre', value: data.stats.membre },
-		{ label: 'Orașe universitare', value: data.stats.orase },
+		{ label: 'Organizații membre', value: data.stats.membre },
+		{ label: 'Centre universitare', value: data.stats.orase },
 		{ label: 'Membri ai biroului', value: data.stats.birou }
 	]);
 </script>

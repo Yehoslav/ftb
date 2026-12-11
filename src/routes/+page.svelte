@@ -708,7 +708,7 @@
 	<!-- 7. About — mission intro + map of member orgs, then stats, then the team -->
 	{#if data.info}
 		{@const stats = [
-			{ val: parseInt(data.info.Nr_Org_Membre), label: "Organizații membre" },
+			{ val: data.membreStats.total, label: "Organizații membre" },
 			{ val: parseInt(data.info.Nr_Voluntari), label: "Voluntari", suffix: "+" },
 			{ val: parseInt(data.info.Nr_Parteneri), label: "Parteneri" },
 			{ val: parseInt(data.info.Nr_Evenimente), label: "Evenimente Anuale" },

@@ -59,46 +59,6 @@
 			</Placeholder>
 		</section>
 
-		<!-- Financials -->
-		<section class="rounded-2xl border border-bg-alt bg-white p-6 lg:p-8">
-			<h2 class="text-xl lg:text-2xl font-bold text-text tracking-tight mb-2">Finanțe</h2>
-			<p class="text-sm text-text-muted leading-relaxed">
-				Bugetul și situațiile financiare pe ani de activitate.
-			</p>
-			<Placeholder
-				label="Situații financiare pe ani — de publicat după aprobare"
-				id="financiar"
-				tone="content"
-			>
-				<ul class="mt-3 space-y-2 text-sm text-text-muted">
-					<li class="flex items-center gap-2">
-						<i class="fa-solid fa-file-invoice text-blue" aria-hidden="true"></i>
-						Raport financiar — de publicat
-					</li>
-				</ul>
-			</Placeholder>
-		</section>
-
-		<!-- Annual reports -->
-		<section class="rounded-2xl border border-bg-alt bg-white p-6 lg:p-8">
-			<h2 class="text-xl lg:text-2xl font-bold text-text tracking-tight mb-2">Rapoarte anuale</h2>
-			<p class="text-sm text-text-muted leading-relaxed">
-				Arhiva rapoartelor de activitate și a proceselor verbale.
-			</p>
-			<Placeholder
-				label="Rapoarte anuale + arhiva proceselor verbale — de publicat după clasificare și verificare informațiilor"
-				id="rapoarte"
-				tone="content"
-			>
-				<ul class="mt-3 space-y-2 text-sm text-text-muted">
-					<li class="flex items-center gap-2">
-						<i class="fa-solid fa-file-arrow-down text-blue" aria-hidden="true"></i>
-						Arhiva proceselor verbale — de publicat
-					</li>
-				</ul>
-			</Placeholder>
-		</section>
-
 		<!-- Policies -->
 		<section class="rounded-2xl border border-bg-alt bg-white p-6 lg:p-8">
 			<h2 class="text-xl lg:text-2xl font-bold text-text tracking-tight mb-2">Politici</h2>

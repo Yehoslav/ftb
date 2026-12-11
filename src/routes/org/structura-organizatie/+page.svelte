@@ -9,12 +9,18 @@
 	const birou = $derived(data.echipa.filter((m) => areFunctieIn(m, 'birou')));
 	const extinsa = $derived(data.echipa.filter((m) => areFunctieIn(m, 'extinsa')));
 
-	const sectiuni: Array<{ titlu: string; cheie: 'fondator' | 'activ' | 'candidat' | 'potential' }> = [
-		{ titlu: 'Membri fondatori', cheie: 'fondator' },
-		{ titlu: 'Membri activi cu drept de vot', cheie: 'activ' },
-		{ titlu: 'Membri candidați', cheie: 'candidat' },
-		{ titlu: 'Membri potențiali candidați', cheie: 'potential' }
-	];
+	const membriOrdonati = $derived(
+		[...data.membri].sort((a, b) => {
+			const af = a.categorii.includes('fondator') ? 0 : 1;
+			const bf = b.categorii.includes('fondator') ? 0 : 1;
+			if (af !== bf) return af - bf;
+			return a.abreviere.localeCompare(b.abreviere, 'ro');
+		})
+	);
+
+	function isFondator(categorii: string[]): boolean {
+		return categorii.includes('fondator');
+	}
 
 	function initials(nume: string): string {
 		return nume
@@ -119,80 +125,104 @@
 			</section>
 		{/if}
 
-		<!-- Member network by status (governance) -->
+		<!-- Member network (governance) -->
 		<section>
-			<h2 class="text-xl lg:text-2xl font-bold text-text tracking-tight mb-2">Asociații membre</h2>
+			<h2 class="text-xl lg:text-2xl font-bold text-text tracking-tight mb-2">Organizații membre</h2>
 			<p class="text-sm text-text-muted mb-8">
-				Rețeaua federației, după statut. Pentru descoperirea pe orașe, vezi
+				Rețeaua federației. Organizațiile fondatoare sunt evidențiate. Pentru descoperirea pe centre universitare, vezi
 				<a href="/organizatii-studentesti" class="text-blue no-underline hover:text-oxford">organizațiile studențești</a>.
 			</p>
 
-			<div class="space-y-12">
-				{#each sectiuni as { titlu, cheie }}
-					{@const filtrati = data.membri.filter((m) => m.categorii.includes(cheie))}
-					{#if filtrati.length > 0}
-						<section>
-							<h3 class="text-lg lg:text-xl font-bold text-text tracking-tight mb-6">{titlu} ({filtrati.length})</h3>
-							<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-								{#each filtrati as membru}
-									<article class="card bg-white rounded-xl border border-bg-alt p-6">
-										<div class="flex items-start justify-between gap-4">
-											<div class="min-w-0">
-												<h4 class="font-bold text-text">{membru.abreviere} — {membru.nume}</h4>
-												<p class="text-xs text-text-muted mt-0.5">{membru.oras}, jud. {membru.judet}</p>
-											</div>
-											{#if membru.logo}
-												<AtlasImage
-													src={membru.logo}
-													alt={membru.abreviere}
-													width={membru.logoWidth}
-													height={membru.logoHeight}
-													sizes="48px"
-													class="w-12 h-12 object-contain shrink-0"
-													loading="lazy"
-												/>
-											{/if}
-										</div>
-										<div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-sm text-text-muted">
-											{#if membru.presedinte}
-												<p><span class="font-medium text-text">Președinte:</span> {membru.presedinte}</p>
-											{/if}
-											{#if membru.telefon}
-												<p><span class="font-medium text-text">Telefon:</span> {membru.telefon}</p>
-											{/if}
-											{#if membru.email}
-												<p><span class="font-medium text-text">Email:</span> {membru.email}</p>
-											{/if}
-											{#if membru.dataInfiintarii}
-												<p><span class="font-medium text-text">Înființată:</span> {membru.dataInfiintarii}</p>
-											{/if}
-										</div>
-										{#if membru.adresa}
-											<p class="mt-3 text-xs text-text-muted">
-												<i class="fa-solid fa-location-dot mr-1 text-blue"></i>{membru.adresa}
-											</p>
-										{/if}
-										{#if membru.socialLinks}
-											<div class="mt-3 flex gap-3">
-												{#each Object.entries(membru.socialLinks) as [platform, url]}
-													<a
-														href={url}
-														target="_blank"
-														rel="noopener noreferrer"
-														class="text-sm text-text-muted hover:text-blue no-underline transition-colors"
-													>
-														{platform}
-													</a>
-												{/each}
-											</div>
-										{/if}
-									</article>
-								{/each}
+			{#if membriOrdonati.length > 0}
+				<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+					{#each membriOrdonati as membru}
+						{@const fondator = isFondator(membru.categorii)}
+						<article
+							class="card relative overflow-hidden rounded-xl border p-6 {fondator
+								? 'border-sunglow/60 bg-white'
+								: 'border-bg-alt bg-white'}"
+						>
+							{#if fondator}
+								<div
+									class="pointer-events-none absolute inset-0"
+									style:background="linear-gradient(135deg, color-mix(in oklch, var(--color-sunglow) 18%, white), white 55%, color-mix(in oklch, var(--color-sunglow) 8%, white))"
+									aria-hidden="true"
+								></div>
+								<div
+									class="pointer-events-none absolute inset-0 opacity-40"
+									style:background-size="24px 24px"
+									style:background-image="radial-gradient(circle, rgba(47,55,141,0.12) 1px, transparent 1px)"
+									aria-hidden="true"
+								></div>
+							{/if}
+
+							<!-- Logo as a corner texture, fully visible (logos are rare on the site) -->
+							{#if membru.logo}
+								<AtlasImage
+									src={membru.logo}
+									alt=""
+									width={membru.logoWidth}
+									height={membru.logoHeight}
+									sizes="(max-width: 768px) 240px, 280px"
+									class="pointer-events-none absolute bottom-4 right-4 h-1/3 w-auto max-w-[65%] object-contain opacity-30"
+									loading="lazy"
+									aria-hidden="true"
+								/>
+							{/if}
+
+							<div class="relative">
+								{#if fondator}
+									<span class="absolute right-0 top-0 inline-flex items-center rounded-full border border-sunglow/60 bg-sunglow/25 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-oxford">
+										Fondator
+									</span>
+								{/if}
+								<h3 class="font-bold leading-snug text-text {fondator ? 'pr-24' : ''}">
+									{membru.abreviere} — {membru.nume}
+								</h3>
+								<div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+									<p class="inline-flex items-center gap-1.5 text-sm font-semibold text-text">
+										<i class="fa-solid fa-location-dot text-xs text-blue" aria-hidden="true"></i>
+										{membru.oras}, jud. {membru.judet}
+									</p>
+								</div>
+								<div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-sm text-text-muted">
+									{#if membru.presedinte}
+										<p><span class="font-medium text-text">Președinte:</span> {membru.presedinte}</p>
+									{/if}
+									{#if membru.telefon}
+										<p><span class="font-medium text-text">Telefon:</span> {membru.telefon}</p>
+									{/if}
+									{#if membru.email}
+										<p><span class="font-medium text-text">Email:</span> {membru.email}</p>
+									{/if}
+									{#if membru.dataInfiintarii}
+										<p><span class="font-medium text-text">Înființată:</span> {membru.dataInfiintarii}</p>
+									{/if}
+									{#if membru.adresa}
+										<p class="pr-24 sm:col-span-2 md:pr-32">
+											<span class="font-medium text-text">Adresă:</span> {membru.adresa}
+										</p>
+									{/if}
+								</div>
+								{#if membru.socialLinks}
+									<div class="mt-3 flex gap-3">
+										{#each Object.entries(membru.socialLinks) as [platform, url]}
+											<a
+												href={url}
+												target="_blank"
+												rel="noopener noreferrer"
+												class="text-sm text-text-muted hover:text-blue no-underline transition-colors"
+											>
+												{platform}
+											</a>
+										{/each}
+									</div>
+								{/if}
 							</div>
-						</section>
-					{/if}
-				{/each}
-			</div>
+						</article>
+					{/each}
+				</div>
+			{/if}
 		</section>
 	</div>
 </div>
