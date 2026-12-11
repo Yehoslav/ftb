@@ -10,6 +10,15 @@ const slugSchema = z
         "Slug-ul poate conține doar litere mici, cifre și cratime",
     );
 
+// Media URLs are stored site-relative (/media/...) but may also be absolute.
+const mediaUrlSchema = z
+    .string()
+    .min(1)
+    .refine(
+        (v) => v.startsWith("/") || /^https?:\/\//.test(v),
+        "URL invalid",
+    );
+
 export const postCreateSchema = z.object({
     slug: slugSchema.optional(),
     title: z.string().min(1).max(300),
@@ -20,7 +29,7 @@ export const postCreateSchema = z.object({
     tags: z.array(z.string().min(1).max(80)).max(3).default([]),
     authorId: z.string().nullish(),
     authorPersonId: z.number().int().nullish(),
-    featuredImageUrl: z.string().url().nullish(),
+    featuredImageUrl: mediaUrlSchema.nullish(),
     featuredImageAlt: z.string().nullish(),
     date: z.coerce.date().optional(),
 });
@@ -37,7 +46,7 @@ export const pageCreateSchema = z.object({
     title: z.string().min(1).max(300),
     content: z.string().default(""),
     description: z.string().default(""),
-    image: z.string().url().nullish(),
+    image: mediaUrlSchema.nullish(),
     categorie: z.string().nullish(),
     volatility: z.enum(["timeless", "volatile", "critical"]).nullish(),
     menuOrder: z.number().int().default(0),
@@ -55,7 +64,7 @@ export const eventCreateSchema = z.object({
     location: z.string().default(""),
     description: z.string().default(""),
     content: z.string().nullish(),
-    image: z.string().url().nullish(),
+    image: mediaUrlSchema.nullish(),
     duration: z.string().nullish(),
     financedByLabel: z.string().nullish(),
     financedByUrl: z.string().url().nullish(),
@@ -63,7 +72,7 @@ export const eventCreateSchema = z.object({
     stats: z.array(z.object({ label: z.string(), value: z.string() })).default(
         [],
     ),
-    gallery: z.array(z.string().url()).default([]),
+    gallery: z.array(mediaUrlSchema).default([]),
     email: z.string().default(""),
     phone: z.string().default(""),
     registrationUrl: z.string().url().nullish(),
@@ -83,7 +92,7 @@ export const memberCreateSchema = z.object({
     presedinte: z.string().nullish(),
     telefon: z.string().nullish(),
     email: z.string().nullish(),
-    logo: z.string().url().nullish(),
+    logo: mediaUrlSchema.nullish(),
     socialLinks: z.record(z.string(), z.string()).default({}),
     categorii: z.array(z.enum(["fondator", "activ", "candidat", "potential"]))
         .default([]),
@@ -100,7 +109,7 @@ export const teamCreateSchema = z.object({
             categorie: z.enum(["birou", "extinsa"]),
         }),
     ).default([]),
-    foto: z.string().url().nullish(),
+    foto: mediaUrlSchema.nullish(),
     descriere: z.string().nullish(),
     oras: z.string().nullish(),
     email: z.string().nullish(),
@@ -121,7 +130,7 @@ export const roleSchema = z.object({
 export const personCreateSchema = z.object({
     slug: slugSchema.optional(),
     nume: z.string().min(1).max(300),
-    foto: z.string().url().nullish(),
+    foto: mediaUrlSchema.nullish(),
     descriere: z.string().nullish(),
     oras: z.string().nullish(),
     email: z.string().nullish(),
